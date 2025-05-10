@@ -1,0 +1,59 @@
+// app/[lng]/layout.tsx
+
+import * as React from "react";
+import { dir } from 'i18next';
+import { languages } from '@/app/i18n/settings';
+import { getT } from '@/app/i18n';
+import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
+import { ThemeProvider } from "@mui/material/styles";
+import { Roboto } from "next/font/google";
+import StoreProvider from "@/StoreProvider";
+import AppTheme from "@/theme/AppTheme";
+
+const roboto = Roboto({
+  weight: ["300", "400", "500", "700"],
+  subsets: ["latin"],
+  display: "swap",
+  variable: "--font-roboto",
+});
+
+export async function generateStaticParams() {
+  return languages.map((lng) => ({ lng }));
+}
+
+export async function generateMetadata({ params }: { params: { lng: string } }) {
+  const {lng} = await params;
+  const { t } = await getT(lng);
+  return {
+    title: t('title'),
+    description:
+      'A playground to explore new Next.js 13/14/15 app directory features such as nested layouts, instant loading states, streaming, and component-level data fetching.',
+  };
+}
+
+export default async function RootLayout({
+  children,
+  params
+}: {
+  children: React.ReactNode;
+  params: Promise<{ lng: string; }>;
+}) {
+  const { lng } = await params;
+  
+  return (
+    <html lang={lng} dir={dir(lng)}>
+      <head>
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+      </head>
+      <body className={roboto.variable}>
+        <AppRouterCacheProvider>
+          <AppTheme>
+            <StoreProvider>
+              {children}
+            </StoreProvider>
+          </AppTheme>
+        </AppRouterCacheProvider>
+      </body>
+    </html>
+  );
+}
