@@ -5,10 +5,10 @@ import { dir } from 'i18next';
 import { languages } from '@/app/i18n/settings';
 import { getT } from '@/app/i18n';
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
-import { ThemeProvider } from "@mui/material/styles";
 import { Roboto } from "next/font/google";
 import StoreProvider from "@/StoreProvider";
 import AppTheme from "@/theme/AppTheme";
+import SelectLang from "./components/SelectLang";
 
 const roboto = Roboto({
   weight: ["300", "400", "500", "700"],
@@ -22,7 +22,7 @@ export async function generateStaticParams() {
 }
 
 export async function generateMetadata({ params }: { params: { lng: string } }) {
-  const {lng} = await params;
+  const { lng } = await params;
   const { t } = await getT(lng);
   return {
     title: t('title'),
@@ -39,7 +39,7 @@ export default async function RootLayout({
   params: Promise<{ lng: string; }>;
 }) {
   const { lng } = await params;
-  
+
   return (
     <html lang={lng} dir={dir(lng)}>
       <head>
@@ -49,7 +49,10 @@ export default async function RootLayout({
         <AppRouterCacheProvider>
           <AppTheme>
             <StoreProvider>
-              {children}
+              <main>
+                <SelectLang/>
+                {children}
+              </main>
             </StoreProvider>
           </AppTheme>
         </AppRouterCacheProvider>

@@ -85,7 +85,7 @@ export const dataDisplayCustomizations: Components<Theme> = {
         minWidth: 0,
       },
     },
-  },
+  },/*
   MuiChip: {
     defaultProps: {
       size: 'small',
@@ -196,7 +196,7 @@ export const dataDisplayCustomizations: Components<Theme> = {
         ],
       }),
     },
-  },
+  },*/
   MuiTablePagination: {
     styleOverrides: {
       actions: {

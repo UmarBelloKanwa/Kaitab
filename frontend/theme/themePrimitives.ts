@@ -187,7 +187,7 @@ export const getDesignTokens = (mode: PaletteMode) => {
       h1: {
         fontSize: defaultTheme.typography.pxToRem(48),
         fontWeight: 600,
-        lineHeight: 9.2,
+        lineHeight: 1.2,
         letterSpacing: -0.5,
       },
       h2: {

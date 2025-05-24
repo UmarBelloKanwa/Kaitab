@@ -1,7 +1,9 @@
 'use client';
 
 import * as React from 'react';
+import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider, createTheme } from '@mui/material/styles';
+import darkScrollbar from "@mui/material/darkScrollbar";
 import type { ThemeOptions } from '@mui/material/styles';
 import { inputsCustomizations } from './customizations/inputs';
 import { dataDisplayCustomizations } from './customizations/dataDisplay';
@@ -33,6 +35,27 @@ export default function AppTheme(props: AppThemeProps) {
       shadows,
       shape,
       components: {
+        MuiCssBaseline: {
+          styleOverrides: (theme) => ({
+            html: { height: '100%', margin: 0 },
+            body: {
+              ...darkScrollbar(),
+              width: '100vw',
+              height: '100%',
+              margin: 0,
+              backgroundColor: 'rgb(49, 12, 81)',
+              backgroundImage: 'radial-gradient(ellipse at 50% 50%, hsl(210, 100%, 97%), hsl(0, 0%, 100%))',
+              backgroundRepeat: 'no-repeat',
+              backgroundAttachment: 'fixed',
+              overflowX: 'hidden',
+              ...theme.applyStyles('dark', {
+                backgroundImage: 'radial-gradient(at 50% 50%, hsla(210, 100%, 16%, 0.5), hsl(220, 30%, 5%))',
+              }),
+              WebkitFontSmoothing: 'antialiased',
+              MozOsxFontSmoothing: 'grayscale',
+            },
+          }),
+        },
         ...inputsCustomizations,
         ...dataDisplayCustomizations,
         ...feedbackCustomizations,
@@ -41,10 +64,11 @@ export default function AppTheme(props: AppThemeProps) {
         ...themeComponents,
       },
     });
-  }, [disableCustomTheme, themeComponents]);
+  }, [themeComponents]);
 
   return (
     <ThemeProvider theme={theme}>
+      <CssBaseline />
       {children}
     </ThemeProvider>
   );

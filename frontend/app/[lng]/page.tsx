@@ -1,12 +1,11 @@
 'use client';
 
-import { useTheme } from '@mui/material/styles';
-import {Typography} from '@mui/material';
-
+import SigninPage from './(auth)/signin/SigninPage';
 
 export default function Home() {
-  const theme = useTheme();
   return (
-   <Typography> My Home Page</Typography>
+    <>
+      <SigninPage />
+    </>
   );
 }
