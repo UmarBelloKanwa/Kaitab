@@ -25,8 +25,10 @@ export default function SelectLang() {
                     bgcolor: 'rgba(255, 255, 255, 0)',
                     borderRadius: '25em',
                     color: 'text.secondary',
+                    border: 'none',
                     '& > *': {
-                        color: 'text.secondary'
+                        color: 'text.secondary',
+                        border: 'none'
                     }
                 }}
             >

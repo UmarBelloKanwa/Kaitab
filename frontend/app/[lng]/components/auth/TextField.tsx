@@ -21,8 +21,12 @@ const StyledTextField = styled(MuiTextField)(({ theme }) => ({
   },
 }));
 
-const TextField = ({ ...props }) => {
+const TextField = ({ disabledClearIcon = false, ...props }) => {
   const [isFocused, setIsFocused] = React.useState(false);
+
+  const showClearIcon =
+    !disabledClearIcon && isFocused && props?.value?.length > 0;
+
   return (
     <StyledTextField
       {...props}
@@ -38,20 +42,26 @@ const TextField = ({ ...props }) => {
         inputLabel: { shrink: true },
         input: {
           ...props?.slotProps?.input,
-          ...(isFocused &&
-            props?.value?.length && {
-              endAdornment: (
-                <InputAdornment position="end">
-                  <ClearSharpIcon
-                    onClick={() => {
-                      props.onChange({
-                        target: { name: props.name, value: "" },
-                      });
-                    }}
-                  />
-                </InputAdornment>
-              ),
-            }),
+          ...(showClearIcon && {
+            endAdornment: (
+              <InputAdornment position="end">
+                <ClearSharpIcon
+                  sx={{
+                    cursor: "pointer",
+                    color: "text.secondary",
+                    "&:hover": {
+                      color: "text.primary",
+                    },
+                  }}
+                  onClick={() => {
+                    props.onChange({
+                      target: { name: props.name, value: "" },
+                    });
+                  }}
+                />
+              </InputAdornment>
+            ),
+          }),
         },
       }}
     />

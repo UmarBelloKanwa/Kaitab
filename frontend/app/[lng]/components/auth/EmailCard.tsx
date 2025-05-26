@@ -6,41 +6,11 @@ import Button from '@mui/material/Button';
 import Divider from '@mui/material/Divider';
 import TextField from "./TextField";
 import Typography from '@mui/material/Typography';
-import Stack from '@mui/material/Stack';
-import MuiCard from '@mui/material/Card';
-import { styled } from '@mui/material/styles';
 import Link from '@mui/material/Link';
 import AccountCircle from '@mui/icons-material/AccountCircle';
 import InputAdornment from '@mui/material/InputAdornment';
 import ContinueWithOthersPlatforms from './ContinueWithOthersPlatforms';
-
-const Card = styled(MuiCard)(({ theme }) => ({
-  borderRadius: '3em',
-  display: 'flex',
-  flexDirection: 'column',
-  alignSelf: 'center',
-  width: '100%',
-  padding: theme.spacing(4),
-  [theme.breakpoints.down('sm')]: {
-    padding: theme.spacing(2.5),
-  },
-  gap: theme.spacing(2),
-  margin: 'auto',
-  boxShadow:
-    'hsla(220, 30%, 5%, 0.05) 0px 5px 15px 0px, hsla(220, 25%, 10%, 0.05) 0px 15px 35px -5px',
-  ...theme.applyStyles('dark', {
-    boxShadow:
-      'hsla(220, 30%, 5%, 0.5) 0px 5px 15px 0px, hsla(220, 25%, 10%, 0.08) 0px 15px 35px -5px',
-  }),
-}));
-
-const SignUpContainer = styled(Stack)(({ theme }) => ({
-  height: '100%', //'calc((1 - var(--template-frame-height, 0)) * 100dvh)',
-  p: { xs: 0, sm: 0, md: theme.spacing(2) },
-  [theme.breakpoints.up('md')]: {
-    padding: theme.spacing(4),
-  },
-}));
+import { Card, Stack } from './StyledContainers';
 
 export default function EmailCard({ isLogin }: { isLogin?: boolean }) {
   const [emailError, setEmailError] = React.useState(false);
@@ -79,7 +49,7 @@ export default function EmailCard({ isLogin }: { isLogin?: boolean }) {
   };
 
   return (
-    <SignUpContainer>
+    <Stack>
       <Card variant="outlined">
         <Typography
           component="h1"
@@ -152,6 +122,6 @@ export default function EmailCard({ isLogin }: { isLogin?: boolean }) {
           </Link>
         </Typography>
       </Card>
-    </SignUpContainer>
+    </Stack>
   );
 }

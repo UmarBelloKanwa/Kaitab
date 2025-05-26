@@ -13,6 +13,7 @@ const PasswordField = ({ withIcon, ...props }) => {
   return (
     <TextField
       type={showPassword ? "text" : "password"}
+      disabledClearIcon={true}
       slotProps={{
         inputLabel: {
           shrink: true,

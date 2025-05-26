@@ -1,8 +1,22 @@
 {
 	"folders": [
 		{
+			"name": "Frontend (Next.js)",
+			"path": "./frontend/"
+		},
+		{
+			"name": "Backend (FastAPI)",
+			"path": "./backend"
+		},
+		{
+			"name": "KAITAB",
 			"path": "."
 		}
 	],
-	"settings": {}
+	"settings": {
+		"typescript.preferences.includePackageJsonAutoImports": "on",
+		"typescript.suggest.autoImports": true,
+		"typescript.suggest.paths": true,
+		"typescript.preferences.importModuleSpecifier": "non-relative"
+	}
 }

@@ -1,19 +1,13 @@
-import { configureStore } from '@reduxjs/toolkit'
+import { configureStore } from '@reduxjs/toolkit';
+import authReducer from './features/auth/authSlice';
 
 export const makeStore = () => {
   return configureStore({
     reducer: {
-      fake: (state = { data: [] }, action: any) => {
-        switch (action.type) {
-          case 'FAKE_ACTION':
-            return { ...state, data: action.payload };
-          default:
-            return state;
-        }
-      }
+      auth: authReducer, // Add your reducers here
     }
   })
-}
+};
 
 // Infer the type of makeStore
 export type AppStore = ReturnType<typeof makeStore>

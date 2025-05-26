@@ -48,23 +48,22 @@ class AuthService:
         existing_otp = self.session.exec(statement).first()
         
         if not existing_otp:
-            raise ValueError("OTP not found.")
+            raise ValueError("OTP not found. Expired session, please login")
         
         # I need to reset the resend_count, or just deleted the otp table after some time
         if existing_otp.resend_count >= 11:
             raise ValueError("Too many attempts, please try again letter")
-        
+                
         if not existing_otp.can_resend:
-            raise ValueError("Please check your inbox and use the OTP codes")
+            raise ValueError("You can only request new otp after 3 minutes, Please check your inbox again")        
         
         num_otp, hashed_otp = utils.generate_otp()
         
-        otp = SignupOtp(hashed_otp=hashed_otp, user_uuid=existing_user.public_id)
-        otp.triggered_update()
-        self.session.add(otp)
+        existing_otp.hashed_otp = hashed_otp
+        existing_otp.triggered_update()
+        self.session.add(existing_otp)
         self.session.commit()
-        self.session.refresh(otp)
-        
+        self.session.refresh(existing_otp)
         # Send OTP to user's email or phone
         print(f"OTP sent to {user.contact}: {num_otp}")
         return existing_user
@@ -119,7 +118,7 @@ class AuthService:
         jwt_token = utils.create_access_token(user.id)
         
         # 24 hours For now, next to change 
-        exp_date = datetime.datetime.now() + datetime.timedelta(hours=24)
+        exp_date = datetime.datetime.utcnow() + datetime.timedelta(hours=24)
         
         token_dict = {
             'key': "access_token",
@@ -182,11 +181,11 @@ class AuthService:
         
         num_otp, hashed_otp = utils.generate_otp()
         
-        otp = ForgotPasswordOtp(hashed_otp=hashed_otp, user_uuid=existing_user.public_id)
-        otp.triggered_update()
-        self.session.add(otp)
+        existing_otp.hashed_otp = hashed_otp
+        existing_otp.triggered_update()
+        self.session.add(existing_otp)
         self.session.commit()
-        self.session.refresh(otp)
+        self.session.refresh(existing_otp)
         
         # Send OTP to user's email or phone
         print(f"OTP sent to {user_contact.contact}: {num_otp}")

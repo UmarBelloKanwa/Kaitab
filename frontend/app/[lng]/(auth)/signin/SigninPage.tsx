@@ -7,7 +7,7 @@ import Divider from '@mui/material/Divider';
 import EmailCard from "../../components/auth/EmailCard";
 import Grid from '@mui/material/Grid';
 import ContinueWithOthersPlatforms from '../../components/auth/ContinueWithOthersPlatforms';
-import AuthForm from '../../components/auth/AuthForm';
+import AuthForm from '../../components/auth/SigninForm';
 import AuthLayout from '../layout';
 import OtpCard from '../../components/auth/OtpCard';
 
