@@ -19,8 +19,6 @@ export default function SignupForm() {
     const { inputsData, errors, handleSetInputsData, handleSetStep, step, steps, submit, isSubmitting, passwordRules } = useSignupForm();
     const isContactStep = step.current === steps.CONTACT;
 
-
-
     return (
         <Stack sx={{
             opacity: isSubmitting ? 0.5 : 1,
@@ -115,7 +113,7 @@ export default function SignupForm() {
                         withIcon={true}
                     />
 
-                    {((!isContactStep || passwordRules.length > 0) && (inputsData.password.length > 0)) && (
+                    {((!isContactStep && passwordRules.length > 0) && (inputsData.password.length > 0)) && (
                         <Box
                             component="ul"
                             sx={(theme) => ({
@@ -177,12 +175,14 @@ export default function SignupForm() {
                     >
                         Continue
                     </Button>
-                    <Box sx={{ display: { xs: 'block', sm: 'block', md: 'none' }, mt: 0 }}>
-                        <Divider>
-                            <Typography sx={{ color: 'text.secondary' }}>or</Typography>
-                        </Divider>
-                        <ContinueWithOthersPlatforms />
-                    </Box>
+                    {isContactStep && (
+                        <Box sx={{ display: { xs: 'block', sm: 'block', md: 'none' }, mt: 0 }}>
+                            <Divider>
+                                <Typography sx={{ color: 'text.secondary' }}>or</Typography>
+                            </Divider>
+                            <ContinueWithOthersPlatforms />
+                        </Box>
+                    )}
                 </Box>
 
                 <Divider>

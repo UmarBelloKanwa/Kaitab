@@ -2,12 +2,12 @@
 
 import * as React from "react";
 import { dir } from 'i18next';
-import { languages } from '@/app/i18n/settings';
-import { getT } from '@/app/i18n';
+import { languages } from '@i18n/settings';
+import { getT } from '@i18n/index';
 import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
 import { Roboto } from "next/font/google";
 import StoreProvider from "./StoreProvider";
-import AppTheme from "@/theme/AppTheme";
+import AppTheme from "@theme/AppTheme";
 import SelectLang from "./components/SelectLang";
 
 const roboto = Roboto({

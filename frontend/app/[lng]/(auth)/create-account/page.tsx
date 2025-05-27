@@ -80,7 +80,8 @@ export default function Signup() {
                         })
                     }}
                 >
-                    <SignupForm />
+                    {(step.current === steps.CONTACT || step.current === steps.PASSWORD) && <SignupForm />}
+                    {step.current === steps.OTP && <OtpCard />}
                 </Grid>
             </Grid>
         </Box>

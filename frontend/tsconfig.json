@@ -24,11 +24,11 @@
     ],
     "baseUrl": ".",
     "paths": {
+      "@app/*": [
+        "./app/[lng]/*"
+      ],
       "@components/*": [
         "./app/[lng]/components/*"
-      ],
-      "@lib/*": [
-        "./lib/*"
       ],
       "@hooks/*": [
         "./app/[lng]/hooks/*"
@@ -36,14 +36,20 @@
       "@context/*": [
         "./app/[lng]/context/*"
       ],
+      "@i18n/*": [
+        "./app/i18n/*"
+      ],
+      "@lib/*": [
+        "./lib/*"
+      ],
       "@features/*": [
-        "./app/lib/features/*"
+        "./lib/features/*"
       ],
       "@theme/*": [
         "./theme/*"
       ],
       "@public/*": [
-        "./app/public/*"
+        "./public/*"
       ]
     }
   },

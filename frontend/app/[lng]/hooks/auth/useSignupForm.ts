@@ -2,12 +2,13 @@
 
 import * as React from 'react';
 import { useSignupContext } from '../../context/auth/SignupContext';
+import { signup } from '@features/auth/auth';
 
 export default function useSignupForm() {
-    const { step, handleSetStep, steps } = useSignupContext();
+    const { step, handleSetStep, steps, handleSetUser } = useSignupContext();
     const main = { contact: '', password: '' };
     const [inputsData, setInputsData] = React.useState({ ...main, contact_type: '' });
-    const [errors, setErrors] = React.useState({ ...main });
+    const [errors, setErrors] = React.useState({ ...main, body: '' });
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^\+?\s*(?:\d\s*){10,15}\s*$/;
@@ -69,13 +70,27 @@ export default function useSignupForm() {
             }, 2000);
             return;
         }
-        if (step.previous === steps.CONTACT && step.current === steps.CONTACT) {
+        if (step.previous === steps.CONTACT && step.current === steps.PASSWORD) {
             // Simulate final submission
             setTimeout(() => {
                 setIsSubmitting(false);
                 if (!passwordRegex.test(inputsData.password)) {
                     return;
                 }
+
+                signup({
+                    contact: inputsData.contact,
+                    password: inputsData.password,
+                })
+                    .then((response) => {
+                        handleSetUser(response.data);
+                        handleSetStep(steps.OTP);
+                    })
+                    .catch((error) => {
+                        console.error('Signup error:', error);
+                        setErrors((prev) => ({ ...prev, contact: 'Signup failed. Please try again.' }));
+                    });
+
                 handleSetStep(steps.OTP);
                 setIsSubmitting(false);
             }, 2000);

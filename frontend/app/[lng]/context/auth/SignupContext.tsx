@@ -18,6 +18,7 @@ type SignupContextType = {
   steps: SignupSteps;
   step: Step;
   handleSetStep: (newStep: string) => void;
+  handleSetUser: (newUser: object) => void;
 };
 
 // Create context
@@ -44,11 +45,14 @@ export const SignupProvider = ({ children }: { children: React.ReactNode }) => {
     }));
   };
 
-  const createAccount = () => {};
+  const [user, setUser] = React.useState({});
 
+  const handleSetUser = (newUser: object) => {
+    setUser(newUser);
+  };
 
   return (
-    <SignupContext.Provider value={{ steps, step, handleSetStep }}>
+    <SignupContext.Provider value={{ steps, step, handleSetStep, handleSetUser }}>
       {children}
     </SignupContext.Provider>
   );
