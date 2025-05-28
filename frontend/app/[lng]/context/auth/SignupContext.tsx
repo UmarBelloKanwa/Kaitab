@@ -1,66 +1,43 @@
 'use client';
+import { createContext, useContext, useState } from 'react';
 
-import * as React from 'react';
-
-type Step = {
-  previous: string;
-  current: string;
+type ContactContextType = {
+    contact: string | null;
+    setContact: (value: string) => void;
 };
 
-type SignupSteps = {
-  CONTACT: string;
-  PASSWORD: string;
-  OTP: string;
-  USER_INFO: string;
+const ContactContext = createContext<ContactContextType | undefined>(undefined);
+
+export const ContactProvider = ({
+    children,
+    initialContact,
+}: {
+    children: React.ReactNode;
+    initialContact: string | null;
+}) => {
+    const [contact, updateContact] = useState(initialContact);
+
+    const setContact = async (value: string): Promise<void> => {
+        const res = await fetch('/api/contact', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ contact: value }),
+        });
+
+        updateContact(value); // this updates the context
+        // Note: we're not returning anything explicitly, so Promise<void>
+    };
+
+
+    return (
+        <ContactContext.Provider value={{ contact, setContact }}>
+            {children}
+        </ContactContext.Provider>
+    );
 };
 
-type SignupContextType = {
-  steps: SignupSteps;
-  step: Step;
-  handleSetStep: (newStep: string) => void;
-  handleSetUser: (newUser: object) => void;
-};
-
-// Create context
-export const SignupContext = React.createContext<SignupContextType | undefined>(undefined);
-
-// Provider component
-export const SignupProvider = ({ children }: { children: React.ReactNode }) => {
-  const steps: SignupSteps = {
-    CONTACT: 'CONTACT',
-    PASSWORD: 'PASSWORD',
-    OTP: 'OTP',
-    USER_INFO: 'USER_INFO',
-  };
-
-  const [step, setStep] = React.useState<Step>({
-    previous: '',
-    current: steps.CONTACT
-  });
-
-  const handleSetStep = (newStep: string) => {
-    setStep((prev) => ({
-      previous: prev.current,
-      current: newStep,
-    }));
-  };
-
-  const [user, setUser] = React.useState({});
-
-  const handleSetUser = (newUser: object) => {
-    setUser(newUser);
-  };
-
-  return (
-    <SignupContext.Provider value={{ steps, step, handleSetStep, handleSetUser }}>
-      {children}
-    </SignupContext.Provider>
-  );
-};
-
-// Hook to use context
-export const useSignupContext = () => {
-  const context = React.useContext(SignupContext);
-  if (!context) throw new Error('useSignupContext must be used within SignupProvider');
-  return context;
+export const useContact = () => {
+    const ctx = useContext(ContactContext);
+    if (!ctx) throw new Error('useContact must be used within a ContactProvider');
+    return ctx;
 };

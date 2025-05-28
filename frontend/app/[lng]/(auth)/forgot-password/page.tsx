@@ -3,31 +3,37 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
+import TextField from "../../components/auth/TextField";
 import Typography from '@mui/material/Typography';
-import OtpInput from './OtpInput';
-import { Card, Stack } from './StyledContainers';
+import { Card, Stack } from '../../components/auth/StyledContainers';
 
-export default function OtpCard(props: { disableCustomTheme?: boolean }) {
-
+export default function ForgotPassword(props: { disableCustomTheme?: boolean }) {
     return (
         <Stack sx={{ height: 'fit-content', m: 'auto', }}>
-            <Card variant="outlined" sx={{ display: 'flex', gap: 5 }}>
+            <Card variant="outlined" sx={{ display: 'flex', gap: 7 }}>
                 <Typography
                     component="h1"
                     variant="h3"
+
                     sx={{ width: '100%' }}
                 >
-                    Confirm Your Email
+                    Forgotten Password
                 </Typography>
 
                 <Box
                     component="form"
-                    sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center', gap: 3, p: { sm: 1.5, md: 1 }, }}
+                    sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: 0, }}
                 >
-                    <div style={{ textAlign: "left", marginLeft: 3 }}> One time password code have sent to your email </div>
+                    <TextField
+                        required
+                        id="email"
+                        placeholder="Your@gmail.com"
+                        name="email"
+                        label="Email"
+                        autoComplete="email"
+                        variant="outlined"
+                    />
 
-                    <OtpInput onChange={() => { }} />
-                    <div style={{ textAlign: "left", marginLeft: 3 }}> Resend Code </div>
                     <Button
                         type="submit"
                         variant="contained"

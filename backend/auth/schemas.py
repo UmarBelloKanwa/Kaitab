@@ -82,7 +82,7 @@ class UserContact(BaseModel):
 class UserPassword(BaseModel):
     password: str = Field(
         ...,
-        min_length=12,
+        min_length=8,
         max_length=16,
         description="Must include uppercase, lowercase, digit, special character."
     )
@@ -95,14 +95,16 @@ class UserPassword(BaseModel):
     @field_validator("password")
     @classmethod
     def validate_password_strength(cls, password: str):
+        if len(password) < 8:
+            raise ValueError("Password must be at least 8 characters long.")
         if not any(c.islower() for c in password):
             raise ValueError("Password must include a lowercase letter.")
         if not any(c.isupper() for c in password):
             raise ValueError("Password must include an uppercase letter.")
         if not any(c.isdigit() for c in password):
             raise ValueError("Password must include a digit.")
-        if not any(c in "@$!%*?&" for c in password):
-            raise ValueError("Password must include a special character (@$!%*?&).")
+        if not any(not c.isalnum() for c in password):
+            raise ValueError("Password must include a special character.")
         return password
 
     # Validate both fields together

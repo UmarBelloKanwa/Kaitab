@@ -2,6 +2,7 @@ from sqlmodel import Session, select
 from .schemas import UserCreate, UserRequestOtp, OneTimePassword, UserRequestLogin, UserContact, ChangedPasswords
 from .models import User, SignupOtp, ForgotPasswordOtp
 from ..auth import utils
+from ..exceptions import BaseAppException
 import datetime
 
 class AuthService:
@@ -12,8 +13,15 @@ class AuthService:
         statement = select(User).where(User.contact == data.contact)
         existing_user = self.session.exec(statement).first()
         if existing_user:
-            raise ValueError(f"User with the {existing_user.contact_type} already exists.")
-        
+            raise BaseAppException(
+                message="An error occurred",
+                errors=[{
+                    "field": "contact",
+                    "message": f"User with the {existing_user.contact_type} already exists."
+                }]
+            )
+
+
         hashed_pswd = utils.hash_password(data.password)
         num_otp, hashed_otp = utils.generate_otp()
         user = User(contact=data.contact, hashed_password=hashed_pswd)
@@ -44,26 +52,32 @@ class AuthService:
         if existing_user.is_verified:
             raise ValueError("User is already verified.")
         
-        statement = select(SignupOtp).where(SignupOtp.user_uuid == existing_user.public_id)
-        existing_otp = self.session.exec(statement).first()
-        
+          # Lock the SignupOtp row for update
+        otp_stmt = (
+            select(SignupOtp)
+            .where(SignupOtp.user_uuid == existing_user.public_id)
+            .with_for_update()
+        )
+        existing_otp = self.session.exec(otp_stmt).first()
         if not existing_otp:
             raise ValueError("OTP not found. Expired session, please login")
+        
+        if not existing_otp.can_resend:
+            raise ValueError("You can only request new otp after 3 minutes, Please check your inbox again")        
         
         # I need to reset the resend_count, or just deleted the otp table after some time
         if existing_otp.resend_count >= 11:
             raise ValueError("Too many attempts, please try again letter")
                 
-        if not existing_otp.can_resend:
-            raise ValueError("You can only request new otp after 3 minutes, Please check your inbox again")        
-        
         num_otp, hashed_otp = utils.generate_otp()
         
         existing_otp.hashed_otp = hashed_otp
-        existing_otp.triggered_update()
+        existing_otp.triggered_update() 
+
         self.session.add(existing_otp)
         self.session.commit()
         self.session.refresh(existing_otp)
+
         # Send OTP to user's email or phone
         print(f"OTP sent to {user.contact}: {num_otp}")
         return existing_user

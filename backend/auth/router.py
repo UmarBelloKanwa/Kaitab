@@ -35,7 +35,7 @@ class AuthController:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
         
         except Exception as e:
-            raise HTTPException(status_code=400, detail=str(e))
+            raise e
     
     @auth_router.post("/signup/send-otp", status_code=status.HTTP_200_OK)
     def send_signup_otp(self, response: Response, data: UserRequestOtp):
@@ -59,7 +59,7 @@ class AuthController:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
         
         except Exception as e:
-            raise HTTPException(status_code=400, detail=str(e))
+            raise e
     
     @auth_router.post("/signup/verify-otp", status_code=status.HTTP_200_OK)
     def verify_signup_otp(self, response: Response, otp: OneTimePassword):

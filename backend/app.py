@@ -30,8 +30,9 @@ app = FastAPI(
 
 origins = [
     "http://localhost:3000",
-    "http://127.0.0.1:3000",
+    "https://localhost:3000",
     "http://localhost",
+    "https://localhost",
 ]
 
 app.add_middleware(
@@ -88,15 +89,26 @@ async def validation_exception_handler(request: Request, exc: RequestValidationE
 
     return error_response(HTTP_400_BAD_REQUEST, "Validation failed", errors)
 
+# Custom App Logic Errors
+@app.exception_handler(BaseAppException)
+async def base_app_exception_handler(request: Request, exc: BaseAppException):
+    return JSONResponse(
+        status_code=exc.code,
+        content={
+            "error": {
+                "code": exc.code,
+                "message": exc.message,
+                "errors": exc.errors
+            }
+        }
+    )
+
+
+
 # HTTPException (manually raised in routes)
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
     return error_response(exc.status_code, exc.detail)
-
-# Custom App Logic Errors
-@app.exception_handler(BaseAppException)
-async def base_app_exception_handler(request: Request, exc: BaseAppException):
-    return error_response(exc.code, exc.message, exc.errors)
 
 # Catch-all (500 errors, unhandled exceptions)
 @app.exception_handler(Exception)

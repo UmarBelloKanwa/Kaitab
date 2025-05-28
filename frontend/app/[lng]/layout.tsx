@@ -8,7 +8,9 @@ import { AppRouterCacheProvider } from "@mui/material-nextjs/v15-appRouter";
 import { Roboto } from "next/font/google";
 import StoreProvider from "./StoreProvider";
 import AppTheme from "@theme/AppTheme";
+import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
 import SelectLang from "./components/SelectLang";
+
 
 const roboto = Roboto({
   weight: ["300", "400", "500", "700"],
@@ -41,12 +43,13 @@ export default async function RootLayout({
   const { lng } = await params;
 
   return (
-    <html lang={lng} dir={dir(lng)}>
+    <html lang={lng} dir={dir(lng)} suppressHydrationWarning>
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
       </head>
       <body className={roboto.variable}>
-        <AppRouterCacheProvider>
+        <InitColorSchemeScript attribute="class" />
+        <AppRouterCacheProvider options={{ enableCssLayer: true }}>
           <AppTheme>
             <StoreProvider>
               <main>
