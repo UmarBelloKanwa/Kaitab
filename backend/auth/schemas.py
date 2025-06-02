@@ -1,15 +1,7 @@
 from pydantic import BaseModel, Field, EmailStr, model_validator, field_validator, ValidationInfo 
 from pydantic_extra_types.phone_numbers import PhoneNumber
-from typing import Optional, Literal
-from enum import Enum
-import uuid
-
-
-# Contact type enumeration
-class ContactType(str, Enum):
-    EMAIL = "email"
-    PHONE = "phone"
-
+from typing import Optional
+from .constants import FlowType, AuthStep, ContactType
 
 # Simple email and phone validators
 class EmailValidator(BaseModel):
@@ -121,19 +113,9 @@ class UserPassword(BaseModel):
 class UserCreate(UserContact, UserPassword):
    pass
 
-class UserRequestOtp(BaseModel):
-    public_id: uuid.UUID = Field(
-        ...,
-        title="User UUID",
-        description="The UUID of the user to whom the OTP was sent."
-    )
-    contact: str = Field(
-        ...,
-        title="User ID",
-        description="The contact of the user to whom the OTP was sent."
-    
-    )
-    contact_type: Literal["email", "phone"] | ContactType
+class UserRequestOtp(UserContact):
+    # Only contact
+    pass
 
 class OneTimePassword(UserRequestOtp):
     otp_code: str = Field(
@@ -150,3 +132,10 @@ class UserRequestLogin(UserCreate):
 class ChangedPasswords(UserPassword):
     # Only password
     pass
+
+
+# AuthFlow schema
+class AuthFlowRequest(BaseModel):
+    contact: UserContact
+    step: AuthStep
+    flowType: Optional[FlowType]

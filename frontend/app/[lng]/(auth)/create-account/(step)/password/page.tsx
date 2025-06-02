@@ -36,8 +36,8 @@ export default function PasswordPage() {
                     color="text.secondary"
                     sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1.5, md: 1 }, }}
                 >
-                    {(errors?.body || errors?.general) && (
-                        <Alert severity="error"> {errors?.body || errors?.general} </Alert>
+                    {(errors?.general) && (
+                        <Alert severity="error"> {errors?.general} </Alert>
                     )}
                     <div style={{ textAlign: "center", paddingBottom: 10 }}> Set your password for Kaitab to continue </div>
                     <TextField
@@ -65,7 +65,6 @@ export default function PasswordPage() {
                         required
                         value={inputsData.password}
                         error={!!errors.password}
-                        helperText={errors.password}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleSetInputsData('password', e.target.value)}
                         placeholder="•••••••••"
                         name="password"
@@ -74,47 +73,48 @@ export default function PasswordPage() {
                         variant="outlined"
                         withIcon={true}
                     />
+                    {passwordRules.length > 0 && inputsData.password && (
+                        <Box
+                            component="ul"
+                            sx={(theme) => ({
+                                display: 'block',
+                                py: 1,
+                                border: `1px solid ${theme.palette.divider}`,
+                                borderRadius: 1,
+                                textAlign: 'left',
+                                mb: 1,
+                                pl: 3, // indentation
+                                m: 0, // remove default margin
+                                listStyleType: 'disc',
 
-                    <Box
-                        component="ul"
-                        sx={(theme) => ({
-                            display: 'block',
-                            py: 1,
-                            border: `1px solid ${theme.palette.divider}`,
-                            borderRadius: 1,
-                            textAlign: 'left',
-                            mb: 1,
-                            pl: 3, // indentation
-                            m: 0, // remove default margin
-                            listStyleType: 'disc',
-
-                            mt: 1
-                        })}
-                    >
-                        <Typography
-                            variant="caption"
-                            color="text.secondary"
-                            sx={{ fontWeight: 500, ml: -1 }}
+                                mt: 1
+                            })}
                         >
-                            Your password must contain:
-                        </Typography>
+                            <Typography
+                                variant="caption"
+                                color="text.secondary"
+                                sx={{ fontWeight: 500, ml: -1 }}
+                            >
+                                Your password must contain:
+                            </Typography>
 
-                        {
-                            passwordRules.map((rule, i) => (
-                                <Box
-                                    component="li"
-                                    key={i}
-                                    sx={{
-                                        typography: 'body2',
-                                        mb: 0.5,
-                                        ml: 1.5,
-                                        mt: i === 0 ? 0.7 : 0,
-                                    }}
-                                >
-                                    {rule.label}
-                                </Box>
-                            ))}
-                    </Box>
+                            {
+                                passwordRules.map((rule, i) => (
+                                    <Box
+                                        component="li"
+                                        key={i}
+                                        sx={{
+                                            typography: 'body2',
+                                            mb: 0.5,
+                                            ml: 1.5,
+                                            mt: i === 0 ? 0.7 : 0,
+                                        }}
+                                    >
+                                        {rule.label}
+                                    </Box>
+                                ))}
+                        </Box>
+                    )}
                     <Button
                         type="submit"
                         variant="contained"

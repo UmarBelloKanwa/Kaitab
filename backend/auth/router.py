@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Response, status, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
-from .schemas import UserCreate, UserRequestOtp, OneTimePassword, UserRequestLogin, UserContact, ChangedPasswords
+from .schemas import UserCreate, UserRequestOtp, OneTimePassword, UserRequestLogin, UserContact, AuthFlowRequest, ChangedPasswords
 from .dependencies import get_auth
 from .service import AuthService
 
@@ -9,13 +9,35 @@ auth_router = APIRouter() # Thunder client
 
 @cbv(auth_router)
 class AuthController:
-    service: AuthService = Depends(get_auth)
-
+    service: AuthService = Depends(get_auth) 
+    
+    @auth_router.post("/auth-flow")
+    def get_contact_and_set_auth_flow(self, response: Response, data: AuthFlowRequest):
+        try:
+            jwt_token = self.service.generate_auth_flow_jwt(data)
+            response.set_cookie(
+                key="auth_flow",
+                httponly=True,
+                value=jwt_token,        
+                secure=IS_PRODUCTION,  # Set to False for local development
+                domain="localhost",
+                samesite="strict",
+                path="/"
+            )
+            
+            return response
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        
+    
     @auth_router.post("/register")
     @auth_router.post("/create-account")
     @auth_router.post("/signup", status_code=status.HTTP_201_CREATED)
-    def signup(self, response: Response, data: UserCreate):
+    def signup(self, request: Request, data: UserCreate):
         try:
+            token = request.cookies.get("auth-flow")
+            
+
             user = self.service.signup_user(data)
             return JSONResponse(
                 status_code=status.HTTP_201_CREATED,
@@ -31,11 +53,8 @@ class AuthController:
                 }
             )
 
-        except ValueError as e:
+        except ValueError as e: 
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-        
-        except Exception as e:
-            raise e
     
     @auth_router.post("/signup/send-otp", status_code=status.HTTP_200_OK)
     def send_signup_otp(self, response: Response, data: UserRequestOtp):

@@ -33,8 +33,14 @@
       "@hooks/*": [
         "./app/[lng]/hooks/*"
       ],
+      "@api/*": [
+        "./app/api/*"
+      ],
       "@context/*": [
         "./app/[lng]/context/*"
+      ],
+      "@constants/*": [
+        "./app/[lng]/constants/*"
       ],
       "@i18n/*": [
         "./app/i18n/*"

@@ -1,18 +1,19 @@
-// app/[lng]/auth/layout.tsx or wherever your layout lives
+// app/[lng]/auth/layout.tsx
 import * as React from 'react';
-import { cookies } from 'next/headers';
-import { ContactProvider } from '@context/auth/SignupContext';
+import { getAuthFow } from '@lib/features/auth/auth-flow';
+import { AuthFlowProvider } from '@app/context/auth/AuthFlowContext';
 import Layout from '@components/auth/AuthLayout';
-
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
-    const cookieStore = await cookies();
-    const contact = cookieStore.get('contact')?.value ?? null;
+    // Fetch the auth flow session from the server
+    const jwtPayload = await getAuthFow();
+
+    const authFlow = JSON.parse(JSON.stringify(jwtPayload)) || null;
 
     return (
-        <ContactProvider initialContact={contact}>
+        <AuthFlowProvider authFlow={authFlow}>
             <Layout>
                 {children}
             </Layout>
-        </ContactProvider>
+        </AuthFlowProvider>
     );
 }

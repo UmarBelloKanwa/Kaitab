@@ -2,10 +2,8 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
-import { useContact } from '@context/auth/SignupContext';
 
 export default function useSignupPage() {
-    const { setContact } = useContact();
 
     const router = useRouter();
     const main = { contact: '' };
@@ -46,25 +44,7 @@ export default function useSignupPage() {
             }, 500);
             return;
         }
-
-        Promise.resolve(setContact(inputsData.contact))
-            .then(() => {
-                // Wait a moment to ensure cookie is set in browser (optional)
-                return new Promise((resolve) => setTimeout(resolve, 100));
-            })
-            .then(() => {
-                router.push('/create-account/password');
-            })
-            .catch((error) => {
-                setErrors((prev) => ({
-                    ...prev,
-                    general: 'Failed, Please try again.',
-                }));
-            })
-            .finally(() => {
-                setIsSubmitting(false);
-            });
-
+        
         return;
     }
 

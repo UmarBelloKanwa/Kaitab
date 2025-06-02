@@ -2,56 +2,61 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
+import Alert from '@mui/material/Alert';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import OtpInput from '@components/auth/OtpInput';
 import { Card, Stack } from '@components/auth/StyledContainers';
 import useVerifyOtp from '@hooks/auth/useVerifyOtp';
-import PageLayout from "../create-account/layout";
-import StepLayout from "../create-account/(step)/layout";
+import FormControl from '@mui/material/FormControl';
+import FormHelperText from '@mui/material/FormHelperText';
 
-export default function OtpPage() {
-    const { user } = useVerifyOtp();
+export default function VerifyOtpPage() {
+    const { user, handleOtpChange, errors, handleResendOtp, } = useVerifyOtp();
 
     return (
-        <PageLayout>
-            <StepLayout>
-                <Stack sx={{ height: 'fit-content', m: 'auto', }}>
-                    <Card variant="outlined" sx={{ display: 'flex', alignItems: 'center', flexDirection: 'column' }} >
-                        <Typography
-                            component="h1"
-                            variant="h2"
-                            sx={{ width: '100%' }}
-                        >
-                            Check your inbox
-                        </Typography>
+        <Stack sx={{ height: 'fit-content', m: 'auto', }}>
+            <Card variant="outlined" sx={{ display: 'flex', alignItems: 'center', flexDirection: 'column' }} >
+                <Typography
+                    component="h1"
+                    variant="h2"
+                    sx={{ width: '100%' }}
+                >
+                    Check your inbox
+                </Typography>
+                {(errors?.general) && (
+                    <Alert severity="error" sx={{ textAlign: 'left' }}> {errors?.general} </Alert>
+                )}
+                <Box
+                    component="form"
+                    color="text.secondary"
+                    sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1.5, md: 1 }, }}
+                >
+                    <div style={{ textAlign: "center", paddingBottom: 10 }}> Enter the verfication codes we just sent <br /> {user.contact} </div>
 
-                        <Box
-                            component="form"
-                            color="text.secondary"
-                            sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1.5, md: 1 }, }}
-                        >
-                            <div style={{ textAlign: "center", paddingBottom: 10 }}> Enter the verfication codes we just sent <br /> {user.contact} </div>
+                    <OtpInput onChange={handleOtpChange} />
+                    {!!errors.otp && (
+                        <FormControl error={!!errors.otp}>
+                            <FormHelperText sx={{ pl: 0.5, mt: 0 }}> {errors.otp} </FormHelperText>
+                        </FormControl>
+                    )}
 
-                            <OtpInput onChange={() => { }} />
-                            <div style={{ textAlign: "left", marginLeft: 3 }}> Resend Code </div>
-                            <Button
-                                type="submit"
-                                variant="contained"
-                                sx={{
-                                    width: "50%",
-                                    margin: "auto",
-                                    borderRadius: 2,
-                                    mt: 3
-                                }}
+                    <Button variant="text" sx={{ width: 'fit-content' }} onClick={handleResendOtp}> Resend Code </Button>
 
-                            >
-                                Continue
-                            </Button>
-                        </Box>
-                    </Card>
-                </Stack >
-            </StepLayout>
-        </PageLayout>
+                    <Button
+                        type="submit"
+                        variant="contained"
+                        sx={{
+                            width: "50%",
+                            margin: "auto",
+                            borderRadius: 2,
+                            mt: 3
+                        }}
+                    >
+                        Continue
+                    </Button>
+                </Box>
+            </Card>
+        </Stack >
     );
 }

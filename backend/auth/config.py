@@ -1,5 +1,13 @@
-ACCESS_TOKEN_EXPIRE_MINUTES = 30
-REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7 # 7 days
-ALGORITHM = "HS256"
-JWT_SECRET_KEY = "9f722645c2669ac1a97f6f628ba26bd4c4fc5953ed0f649275db2a5decf7176a"
-JWT_REFRESH_SECRET_KEY = "033cbb912cb14d26d824a33b90a29ac09a1fc2bf2e5f3081817847f76c55f195"
+import os
+from dotenv import load_dotenv
+
+load_dotenv(".env")
+load_dotenv(".env.backend")
+
+ENV = os.getenv("APP_ENV", "development")
+load_dotenv(f'.env.{ENV}') 
+
+IS_PRODUCTION = ENV == "production"
+ALGORITHM = str(os.getenv("ALGORITHM"))
+JWT_REFRESH_SECRET_KEY = str(os.getenv("JWT_REFRESH_SECRET_KEY"))
+JWT_SECRET_KEY = str(os.getenv('JWT_SECRET_KEY'))

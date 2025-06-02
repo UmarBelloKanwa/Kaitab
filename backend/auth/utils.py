@@ -4,9 +4,31 @@ from typing import Union, Any
 import jwt
 from jwt.exceptions import InvalidTokenError
 from passlib.context import CryptContext
-from .config import ACCESS_TOKEN_EXPIRE_MINUTES, REFRESH_TOKEN_EXPIRE_MINUTES, ALGORITHM, JWT_REFRESH_SECRET_KEY, JWT_SECRET_KEY
+from .config import ALGORITHM, JWT_REFRESH_SECRET_KEY, JWT_SECRET_KEY
+
+ACCESS_TOKEN_EXPIRE_MINUTES = 30
+REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7 # 7 days
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+
+import jwt
+import datetime
+from typing import Dict, Any
+
+def create_jwt_token(
+    payload: Dict[str, Any],
+    expires_in_minutes: int = 30
+) -> str:
+    expiration = datetime.datetime.utcnow() + datetime.timedelta(minutes=expires_in_minutes)
+    payload.update({"exp": expiration})
+
+    token = jwt.encode(payload, JWT_SECRET_KEY, algorithm=ALGORITHM)
+
+    # PyJWT 2.x returns a string; in older versions, decode manually
+    if isinstance(token, bytes):
+        return token.decode("utf-8")
+    return token
+
 
 def verify_password(plain_password:str, hashed_password:str) -> bool:
     return pwd_context.verify(plain_password, hashed_password)
@@ -18,18 +40,18 @@ from typing import Optional
 
 def create_access_token(subject: Union[str, Any], expires_delta: Optional[timedelta] = None) -> str:
     if expires_delta is not None:
-        expire = datetime.utcnow(timezone.utc) + expires_delta
+        expire = datetime.datetime.utcnow() + expires_delta
     else:
-        expire = datetime.utcnow(timezone.utc) + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
+        expire = datetime.datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode = {"exp": expire, "sub": str(subject)}
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
 def create_refresh_token(subject: Union[str, Any], expires_delta: Optional[timedelta] = None) -> str:
     if expires_delta is not None:
-        expire = datetime.utcnow(timezone.utc) + expires_delta
+        expire = datetime.datetime.utcnow() + expires_delta
     else:
-        expire = datetime.utcnow(timezone.utc) + timedelta(minutes=REFRESH_TOKEN_EXPIRE_MINUTES)
+        expire = datetime.datetime.utcnow() + timedelta(minutes=REFRESH_TOKEN_EXPIRE_MINUTES)
 
     to_encode = {"exp": expire, "sub": str(subject)}
     encoded_jwt = jwt.encode(to_encode, JWT_REFRESH_SECRET_KEY, algorithm=ALGORITHM)

@@ -1,13 +1,32 @@
 from sqlmodel import Session, select
-from .schemas import UserCreate, UserRequestOtp, OneTimePassword, UserRequestLogin, UserContact, ChangedPasswords
+from .schemas import UserCreate, UserRequestOtp, OneTimePassword, UserRequestLogin, AuthFlowRequest, UserContact, ChangedPasswords
 from .models import User, SignupOtp, ForgotPasswordOtp
 from ..auth import utils
 from ..exceptions import BaseAppException
 import datetime
+from .config import IS_PRODUCTION
 
 class AuthService:
     def __init__(self, session: Session):
         self.session = session
+    
+    def generate_auth_flow_jwt(self, authFlow: AuthFlowRequest):
+        jwt = utils.create_jwt_token(payload={
+            "flow_type": authFlow.flowType,
+            "contact": authFlow.contact,
+            "step": authFlow.step
+        })
+        jwt_dict = cookie_settings = {
+            "key": "auth_flow",
+            "value": jwt,
+            "httponly": True,
+            "secure": IS_PRODUCTION,  # False for local development
+            "domain": "localhost",
+            "samesite": "strict",
+            "path": "/",
+        }
+
+        return jwt
         
     def signup_user(self, data: UserCreate):
         statement = select(User).where(User.contact == data.contact)
@@ -20,7 +39,6 @@ class AuthService:
                     "message": f"User with the {existing_user.contact_type} already exists."
                 }]
             )
-
 
         hashed_pswd = utils.hash_password(data.password)
         num_otp, hashed_otp = utils.generate_otp()
@@ -44,7 +62,7 @@ class AuthService:
         return user
     
     def send_signup_otp(self, user: UserRequestOtp):
-        statement = select(User).where(User.public_id == user.public_id)
+        statement = select(User).where(User.contact == user.contact)
         existing_user = self.session.exec(statement).first()
         if existing_user is None:
             raise ValueError("User not found.")
@@ -83,7 +101,7 @@ class AuthService:
         return existing_user
     
     def verify_signup_otp(self, otp: OneTimePassword):
-        user_statement = select(User).where(User.public_id == otp.public_id) # of user
+        user_statement = select(User).where(User.contact == otp.contact) # of user
         user = self.session.exec(user_statement).first()
         
         if user is None:
@@ -206,7 +224,7 @@ class AuthService:
         return existing_user
     
     def verify_forgot_password_otp(self, otp: OneTimePassword):
-        user_statement = select(User).where(User.public_id == otp.public_id) # of user
+        user_statement = select(User).where(User.contact == otp.contact) # of user
         user = self.session.exec(user_statement).first()
         
         if user is None:

@@ -3,14 +3,14 @@
 import * as React from 'react';
 import { signup } from '@features/auth/auth';
 import { useRouter } from 'next/navigation';
-import { useContact } from '@context/auth/SignupContext';
+import { useContact } from '@app/context/auth/AuthFlowContext';
 
 export default function usePasswordPage() {
     const { contact } = useContact();
     const router = useRouter();
     const main = { contact: '', password: '' };
-    const [inputsData, setInputsData] = React.useState({ ...main, contact_type: '' });
-    const [errors, setErrors] = React.useState({ ...main, body: '', general: '' });
+    const [inputsData, setInputsData] = React.useState({ ...main, contact, contact_type: '' });
+    const [errors, setErrors] = React.useState({ ...main, general: '' });
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^\+?\s*(?:\d\s*){10,15}\s*$/;
@@ -33,14 +33,14 @@ export default function usePasswordPage() {
             }
         }
 
-        // if (key === 'password') {
-        //     if (!passwordRegex.test(value)) {
-        //         newErrors.password =
-        //             'Password must be minimum 8 characters and include uppercase, lowercase, number, and special character.';
-        //     } else {
-        //         newErrors.password = '';
-        //     }
-        // }
+        if (key === 'password') {
+            if (!passwordRegex.test(value)) {
+                newErrors.password =
+                    'Password must be minimum 8 characters and include uppercase, lowercase, number, and special character.';
+            } else {
+                newErrors.password = '';
+            }
+        }
 
         setInputsData(newInputsData);
         setErrors(newErrors);
@@ -67,55 +67,57 @@ export default function usePasswordPage() {
     const submitData = () => {
         setIsSubmitting(true);
         // Simulate final submission
-        setTimeout(() => {
+        if (!passwordRegex.test(inputsData.password)) {
+            handleSetInputsData('password', inputsData.password);
             setIsSubmitting(false);
-            if (!passwordRegex.test(inputsData.password)) {
-                return;
-            }
-
-            signup({
-                contact: inputsData.contact.trim(),
-                password: inputsData.password.trim(),
+            return;
+        }
+        setIsSubmitting(true);
+        signup({
+            contact: (inputsData?.contact ?? '').trim(),
+            password: inputsData.password.trim(),
+        })
+            .then((response) => {
+                setErrors({ ...main, general: '' });
+                router.push('/verify-otp');
             })
-                .then((response) => {
-                    router.push('/verify-otp');
-                })
-                .catch((error: any) => {
-                    interface FieldError {
-                        field: string;
+            .catch((error: any) => {
+                interface FieldError {
+                    field: string;
+                    message: string;
+                }
+
+                interface ApiError {
+                    error: {
+                        code: number;
                         message: string;
-                    }
+                        errors: FieldError[];
+                    };
+                }
 
-                    interface ApiError {
-                        error: {
-                            code: number;
-                            message: string;
-                            errors: FieldError[];
-                        };
-                    }
+                const errData = (error?.response?.data as ApiError)?.error;
 
-                    const errData = (error?.response?.data as ApiError)?.error;
+                const fieldErrors = errData?.errors || [];
 
-                    let generalMessage = errData?.message;
-                    const fieldErrors = errData?.errors || [];
+                const formattedErrors: Record<string, string> = fieldErrors.reduce((acc, err) => {
+                    acc[err.field] = err.message;
+                    return acc;
+                }, {} as Record<string, string>);
 
-                    const formattedErrors: Record<string, string> = fieldErrors.reduce((acc, err) => {
-                        acc[err.field] = err.message;
-                        return acc;
-                    }, {} as Record<string, string>);
-
-                    generalMessage = formattedErrors?.body || "Something went wrong. Please try again.";
-
-                    setErrors((prev) => ({
-                        ...prev,
-                        ...formattedErrors,
-                        general: generalMessage,
-                    }));
-                    console.log(errData)
-                });
-
-            setIsSubmitting(false);
-        }, 2000);
+                let generalMessage = formattedErrors?.body || errData?.message || "Something went wrong. Please try again.";
+                if (fieldErrors.length > 0) {
+                    generalMessage = '';
+                }
+                const errs = {
+                    general: generalMessage,
+                    contact: formattedErrors?.contact || '',
+                    password: formattedErrors?.password || '',
+                };
+                setErrors(errs);
+                //console.log(errData)
+            }).finally(() => {
+                setIsSubmitting(false);
+            });
     }
 
     return {
