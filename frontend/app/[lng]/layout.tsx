@@ -9,7 +9,6 @@ import { Roboto } from "next/font/google";
 import StoreProvider from "./StoreProvider";
 import AppTheme from "@theme/AppTheme";
 import InitColorSchemeScript from '@mui/material/InitColorSchemeScript';
-import SelectLang from "./components/SelectLang";
 
 
 const roboto = Roboto({
@@ -53,7 +52,6 @@ export default async function RootLayout({
           <AppTheme>
             <StoreProvider>
               <main>
-                <SelectLang />
                 {children}
               </main>
             </StoreProvider>

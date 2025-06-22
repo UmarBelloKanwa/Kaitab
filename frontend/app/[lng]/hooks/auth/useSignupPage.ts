@@ -2,13 +2,14 @@
 
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
+import { submitUserContact } from '@lib/features/auth/auth';
 
 export default function useSignupPage() {
 
     const router = useRouter();
     const main = { contact: '' };
     const [inputsData, setInputsData] = React.useState({ ...main, contact_type: '' });
-    const [errors, setErrors] = React.useState({ ...main });
+    const [errors, setErrors] = React.useState({ ...main, general: "" });
 
     const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
     const phoneRegex = /^\+?\s*(?:\d\s*){10,15}\s*$/;
@@ -35,17 +36,24 @@ export default function useSignupPage() {
     };
     const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-    const submitContact = () => {
+    const submitContact = async () => {
         setIsSubmitting(true);
         if (inputsData.contact_type === '') {
-            setTimeout(() => {
-                setErrors((prev) => ({ ...prev, contact: 'Please enter a valid email or phone number.' }));
-                setIsSubmitting(false);
-            }, 500);
+            setErrors((prev) => ({ ...prev, contact: 'Please enter a valid email or phone number.' }));
+            setIsSubmitting(false);
             return;
         }
-        
-        return;
+
+        submitUserContact(inputsData).then((res) => {
+            setErrors({ ...main, general: "" });
+            router.push('/sign-up/password');
+            router.refresh();
+        }).catch((err) => {
+            setErrors((pre) => ({ ...pre, ...err }));
+        }).finally(() => {
+            setIsSubmitting(false);
+            setInterval(() => { setErrors((pre) => ({ ...pre, general: "" })) }, 5 * 1000);
+        });
     }
 
     return {

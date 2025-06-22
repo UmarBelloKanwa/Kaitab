@@ -1,7 +1,8 @@
 from pydantic import BaseModel, Field, EmailStr, model_validator, field_validator, ValidationInfo 
 from pydantic_extra_types.phone_numbers import PhoneNumber
-from typing import Optional
-from .constants import FlowType, AuthStep, ContactType
+from typing import Optional, Union
+from .constants import FlowType, AuthStep, ContactType, UserRole
+from datetime import date
 
 # Simple email and phone validators
 class EmailValidator(BaseModel):
@@ -108,24 +109,20 @@ class UserPassword(BaseModel):
             raise ValueError("Confirm password does not match password.")
         return confirm
 
- 
-# Your main user credentials model
-class UserCreate(UserContact, UserPassword):
-   pass
-
 class UserRequestOtp(UserContact):
     # Only contact
     pass
 
-class OneTimePassword(UserRequestOtp):
+class OneTimePassword(BaseModel):
     otp_code: str = Field(
         ...,
-        min_length=6, max_length=6, 
+        min_length=6, 
+        max_length=6, 
         title="One Time Password",
         description="The 6 digits OTP sent to the user's contact."
     )
 
-class UserRequestLogin(UserCreate):
+class UserRequestLogin(UserContact, UserPassword):
     # Both contact and password
     pass  
 
@@ -133,9 +130,34 @@ class ChangedPasswords(UserPassword):
     # Only password
     pass
 
-
 # AuthFlow schema
-class AuthFlowRequest(BaseModel):
-    contact: UserContact
-    step: AuthStep
-    flowType: Optional[FlowType]
+class AuthFlowPayload(BaseModel):
+    flowType: FlowType = Field(..., alias="flow_type") # flowType: "signup"
+    contact: UserContact # contact: "um@gma.com"
+    step: AuthStep # step: "contact"
+    exp: int 
+    
+    class Config:
+        validate_by_name = True
+        extra = "forbid"
+    
+    @field_validator("contact", mode="before")
+    def get_contact(cls, value):
+        return UserContact(contact=value)
+
+class AuthFlowRequest(AuthFlowPayload):
+    pass
+
+class UserInfo(BaseModel):
+    full_name: str = Field(
+        ...,
+        min_length=2,
+        max_length=50,
+    )
+    birth_date: date
+    role: UserRole 
+ 
+class AuthCookies(BaseModel):
+    model_config = {"extra": "ignore"}
+    
+    auth_flow: Union[str, None] = None

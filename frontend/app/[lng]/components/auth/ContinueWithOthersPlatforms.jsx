@@ -27,7 +27,7 @@ export default function ContinueWithOthersPlatforms() {
                 },
             }}
         >
-            <Chip label="Continue with" size="medium" />
+            <Chip label="Continue with" size="medium" sx={{ mb: -1 }} />
             <ButtonGroup
                 sx={{
                     flexWrap: 'wrap',

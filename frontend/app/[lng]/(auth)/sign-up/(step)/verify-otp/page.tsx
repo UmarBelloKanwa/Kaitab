@@ -12,14 +12,18 @@ import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
 
 export default function VerifyOtpPage() {
-    const { user, handleOtpChange, errors, handleResendOtp, } = useVerifyOtp();
+    const { user, handleOtpChange, errors, handleResendOtp, isSubmitting, submitOtp } = useVerifyOtp();
 
     return (
-        <Stack sx={{ height: 'fit-content', m: 'auto', }}>
+        <Stack sx={{
+            height: 'fit-content', m: 'auto', opacity: isSubmitting ? 0.5 : 1,
+            pointerEvents: isSubmitting ? 'none' : 'auto',
+            transition: 'opacity 0.4s ease-in-out',
+        }}>
             <Card variant="outlined" sx={{ display: 'flex', alignItems: 'center', flexDirection: 'column' }} >
                 <Typography
                     component="h1"
-                    variant="h2"
+                    variant="h3"
                     sx={{ width: '100%' }}
                 >
                     Check your inbox
@@ -32,7 +36,7 @@ export default function VerifyOtpPage() {
                     color="text.secondary"
                     sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1.5, md: 1 }, }}
                 >
-                    <div style={{ textAlign: "center", paddingBottom: 10 }}> Enter the verfication codes we just sent <br /> {user.contact} </div>
+                    <div style={{ textAlign: "center", paddingBottom: 10 }}> Enter the verfication codes we just sent <br /> {user.contact?.value} </div>
 
                     <OtpInput onChange={handleOtpChange} />
                     {!!errors.otp && (
@@ -46,11 +50,17 @@ export default function VerifyOtpPage() {
                     <Button
                         type="submit"
                         variant="contained"
+                        loading={isSubmitting}
+                        loadingPosition="end"
                         sx={{
                             width: "50%",
                             margin: "auto",
                             borderRadius: 2,
                             mt: 3
+                        }}
+                        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                            e.preventDefault();
+                            submitOtp();
                         }}
                     >
                         Continue

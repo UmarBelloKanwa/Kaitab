@@ -13,7 +13,7 @@ from .exceptions import BaseAppException
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
-        #delete_db_tables()
+        delete_db_tables()
         create_db_and_tables()
     except Exception as e:
         raise e

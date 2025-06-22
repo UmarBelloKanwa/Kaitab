@@ -13,15 +13,11 @@ export default function SelectLang() {
     };
 
     return (
-        <Box sx={{ position: 'relative', top: { xs: 33, md: 50 } }}>
+        <Box sx={{ width: '100%', alignSelf: 'flex-start', mt: { xs: 0.5, sm: 1, md: 2 }, mb: 1 }}>
             <Select
                 value={lang}
                 onChange={handleChange}
                 sx={{
-                    position: 'absolute',
-                    top: '50%',
-                    left: '50%',
-                    transform: 'translate(-50%, -50%)',
                     bgcolor: 'rgba(255, 255, 255, 0)',
                     borderRadius: '25em',
                     color: 'text.secondary',

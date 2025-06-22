@@ -6,13 +6,15 @@ import uuid
 class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     public_id: uuid.UUID = Field(default_factory=uuid.uuid4, index=True, unique=True, nullable=False)
-    contact: str = Field(index=True, unique=True, nullable=False)  # email or phone
-    hashed_password: str = Field(nullable=False)
-    is_verified: bool = Field(default=False, nullable=False)
-    name: Optional[str] = Field(default=None, max_length=100)
-    birth_date: Optional[date] = Field(default=None)
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow) # update updated_at manually on every update.
+    is_verified: bool = Field(default=False, nullable=False)
+    
+    contact: str = Field(index=True, unique=True, nullable=False)  # email or phone
+    hashed_password: str = Field(nullable=False)
+    full_name: Optional[str] = Field(default=None, max_length=100)
+    birth_date: Optional[date] = Field(default=None)
+    role: str = Field(default=False, nullable=False)
     
     @property
     def contact_type(self) -> str:
@@ -20,7 +22,7 @@ class User(SQLModel, table=True):
     
     @property
     def is_profile_complete(self) -> bool:
-        return all([self.name, self.birth_date]) if self.is_verified else False
+        return all([self.full_name, self.birth_date, self.role]) if self.is_verified else False
     
 
 class SignupOtp(SQLModel, table=True):

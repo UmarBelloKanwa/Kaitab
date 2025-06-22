@@ -5,6 +5,9 @@ import jwt
 from jwt.exceptions import InvalidTokenError
 from passlib.context import CryptContext
 from .config import ALGORITHM, JWT_REFRESH_SECRET_KEY, JWT_SECRET_KEY
+from typing import Optional
+from fastapi import HTTPException, status
+import jwt
 
 ACCESS_TOKEN_EXPIRE_MINUTES = 30
 REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7 # 7 days
@@ -58,8 +61,33 @@ def create_refresh_token(subject: Union[str, Any], expires_delta: Optional[timed
     return encoded_jwt
 
 def decodedJWT(jwtoken: str):
-    if not jwtoken: return None
     return jwt.decode(jwtoken, JWT_SECRET_KEY, algorithms=[ALGORITHM])
+
+def decode_auth_flow_jwt(token: str) -> dict:
+    if not token:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, 
+            detail="Invalid session, an unexpected error occured"
+        )
+    try:
+        return jwt.decode(token, JWT_SECRET_KEY, algorithms=[ALGORITHM])
+    except jwt.ExpiredSignatureError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Time out, Session expired, Please Log in"
+        )
+    except InvalidTokenError:
+         raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, 
+            detail="Invalid session, an unexpected error occured"
+        )
+
+    except jwt.PyJWTError:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED, 
+            detail="Invalid session, an unexpected error occured"
+        )
+
 
 def get_user_id_from_token(token: str, item: str):
     if not token: 

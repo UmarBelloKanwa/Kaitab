@@ -2,12 +2,15 @@
 
 import * as React from 'react';
 import { useContact } from '@app/context/auth/AuthFlowContext';
-import { resendSignupOtp } from '@lib/features/auth/auth';
+import { resendSignupOtp, verifyOtp } from '@lib/features/auth/auth';
+import { useRouter } from 'next/navigation';
 
 export default function useVerifyOtp() {
     const { contact } = useContact();
+    const router = useRouter();
     const [errors, setErrors] = React.useState({ otp: '', general: '' });
     const [otpCode, setOtpCode] = React.useState('');
+    const [isSubmitting, setIsSubmitting] = React.useState(false);
 
     const handleOtpChange = (value: string) => {
         setOtpCode(value);
@@ -16,45 +19,39 @@ export default function useVerifyOtp() {
     const handleResendOtp = async () => {
         if (contact) {
             try {
-                await resendSignupOtp({ contact });
+                await resendSignupOtp();
                 setOtpCode('');
                 setErrors({ otp: '', general: '' });
             } catch (errors: any) {
-                console.log(errors);
-                // Handle errors from the resend OTP request
-                if (
-                    errors?.response?.data
-                ) {
-                    setErrors({
-                        otp: '',
-                        general: errors.response.data.error.message || 'Failed to resend OTP. Please try again.',
-                    });
-                } else {
-                    setErrors({
-                        otp: '',
-                        general: 'An unexpected error occurred. Please try again later.',
-                    });
-                }
+                setErrors(errors);
             }
         }
     }
 
-    React.useEffect(() => {
-        if (otpCode.length === 6) {
-            // Here you would typically submit the OTP code to your backend for verification
-            // For example:
-            // verifyOtp({ contact, otp: otpCode }).then(response => {
-            //     // Handle successful verification
-            // }).catch(error => {
-            //     // Handle error
-            // });
+    const submitOtp = async () => {
+        if (otpCode.length !== 6) {
+            return;
         }
-    }, [otpCode, contact]);
+        setIsSubmitting(true);
+        verifyOtp({ otp_code: otpCode })
+            .then((res) => {
+                router.push('/sign-up/user-info');
+                router.refresh();
+            }).catch((err) => {
+                setErrors(err);
+            }).finally(() => {
+                setIsSubmitting(false);
+            });
+    }
+
+    React.useEffect(() => { submitOtp() }, [otpCode]);
 
     return {
         user: { contact },
         handleOtpChange,
         errors,
         handleResendOtp,
+        isSubmitting,
+        submitOtp
     }
 };

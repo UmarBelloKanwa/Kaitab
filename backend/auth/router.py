@@ -1,45 +1,42 @@
 from fastapi import APIRouter, Depends, Response, status, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
-from .schemas import UserCreate, UserRequestOtp, OneTimePassword, UserRequestLogin, UserContact, AuthFlowRequest, ChangedPasswords
+from .schemas import (
+    UserPassword, UserRequestOtp, OneTimePassword, UserRequestLogin, 
+    UserContact, AuthFlowRequest, ChangedPasswords, UserInfo
+)
 from .dependencies import get_auth
 from .service import AuthService
 
-auth_router = APIRouter() # Thunder client
+auth_router = APIRouter()
 
 @cbv(auth_router)
 class AuthController:
     service: AuthService = Depends(get_auth) 
-    
-    @auth_router.post("/auth-flow")
-    def get_contact_and_set_auth_flow(self, response: Response, data: AuthFlowRequest):
+     
+    from fastapi.responses import JSONResponse
+
+    @auth_router.post("/signup/contact")
+    def get_signup_contact(self, contact: UserContact):
         try:
-            jwt_token = self.service.generate_auth_flow_jwt(data)
-            response.set_cookie(
-                key="auth_flow",
-                httponly=True,
-                value=jwt_token,        
-                secure=IS_PRODUCTION,  # Set to False for local development
-                domain="localhost",
-                samesite="strict",
-                path="/"
+            jwt_dict = self.service.get_signup_contact(contact)
+            response = JSONResponse(
+                status_code=200,
+                content={"message": "Contact received successfully."}
             )
-            
+            response.set_cookie(**jwt_dict)
             return response
+            
         except ValueError as e:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-        
-    
+              
     @auth_router.post("/register")
     @auth_router.post("/create-account")
     @auth_router.post("/signup", status_code=status.HTTP_201_CREATED)
-    def signup(self, request: Request, data: UserCreate):
+    def signup(self, data: UserPassword):
         try:
-            token = request.cookies.get("auth-flow")
-            
-
-            user = self.service.signup_user(data)
-            return JSONResponse(
+            user, jwt_dict = self.service.signup_user(data)
+            response = JSONResponse(
                 status_code=status.HTTP_201_CREATED,
                 content={
                     "message": "User created successfully",
@@ -52,15 +49,18 @@ class AuthController:
                     }
                 }
             )
-
+            
+            response.set_cookie(**jwt_dict)      
+            
+            return response
         except ValueError as e: 
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     
     @auth_router.post("/signup/send-otp", status_code=status.HTTP_200_OK)
-    def send_signup_otp(self, response: Response, data: UserRequestOtp):
+    def send_signup_otp(self):
         try:
-            user = self.service.send_signup_otp(data)
-            return JSONResponse(
+            user = self.service.send_signup_otp()
+            response = JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
                     "message": "OTP sent successfully",
@@ -73,6 +73,7 @@ class AuthController:
                     }
                 }
             )
+            return response
 
         except ValueError as e:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -81,10 +82,10 @@ class AuthController:
             raise e
     
     @auth_router.post("/signup/verify-otp", status_code=status.HTTP_200_OK)
-    def verify_signup_otp(self, response: Response, otp: OneTimePassword):
+    def verify_signup_otp(self, otp: OneTimePassword):
         try:
-            user = self.service.verify_signup_otp(otp)
-            return JSONResponse(
+            user, auth_jwt = self.service.verify_signup_otp(otp)
+            response = JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
                     "message": "OTP verified successfully",
@@ -97,12 +98,60 @@ class AuthController:
                     }
                 }
             )
+            
+            response.set_cookie(**auth_jwt)
+            
+            return response
 
         except ValueError as e:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
         
         except Exception as e:
             raise HTTPException(status_code=400, detail=str(e))
+    
+    @auth_router.post('/signup/user-info')
+    def store_user_info(self, data: UserInfo):
+        try:
+            user = self.service.store_user_info(data)
+            response = JSONResponse(
+                status_code=status.HTTP_200_OK,
+                content={
+                    "message": "User info is successfully stored",
+                    "user": {
+                        "public_id": str(user.public_id),
+                        "contact": user.contact,
+                        "contact_type": user.contact_type,
+                        "is_verified": user.is_verified,
+                        "is_profile_complete": user.is_profile_complete
+                    }
+                }
+            )
+            
+            return response
+
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e))
+    
+    @auth_router.post("/login/contact")
+    def get_login_contact(self, response: Response, contact: UserContact):
+        try:
+            jwt_dict = self.service.get_login_contact(contact)
+            response.set_cookie(**jwt_dict)            
+            return response
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        
+    @auth_router.post("/forgot-password/contact")
+    def get_forgot_password_contact(self, response: Response, contact: UserContact):
+        try:
+            jwt_dict = self.service.get_forgot_password_contact(contact)
+            response.set_cookie(**jwt_dict)            
+            return response
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     
     @auth_router.post('/login')
     @auth_router.post('/token')

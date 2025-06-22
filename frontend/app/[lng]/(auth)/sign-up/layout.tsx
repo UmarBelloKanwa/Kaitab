@@ -7,7 +7,6 @@ import Grid from '@mui/material/Grid';
 export default function SignupLayout({ children }: { children: React.ReactNode; }) {
     return (
         <Box sx={{
-            flexGrow: 1,
             height: '100%',
         }}>
             <Grid

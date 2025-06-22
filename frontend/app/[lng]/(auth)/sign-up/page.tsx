@@ -13,62 +13,29 @@ import Link from 'next/link';
 import AccountCircle from '@mui/icons-material/AccountCircle';
 import InputAdornment from '@mui/material/InputAdornment';
 import { Card, Stack } from '@components/auth/StyledContainers';
+import Alert from "@mui/material/Alert";
+import Intro from '@app/components/auth/Intro';
 
 export default function SignupPage() {
     const { inputsData, errors, handleSetInputsData, submitContact, isSubmitting } = useSignupPage();
     return (
         <>
-            <Grid size='grow' color="text.secondary" sx={{
-                width: '97%',
-                m: 'auto',
-                height: 'fit-content',
-                p: 'auto',
-            }}>
-                <Box
-                    component="img"
-                    src="/assets/images/name.png"
-                    sx={() => ({
-                        width: { xs: '110px', sm: "150px" },
-                        height: { xs: '30px', sm: '40px' },
-                        m: 'auto',
-                        mt: 0,
-                        mb: 0,
-                    })}
-                />
-                <Typography
-                    variant="h4"
-                    fontWeight="bold"
-                    sx={{
-                        fontSize: { xs: '15px', sm: '15px', md: '17px' },
-                        ml: { xs: 1.8 },
-                        mr: { xs: 1.8 },
-                        mb: 5
-                    }}
-                > Knowledge Andvancement & Integrition Through Accessible Bridging </Typography>
-                <Box sx={{ display: { xs: 'none', sm: 'none', md: 'block' } }}>
-                    <ContinueWithOthersPlatforms />
-                </Box>
-            </Grid>
-            <Divider
-                orientation="vertical"
-                variant="middle"
-                flexItem
-                sx={{ display: { xs: 'none', sm: 'none', md: 'block' }, m: '2em auto', }}
-            />
+            <Intro />
             <Grid
                 size='grow'
                 sx={{
                     p: { sm: 0 },
-                    m: 0, width: '100%',
+                    m: 0,
+                    width: '100%',
                 }}
             >
                 <Stack sx={{
                     opacity: isSubmitting ? 0.5 : 1,
                     pointerEvents: isSubmitting ? 'none' : 'auto',
-                    transition: 'opacity 0.4s ease-in-out'
-                }
-                }>
-                    <Card variant="outlined">
+                    transition: 'opacity 0.4s ease-in-out',
+                    p: 0
+                }}>
+                    <Card variant="outlined" sx={{ width: { xs: '100%', sm: '70%', md: '85%' } }} >
                         <Typography
                             component="h1"
                             variant="h3"
@@ -76,11 +43,14 @@ export default function SignupPage() {
                         >
                             Create an account
                         </Typography>
+                        {(errors?.general) && (
+                            <Alert severity="error" sx={{ textAlign: 'left' }}> {errors?.general} </Alert>
+                        )}
                         <Box
                             component="form"
                             color="text.secondary"
                             action={submitContact}
-                            sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1.5, md: 1 }, }}
+                            sx={{ display: 'flex', flexDirection: 'column', width: '100%', gap: 2, p: { xs: 0, sm: 1.5, md: 1 }, }}
                         >
 
                             <TextField
@@ -144,7 +114,7 @@ export default function SignupPage() {
                         </Typography>
                     </Card>
                 </Stack >
-            </Grid>
+            </Grid >
         </>
     )
 }

@@ -6,13 +6,15 @@ acceptLanguage.languages(languages);
 
 export const config = {
   // Avoid matching for static files, API routes, etc.
-  matcher: ['/((?!api|_next/static|_next/image|images|assets|favicon.ico|sw.js|site.webmanifest).*)'],
+  matcher: [
+    '/((?!api|_next/static|_next/image|images|assets|favicon.ico|sw.js|site.webmanifest).*)',
+  ],
 };
 
 export function middleware(req: NextRequest): NextResponse {
   // Ignore paths with "icon" or "chrome"
   if (req.nextUrl.pathname.includes('icon') || req.nextUrl.pathname.includes('chrome')) return NextResponse.next();
-  
+
   let lng: string | undefined;
   // Try to get language from cookie
   if (req.cookies.has(cookieName)) lng = acceptLanguage.get(req.cookies.get(cookieName)?.value) ?? undefined;
@@ -25,6 +27,8 @@ export function middleware(req: NextRequest): NextResponse {
   const lngInPath = languages.find(loc => req.nextUrl.pathname.startsWith(`/${loc}`));
   const headers = new Headers(req.headers);
   headers.set(headerName, lngInPath || lng);
+  headers.set('x-url', req.url); // For getting request url
+  headers.set('x-pathname', req.nextUrl.pathname);
 
   // If the language is not in the path, redirect to include it
   if (

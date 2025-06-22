@@ -1,22 +1,70 @@
-import { api } from '@lib/api'; // your axios instance
-import { FLOW_TYPE } from '@app/constants/authFlow';
+import { api as API } from '@lib/api'; // your axios instance
+import { UserRole } from "@constants/auth-flow";
 
-export const login = async (credentials: { contact: string; password: string }) => {
-    const res = await api.post('/auth/login', credentials);
-    return res.data;
-}; // Contact and Password
+const api = {
+    post: async (endpoint: string, data?: {}) => {
+        interface FieldError {
+            field: string;
+            message: string;
+        }
+        interface ApiError {
+            error: {
+                code: number;
+                message: string;
+                errors: FieldError[];
+            };
+        }
+        try {
+            const res = await API.post(`/auth/${endpoint}`, data && data);
+            return res.data;
+        } catch (error: any) {
+            if (error?.response) {
+                const errData = (error?.response?.data as ApiError)?.error;
+                const fieldErrors = errData?.errors || [];
+                const formattedErrors: Record<string, string> = fieldErrors.reduce((acc, err) => {
+                    acc[err.field] = err.message;
+                    return acc;
+                }, {} as Record<string, string>);
 
-login.contact = async (contact: string) => {
-    const res = await api.post('/auth/auth-flow', {contact,  });
-    return res.data;
-} // Contact only: Because it is just a contact, and the
+                let generalMessage = formattedErrors?.body || errData?.message || "Something went wrong. Please try again.";
+                if (fieldErrors.length > 0) { generalMessage = ''; };
 
-export const signup = async (data: { contact: string; password: string }) => {
-    const res = await api.post('/auth/signup', data);
-    return res.data;
-};
+                throw { general: generalMessage, ...formattedErrors };
+            } else if (error.request) {
+                throw { general: "An unexpected error occured, please try again letter" };
+            } else {
+                throw { general: error.message };
+            }
+        }
+    },
+}
 
-export const resendSignupOtp = async (data: { contact: string }) => {
-    const res = await api.post('/auth/signup/send-otp', data);
-    return res.data;
-};
+export const submitUserContact = async (contact: {
+    contact: string,
+    contact_type: string
+}) => await api.post('signup/contact', contact);
+
+export const signup = async (data: {
+    password: string
+}) => await api.post('signup', data);
+
+export const resendSignupOtp = async () =>
+    await api.post('signup/send-otp');
+
+export const verifyOtp = async (data: {
+    otp_code: string
+}) => await api.post('signup/verify-otp', data);
+
+export const submitUserInfo = async (data: {
+    fullName: string,
+    birthDate: string,
+    role: UserRole
+}) => await api.post('signup/user-info', {
+    full_name: data.fullName,
+    birth_date: data.birthDate,
+    role: data.role
+});
+
+export const login = async (credentials: {
+    password: string
+}) => await api.post('login', credentials);

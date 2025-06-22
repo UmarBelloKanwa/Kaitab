@@ -12,10 +12,21 @@ import { Card, Stack } from '@components/auth/StyledContainers';
 import PasswordField from "@components/auth/PasswordField";
 import usePasswordPage from '@hooks/auth/usePasswordPage';
 import Link from 'next/link';
+import { useTheme } from '@mui/material/styles';
+import AccountCircle from '@mui/icons-material/AccountCircle';
+
 
 export default function PasswordPage() {
-    const { inputsData, errors, handleSetInputsData,
-        submitData, isSubmitting, passwordRules, router } = usePasswordPage();
+    const {
+        inputsData,
+        errors,
+        handleSetInputsData,
+        submitData,
+        isSubmitting,
+        passwordRules,
+        router
+    } = usePasswordPage();
+    const theme = useTheme();
     return (
         <Stack sx={{
             opacity: isSubmitting ? 0.5 : 1,
@@ -23,7 +34,7 @@ export default function PasswordPage() {
             transition: 'opacity 0.4s ease-in-out',
             mt: 0
         }}>
-            <Card variant="outlined">
+            <Card variant="outlined" sx={{ alignItems: 'unset', }}>
                 <Typography
                     component="h1"
                     variant="h3"
@@ -42,19 +53,26 @@ export default function PasswordPage() {
                     <div style={{ textAlign: "center", paddingBottom: 10 }}> Set your password for Kaitab to continue </div>
                     <TextField
                         required
-                        disabled
                         value={inputsData.contact}
                         placeholder="Email address or phone number"
                         name="contact"
                         label={inputsData.contact_type === 'email' ? 'Email address' : 'Phone number'}
                         error={!!errors.contact}
                         helperText={errors.contact}
+                        disabledClearIcon
+                        disabled
                         variant="outlined"
+                        sx={{ color: theme.palette.primary.main }}
                         slotProps={{
                             input: {
+                                startAdornment: (
+                                    <InputAdornment position="start">
+                                        <AccountCircle />
+                                    </InputAdornment>
+                                ),
                                 endAdornment: (
-                                    <InputAdornment position="end" onClick={() => router.push('/create-account/')} sx={{ cursor: 'pointer', fontSize: '0.9rem' }}>
-                                        <Link color="text.primary" href={'/create-account'}> Edit </Link>
+                                    <InputAdornment position="end" sx={{ cursor: 'pointer', fontSize: '0.8rem' }}>
+                                        <Link color="text.primary" href={'/sign-up'} style={{ textDecoration: 'none', color: theme.palette.primary.light }}> Edit </Link>
                                     </InputAdornment>
                                 ),
                             },

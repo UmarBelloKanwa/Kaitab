@@ -1,22 +1,25 @@
 from sqlmodel import Session, select
-from .schemas import UserCreate, UserRequestOtp, OneTimePassword, UserRequestLogin, AuthFlowRequest, UserContact, ChangedPasswords
+from fastapi import HTTPException, status
+from .schemas import (
+    UserPassword, UserRequestOtp, OneTimePassword, UserRequestLogin, AuthCookies,
+    AuthFlowPayload, AuthFlowRequest, UserContact, ChangedPasswords, UserInfo
+)
 from .models import User, SignupOtp, ForgotPasswordOtp
 from ..auth import utils
 from ..exceptions import BaseAppException
 import datetime
+from typing import Optional
 from .config import IS_PRODUCTION
+from .utils import decode_auth_flow_jwt
+from .constants import AuthStep, FlowType, SignupStep, LoginStep, ForgotPasswordStep
 
 class AuthService:
-    def __init__(self, session: Session):
+    def __init__(self, session: Session, auth_cookies: Optional[AuthCookies]):
         self.session = session
+        self.cookies = auth_cookies
     
-    def generate_auth_flow_jwt(self, authFlow: AuthFlowRequest):
-        jwt = utils.create_jwt_token(payload={
-            "flow_type": authFlow.flowType,
-            "contact": authFlow.contact,
-            "step": authFlow.step
-        })
-        jwt_dict = cookie_settings = {
+    def auth_jwt_dict(self, jwt: str):
+        return {
             "key": "auth_flow",
             "value": jwt,
             "httponly": True,
@@ -25,12 +28,56 @@ class AuthService:
             "samesite": "strict",
             "path": "/",
         }
-
-        return jwt
+    
+    def get_signup_contact(self, contact: UserContact):
+        jwt = utils.create_jwt_token(
+            payload={
+                "flow_type": FlowType.SIGNUP,
+                "contact": contact.contact,
+                "step": SignupStep.PASSWORD
+            }
+        )
+        return self.auth_jwt_dict(jwt)
         
-    def signup_user(self, data: UserCreate):
-        statement = select(User).where(User.contact == data.contact)
+    def get_login_contact(self, contact: UserContact):
+        jwt = utils.create_jwt_token(
+            payload={
+                "flow_type": FlowType.LOGIN,
+                "contact": contact.contact,
+                "step": LoginStep.CONTACT
+            }
+        )
+        return self.auth_jwt_dict(jwt)
+    
+    def get_forgot_password_contact(self, contact: UserContact):
+        jwt = utils.create_jwt_token(
+            payload={
+                "flow_type": FlowType.FORGOT_PASSWORD,
+                "contact": contact.contact,
+                "step": ForgotPasswordStep.CONTACT
+            }
+        )
+        return self.auth_jwt_dict(jwt)    
+                
+    def signup_user(self, data: UserPassword):
+        error = HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized request"
+        )
+        if not self.cookies or not self.cookies.auth_flow: raise error
+        
+        token:dict = decode_auth_flow_jwt(self.cookies.auth_flow)
+        auth_flow = AuthFlowPayload(**token)
+        
+        if (
+            not auth_flow or 
+            auth_flow.flowType is not FlowType.SIGNUP
+        ): raise error
+        
+        contact = auth_flow.contact.contact
+        statement = select(User).where(User.contact == contact)
         existing_user = self.session.exec(statement).first()
+        
         if existing_user:
             raise BaseAppException(
                 message="An error occurred",
@@ -39,10 +86,12 @@ class AuthService:
                     "message": f"User with the {existing_user.contact_type} already exists."
                 }]
             )
+        
+        if (auth_flow.step is not SignupStep.PASSWORD): raise error
 
         hashed_pswd = utils.hash_password(data.password)
         num_otp, hashed_otp = utils.generate_otp()
-        user = User(contact=data.contact, hashed_password=hashed_pswd)
+        user = User(contact=contact, hashed_password=hashed_pswd)
 
         self.session.add(user)
         self.session.commit()
@@ -57,12 +106,37 @@ class AuthService:
         self.session.refresh(otp)
         
         # Send OTP to user's email or phone
-        print(f"OTP sent to {data.contact}: {num_otp}")
+        print(f"OTP sent to {auth_flow.contact.contact_type} {contact}: {num_otp}")
         
-        return user
+        jwt = utils.create_jwt_token(
+            payload={
+                "flow_type": FlowType.SIGNUP,
+                "contact": contact,
+                "step": SignupStep.OTP
+            }
+        )
+        
+        
+        return user, self.auth_jwt_dict(jwt)
     
-    def send_signup_otp(self, user: UserRequestOtp):
-        statement = select(User).where(User.contact == user.contact)
+    def send_signup_otp(self):
+        error = HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized request"
+        )
+        if not self.cookies or not self.cookies.auth_flow: raise error
+        
+        token:dict = decode_auth_flow_jwt(self.cookies.auth_flow)
+        auth_flow = AuthFlowPayload(**token)
+        
+        if (
+            not auth_flow or 
+            auth_flow.flowType is not FlowType.SIGNUP or 
+            auth_flow.step is not SignupStep.OTP
+        ): raise error
+        
+        contact = auth_flow.contact.contact
+        statement = select(User).where(User.contact == contact)
         existing_user = self.session.exec(statement).first()
         if existing_user is None:
             raise ValueError("User not found.")
@@ -97,11 +171,27 @@ class AuthService:
         self.session.refresh(existing_otp)
 
         # Send OTP to user's email or phone
-        print(f"OTP sent to {user.contact}: {num_otp}")
+        print(f"OTP sent to {contact}: {num_otp}")
         return existing_user
     
     def verify_signup_otp(self, otp: OneTimePassword):
-        user_statement = select(User).where(User.contact == otp.contact) # of user
+        error = HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized request"
+        )
+        if not self.cookies or not self.cookies.auth_flow: raise error
+        
+        token:dict = decode_auth_flow_jwt(self.cookies.auth_flow)
+        auth_flow = AuthFlowPayload(**token)
+        
+        if (
+            not auth_flow or 
+            auth_flow.flowType is not FlowType.SIGNUP
+        ): raise error
+        
+        contact = auth_flow.contact.contact
+        
+        user_statement = select(User).where(User.contact == contact) # of user
         user = self.session.exec(user_statement).first()
         
         if user is None:
@@ -109,6 +199,8 @@ class AuthService:
         
         if user.is_verified:
             raise ValueError(f"The {user.contact_type} is already verified.")
+        
+        if (auth_flow.step is not SignupStep.OTP): raise error
             
         statement = select(SignupOtp).where(SignupOtp.user_uuid == user.public_id)
         existing_otp = self.session.exec(statement).first()
@@ -132,9 +224,51 @@ class AuthService:
         self.session.commit()
         self.session.refresh(user)
         
-        return user
+        jwt = utils.create_jwt_token(
+            payload={
+                "flow_type": FlowType.SIGNUP,
+                "contact": contact,
+                "step": SignupStep.USER_INFO
+            }
+        )
+        
+        return user, self.auth_jwt_dict(jwt)
     
-    def get_user_access_token(self, credentials: UserRequestLogin):
+    def store_user_info(self, data: UserInfo):
+        error = HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized request"
+        )
+        
+        if not self.cookies or not self.cookies.auth_flow: raise error
+        
+        token:dict = decode_auth_flow_jwt(self.cookies.auth_flow)
+        auth_flow = AuthFlowPayload(**token)
+        
+        if (
+            not auth_flow or 
+            auth_flow.flowType is not FlowType.SIGNUP or 
+            auth_flow.step is not SignupStep.USER_INFO
+        ): raise error
+        
+        contact = auth_flow.contact.contact
+        
+        user_statement = select(User).where(User.contact == contact) # of user
+        user = self.session.exec(user_statement).first()
+        
+        if user is None: raise ValueError("User not found.")
+        if user.is_profile_complete: raise error
+        
+        user.full_name = data.full_name
+        user.birth_date = data.birth_date
+        user.role = data.role
+        
+        self.session.commit()
+        self.session.refresh(user)
+        
+        return user
+        
+    def get_user_access_token(self, credentials: UserPassword):
         statement = select(User).where(User.contact == credentials.contact)
         user = self.session.exec(statement).first()
         

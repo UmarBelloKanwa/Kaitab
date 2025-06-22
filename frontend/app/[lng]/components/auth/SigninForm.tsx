@@ -86,7 +86,7 @@ export default function SigninForm() {
                     <Typography sx={{ textAlign: 'center', mt: 2 }}>
                         Already have an account? {' '}
                         <Link
-                            href="/material-ui/getting-started/templates/sign-in/"
+                            href="/signin/"
                             variant="body2"
                             sx={{ alignSelf: 'center' }}
                         >
