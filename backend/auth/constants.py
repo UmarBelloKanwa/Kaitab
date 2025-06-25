@@ -27,9 +27,3 @@ class ForgotPasswordStep(str, Enum):
 
 # Union of all possible steps
 AuthStep = Optional[Union[SignupStep, LoginStep, ForgotPasswordStep]]
-
-class UserRole(str, Enum):
-    AUTHOR = "author"
-    STUDENT = "student"
-    LEARNER = "learner"
-    EDUCATOR = "educator"

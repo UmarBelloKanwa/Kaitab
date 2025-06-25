@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
 from .schemas import (
     UserPassword, UserRequestOtp, OneTimePassword, UserRequestLogin, 
-    UserContact, AuthFlowRequest, ChangedPasswords, UserInfo
+    UserContact, AuthFlowRequest, ChangedPasswords
 )
 from .dependencies import get_auth
 from .service import AuthService
@@ -14,8 +14,6 @@ auth_router = APIRouter()
 class AuthController:
     service: AuthService = Depends(get_auth) 
      
-    from fastapi.responses import JSONResponse
-
     @auth_router.post("/signup/contact")
     def get_signup_contact(self, contact: UserContact):
         try:
@@ -84,7 +82,7 @@ class AuthController:
     @auth_router.post("/signup/verify-otp", status_code=status.HTTP_200_OK)
     def verify_signup_otp(self, otp: OneTimePassword):
         try:
-            user, auth_jwt = self.service.verify_signup_otp(otp)
+            user, access_token = self.service.verify_signup_otp(otp)
             response = JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
@@ -99,7 +97,8 @@ class AuthController:
                 }
             )
             
-            response.set_cookie(**auth_jwt)
+            response.delete_cookie(key="auth_flow")
+            response.set_cookie(**access_token)
             
             return response
 
@@ -109,31 +108,7 @@ class AuthController:
         except Exception as e:
             raise HTTPException(status_code=400, detail=str(e))
     
-    @auth_router.post('/signup/user-info')
-    def store_user_info(self, data: UserInfo):
-        try:
-            user = self.service.store_user_info(data)
-            response = JSONResponse(
-                status_code=status.HTTP_200_OK,
-                content={
-                    "message": "User info is successfully stored",
-                    "user": {
-                        "public_id": str(user.public_id),
-                        "contact": user.contact,
-                        "contact_type": user.contact_type,
-                        "is_verified": user.is_verified,
-                        "is_profile_complete": user.is_profile_complete
-                    }
-                }
-            )
-            
-            return response
-
-        except ValueError as e:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-        
-        except Exception as e:
-            raise HTTPException(status_code=400, detail=str(e))
+   
     
     @auth_router.post("/login/contact")
     def get_login_contact(self, response: Response, contact: UserContact):

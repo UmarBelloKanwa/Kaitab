@@ -47,11 +47,11 @@ export default async function AuthLayout({ children }: { children: React.ReactNo
         ) {
             const step = '/' + (stepToUrl(authFlow.step) ?? '');
             const url = `/${lng}/${authConst.CREATE_ACCOUNT}${step}`;
-            redirect(url);
+            // redirect(url);
         }
     } else {
         // To ensure that redirecting not occured for create account page
-        if (route !== authConst.CREATE_ACCOUNT && route.includes(authConst.CREATE_ACCOUNT)) { redirect(`/${lng}/${authConst.CREATE_ACCOUNT}`); }
+        // if (route !== authConst.CREATE_ACCOUNT && route.includes(authConst.CREATE_ACCOUNT)) { redirect(`/${lng}/${authConst.CREATE_ACCOUNT}`); }
     }
 
     const value: string = authFlow?.contact;

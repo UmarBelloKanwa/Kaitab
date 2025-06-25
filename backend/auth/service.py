@@ -2,9 +2,11 @@ from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from .schemas import (
     UserPassword, UserRequestOtp, OneTimePassword, UserRequestLogin, AuthCookies,
-    AuthFlowPayload, AuthFlowRequest, UserContact, ChangedPasswords, UserInfo
+    AuthFlowPayload, AuthFlowRequest, UserContact, ChangedPasswords
 )
-from .models import User, SignupOtp, ForgotPasswordOtp
+from ..users.schemas import UserInfo
+from .models import SignupOtp, ForgotPasswordOtp
+from ..users.models import User
 from ..auth import utils
 from ..exceptions import BaseAppException
 import datetime
@@ -18,9 +20,9 @@ class AuthService:
         self.session = session
         self.cookies = auth_cookies
     
-    def auth_jwt_dict(self, jwt: str):
+    def auth_jwt_dict(self, jwt: str, key: str = "auth_flow"):
         return {
-            "key": "auth_flow",
+            "key": key,
             "value": jwt,
             "httponly": True,
             "secure": IS_PRODUCTION,  # False for local development
@@ -66,13 +68,9 @@ class AuthService:
         )
         if not self.cookies or not self.cookies.auth_flow: raise error
         
-        token:dict = decode_auth_flow_jwt(self.cookies.auth_flow)
-        auth_flow = AuthFlowPayload(**token)
+        auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
         
-        if (
-            not auth_flow or 
-            auth_flow.flowType is not FlowType.SIGNUP
-        ): raise error
+        if auth_flow.flowType is not FlowType.SIGNUP: raise error
         
         contact = auth_flow.contact.contact
         statement = select(User).where(User.contact == contact)
@@ -126,11 +124,9 @@ class AuthService:
         )
         if not self.cookies or not self.cookies.auth_flow: raise error
         
-        token:dict = decode_auth_flow_jwt(self.cookies.auth_flow)
-        auth_flow = AuthFlowPayload(**token)
+        auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
         
         if (
-            not auth_flow or 
             auth_flow.flowType is not FlowType.SIGNUP or 
             auth_flow.step is not SignupStep.OTP
         ): raise error
@@ -179,15 +175,11 @@ class AuthService:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Unauthorized request"
         )
+        
         if not self.cookies or not self.cookies.auth_flow: raise error
+        auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
         
-        token:dict = decode_auth_flow_jwt(self.cookies.auth_flow)
-        auth_flow = AuthFlowPayload(**token)
-        
-        if (
-            not auth_flow or 
-            auth_flow.flowType is not FlowType.SIGNUP
-        ): raise error
+        if auth_flow.flowType is not FlowType.SIGNUP: raise error
         
         contact = auth_flow.contact.contact
         
@@ -224,13 +216,7 @@ class AuthService:
         self.session.commit()
         self.session.refresh(user)
         
-        jwt = utils.create_jwt_token(
-            payload={
-                "flow_type": FlowType.SIGNUP,
-                "contact": contact,
-                "step": SignupStep.USER_INFO
-            }
-        )
+        jwt = utils.create_access_token(subject=user.public_id)
         
         return user, self.auth_jwt_dict(jwt)
     
@@ -242,11 +228,9 @@ class AuthService:
         
         if not self.cookies or not self.cookies.auth_flow: raise error
         
-        token:dict = decode_auth_flow_jwt(self.cookies.auth_flow)
-        auth_flow = AuthFlowPayload(**token)
+        auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
         
         if (
-            not auth_flow or 
             auth_flow.flowType is not FlowType.SIGNUP or 
             auth_flow.step is not SignupStep.USER_INFO
         ): raise error

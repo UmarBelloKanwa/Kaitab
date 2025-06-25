@@ -1,8 +1,9 @@
 from pydantic import BaseModel, Field, EmailStr, model_validator, field_validator, ValidationInfo 
 from pydantic_extra_types.phone_numbers import PhoneNumber
 from typing import Optional, Union
-from .constants import FlowType, AuthStep, ContactType, UserRole
+from .constants import FlowType, AuthStep, ContactType
 from datetime import date
+from ..users.constants import UserRole
 
 # Simple email and phone validators
 class EmailValidator(BaseModel):
@@ -148,16 +149,18 @@ class AuthFlowPayload(BaseModel):
 class AuthFlowRequest(AuthFlowPayload):
     pass
 
-class UserInfo(BaseModel):
-    full_name: str = Field(
-        ...,
-        min_length=2,
-        max_length=50,
-    )
-    birth_date: date
-    role: UserRole 
- 
 class AuthCookies(BaseModel):
     model_config = {"extra": "ignore"}
     
     auth_flow: Union[str, None] = None
+
+class UserCookies(BaseModel):
+    model_config = {"extra": "ignore"}
+    
+    access_token: str
+    refresh_token: str
+
+class CurrentUser(BaseModel):
+    sub: str
+    role: UserRole | None = None
+    exp: int

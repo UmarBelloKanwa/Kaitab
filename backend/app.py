@@ -1,5 +1,4 @@
 from contextlib import asynccontextmanager
-from .auth.router import auth_router
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi import FastAPI, Request
@@ -9,12 +8,17 @@ from fastapi.middleware.cors import CORSMiddleware
 from starlette.status import HTTP_400_BAD_REQUEST, HTTP_500_INTERNAL_SERVER_ERROR
 from .database import create_db_and_tables, delete_db_tables
 from .exceptions import BaseAppException
+from .auth.router import auth_router
+from .users.router import user_router
+from .interests.seed_data import seed_categories_and_interests
+from .interests.router import interest_router
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
-        delete_db_tables()
+        #delete_db_tables()
         create_db_and_tables()
+        seed_categories_and_interests()
     except Exception as e:
         raise e
     yield
@@ -117,3 +121,5 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
     return error_response(HTTP_500_INTERNAL_SERVER_ERROR, "An unexpected error occurred.")
 
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
+app.include_router(user_router, prefix="/user", tags=["user"])
+app.include_router(interest_router, prefix="/interest", tags=["interest"])
