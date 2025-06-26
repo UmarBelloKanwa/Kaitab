@@ -16,8 +16,26 @@ class InterestController:
     
     @interest_router.post("/add-interest")
     def add_user_interests(self, interest_ids: list[int]):
-        self.service.add_user_interests(interest_ids)
-        return JSONResponse(
-            status_code=status.HTTP_200_OK,
-            content={"message": "Interests added successfully"}
-        )
+        try:
+            user = self.service.add_user_interests(interest_ids)
+            response = JSONResponse(
+                status_code=status.HTTP_200_OK,
+                content={
+                    "message": "Interests added successfully",
+                    "user": {
+                        "public_id": str(user.public_id),
+                        "contact": user.contact,
+                        "contact_type": user.contact_type,
+                        "is_verified": user.is_verified,
+                        "is_profile_complete": user.is_profile_complete
+                    }
+                }
+            )
+            
+            return response
+
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e))

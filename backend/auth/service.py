@@ -245,7 +245,7 @@ class AuthService:
         
         user.full_name = data.full_name
         user.birth_date = data.birth_date
-        user.role = data.role
+        user.profession = data.profession
         
         self.session.commit()
         self.session.refresh(user)

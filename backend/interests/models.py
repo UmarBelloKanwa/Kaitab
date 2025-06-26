@@ -1,6 +1,8 @@
 from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, List
-from ..users.models import User
+from typing import Optional, List, TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..users.models import User
 
 class UserInterestLink(SQLModel, table=True):
     user_id: int | None = Field(foreign_key="user.id", primary_key=True)

@@ -1,18 +1,18 @@
 import * as React from "react";
-import { submitUserInfo } from "@lib/features/auth/auth";
-import { UserRole } from "@app/constants/auth-flow";
+import { submitUserInfo } from "@lib/features/user/user";
+import { UserProfession } from "@app/constants/auth-flow";
 
 export default function useUserInfoPage() {
-    const roleOptions: UserRole[] = ['author', 'educator', 'student', 'learner'];
+    const professionOptions: UserProfession[] = ['author', 'educator', 'student', 'learner'];
 
     type UserInfo = {
-        fullName: string,
+        fullName: string
         birthDate: string,
-        role: UserRole,
+        profession: number | null,
     };
 
     type Errors = Partial<Record<keyof UserInfo | 'birthDate' | 'general', string>>
-    const main = { fullName: '', birthDate: '', role: '' as UserRole }
+    const main = { fullName: '', birthDate: '', profession: null }
     const [userInfo, setUserInfo] = React.useState<UserInfo>({ ...main });
     const [errors, setErrors] = React.useState<Errors>({});
     const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -45,9 +45,9 @@ export default function useUserInfoPage() {
                     return "Unrealistic date of birth"
                 }
                 break;
-            case 'role':
+            case 'profession':
                 if (!value.trim()) {
-                    return "Role is required";
+                    return "user profession is required";
                 }
                 break;
         }
@@ -79,7 +79,7 @@ export default function useUserInfoPage() {
             ...userInfo,
             birthDate: formattedDOB
         })
-            .then((res) => { setErrors({ ...main, birthDate: "", general: "" }); })
+            .then((res) => { setErrors({ ...main, profession: "", birthDate: "", general: "" }); })
             .catch((err) => {
                 if (err?.full_name) { err['fullName'] = err.full_name; }
                 if (err?.birth_date) { err['birthDate'] = err?.birth_date; }
@@ -95,6 +95,6 @@ export default function useUserInfoPage() {
         handleSetUserInfo,
         isSubmitting,
         handleSubmit,
-        roleOptions
+        professionOptions
     }
 }

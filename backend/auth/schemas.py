@@ -3,7 +3,6 @@ from pydantic_extra_types.phone_numbers import PhoneNumber
 from typing import Optional, Union
 from .constants import FlowType, AuthStep, ContactType
 from datetime import date
-from ..users.constants import UserRole
 
 # Simple email and phone validators
 class EmailValidator(BaseModel):
@@ -162,5 +161,4 @@ class UserCookies(BaseModel):
 
 class CurrentUser(BaseModel):
     sub: str
-    role: UserRole | None = None
     exp: int

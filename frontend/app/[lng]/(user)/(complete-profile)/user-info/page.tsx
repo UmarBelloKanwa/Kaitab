@@ -15,7 +15,7 @@ import PermContactCalendarIcon from "@mui/icons-material/PermContactCalendar";
 import InputAdornment from '@mui/material/InputAdornment';
 import PersonIcon from "@mui/icons-material/Person";
 import SupervisedUserCircleIcon from "@mui/icons-material/AccountCircle";
-import useUserInfoPage from '@app/hooks/auth/useUserInfo';
+import useUserInfoPage from '@app/hooks/user/useUserInfo';
 import Alert from '@mui/material/Alert';
 
 export default function userInfo() {
@@ -25,7 +25,7 @@ export default function userInfo() {
         handleSetUserInfo,
         isSubmitting,
         handleSubmit,
-        roleOptions
+        professionOptions
     } = useUserInfoPage();
 
     const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1)
@@ -99,11 +99,11 @@ export default function userInfo() {
 
                     <FormControl fullWidth >
                         <Autocomplete
-                            options={roleOptions}
+                            options={professionOptions}
                             autoHighlight
-                            value={userInfo.role}
+                            value={userInfo.profession}
                             getOptionLabel={(option) => capitalize(option)}
-                            onChange={(_, v) => handleSetUserInfo('role', String(v))}
+                            onChange={(_, v) => handleSetUserInfo('profession', String(v))}
                             renderOption={(props, option) => {
                                 const { key, ...optionProps } = props;
                                 return (
@@ -121,10 +121,10 @@ export default function userInfo() {
                                 <TextField
                                     {...params}
                                     required
-                                    placeholder='Your role'
-                                    label="Role"
-                                    error={!!errors.role}
-                                    helperText={errors.role}
+                                    placeholder='Your profession'
+                                    label="Profession"
+                                    error={!!errors.profession}
+                                    helperText={errors.profession}
                                     slotProps={{
                                         input: {
                                             ...params.InputProps,

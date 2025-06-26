@@ -37,4 +37,4 @@ class InterestService:
 
         self.session.commit()
         self.session.refresh(user)
-        return user.interests
+        return user

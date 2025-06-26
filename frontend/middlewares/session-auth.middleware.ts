@@ -27,7 +27,7 @@ export default function authSessionMiddleware(req: NextRequest): NextResponse | 
         // Get language from path or fallback
         const lng = languages.find(loc => pathname.startsWith(`/${loc}`)) || languages[0];
         const loginUrl = new URL(`/${lng}/log-in`, req.url);
-        //loginUrl.searchParams.set('redirect', req.nextUrl.pathname);
+        loginUrl.searchParams.set('redirect', req.nextUrl.pathname);
         //return NextResponse.redirect(loginUrl);
     }
 }

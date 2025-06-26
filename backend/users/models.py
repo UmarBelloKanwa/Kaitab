@@ -16,7 +16,7 @@ class User(SQLModel, table=True):
     
     full_name: Optional[str] = Field(default=None, max_length=100)
     birth_date: Optional[date] = Field(default=None)
-    role: str = Field(default=False, nullable=False)
+    profession: int = Field(default=False, nullable=False)
     interests: List[Interest] = Relationship(back_populates="users", link_model=UserInterestLink)
     
     @property
@@ -25,4 +25,4 @@ class User(SQLModel, table=True):
     
     @property
     def is_profile_complete(self) -> bool:
-        return all([self.full_name, self.birth_date, self.role]) if self.is_verified else False
+        return all([self.full_name, self.birth_date, self.profession]) if self.is_verified else False

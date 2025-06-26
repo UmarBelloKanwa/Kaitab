@@ -1,9 +1,13 @@
 from sqlmodel import Session, select
 from .models import Interest, Category
 from ..dependencies import get_session
+import os
 import json
+import os
 
-with open('./seed_data.json', 'r') as f: categories_data = json.load(f)
+seed_data_path = os.path.join(os.path.dirname(__file__), 'seed_data.json')
+with open(seed_data_path, 'r') as f:
+    categories_data = json.load(f)
 
 def seed_categories_and_interests():
     session_generator = get_session()

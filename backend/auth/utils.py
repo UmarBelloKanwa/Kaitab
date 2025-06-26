@@ -36,14 +36,13 @@ def hash_password(password:str) -> str:
 
 def create_access_token(
     subject: Union[str, Any], 
-    user_role: str | None = None, 
     expires_delta: Optional[timedelta] = None
 ) -> str:
     if expires_delta is not None:
         expire = datetime.utcnow() + expires_delta
     else:
         expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode = {"exp": expire, "sub": str(subject), "role": user_role }
+    to_encode = {"exp": expire, "sub": str(subject)}
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 

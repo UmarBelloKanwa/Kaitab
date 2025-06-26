@@ -1,6 +1,6 @@
 from enum import Enum
 
-class UserRole(str, Enum):
+class UserProfession(str, Enum):
     AUTHOR = "author"
     STUDENT = "student"
     LEARNER = "learner"

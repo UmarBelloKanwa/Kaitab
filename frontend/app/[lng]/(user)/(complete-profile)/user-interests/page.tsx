@@ -1,156 +1,18 @@
 "use client"
 
-import type React from "react"
-import { useState, useMemo } from "react"
-import {
-    Box,
-    Chip,
-    Typography,
-    Paper,
-    InputAdornment,
-    Stack,
-} from "@mui/material"
-import Grid from "@mui/material/Grid"
+import * as React from "react";
+import useUserInterests, { interestCategories } from "@hooks/user/useUserInterests";
+import Box from "@mui/material/Box";
+import Paper from "@mui/material/Paper";
+import Typography from "@mui/material/Typography";
+import Chip from "@mui/material/Chip";
+import InputAdornment from "@mui/material/InputAdornment";
+import Stack from "@mui/material/Stack";
+import Grid from "@mui/material/Grid";
 import { Search as SearchIcon, Close as CloseIcon, ExpandMore as ExpandMoreIcon } from "@mui/icons-material";
 import TextField from "@components/auth/TextField";
 import * as Cus from '@components/auth/StyledContainers';
 import Button from "@mui/material/Button";
-
-// Interests organized by categories
-const interestCategories = {
-    "Technology & Programming": [
-        "Technology",
-        "Programming",
-        "Web Development",
-        "Mobile Development",
-        "Artificial Intelligence",
-        "Machine Learning",
-        "Data Science",
-        "Cybersecurity",
-        "Software Engineering",
-        "Cloud Computing",
-        "DevOps",
-        "Blockchain",
-    ],
-    "Arts & Creativity": [
-        "Photography",
-        "Art",
-        "Painting",
-        "Drawing",
-        "Writing",
-        "Literature",
-        "Design",
-        "Architecture",
-        "Interior Design",
-        "Fashion",
-        "Crafts",
-        "DIY",
-    ],
-    "Sports & Fitness": [
-        "Fitness",
-        "Yoga",
-        "Running",
-        "Sports",
-        "Football",
-        "Basketball",
-        "Tennis",
-        "Swimming",
-        "Hiking",
-        "Cycling",
-        "Martial Arts",
-        "Rock Climbing",
-    ],
-    "Music & Entertainment": [
-        "Music",
-        "Guitar",
-        "Piano",
-        "Singing",
-        "Dancing",
-        "Movies",
-        "Gaming",
-        "Theater",
-        "Comedy",
-        "Podcasts",
-        "Streaming",
-        "Board Games",
-    ],
-    "Travel & Nature": [
-        "Travel",
-        "Camping",
-        "Nature",
-        "Gardening",
-        "Wildlife",
-        "Adventure",
-        "Backpacking",
-        "Road Trips",
-        "Cultural Exploration",
-        "Food Tourism",
-        "Eco Tourism",
-    ],
-    "Business & Finance": [
-        "Entrepreneurship",
-        "Business",
-        "Marketing",
-        "Finance",
-        "Investment",
-        "Real Estate",
-        "Startups",
-        "Leadership",
-        "Networking",
-        "E-commerce",
-        "Consulting",
-    ],
-    "Health & Wellness": [
-        "Health",
-        "Nutrition",
-        "Meditation",
-        "Mindfulness",
-        "Mental Health",
-        "Wellness",
-        "Alternative Medicine",
-        "Therapy",
-        "Self Care",
-        "Life Coaching",
-    ],
-    "Education & Learning": [
-        "Education",
-        "Teaching",
-        "Learning",
-        "Languages",
-        "History",
-        "Science",
-        "Physics",
-        "Chemistry",
-        "Biology",
-        "Mathematics",
-        "Psychology",
-        "Philosophy",
-    ],
-    "Food & Cooking": [
-        "Cooking",
-        "Baking",
-        "Food",
-        "Wine",
-        "Coffee",
-        "Vegetarian",
-        "Vegan",
-        "International Cuisine",
-        "Food Photography",
-        "Restaurant Reviews",
-    ],
-    "Lifestyle & Hobbies": [
-        "Reading",
-        "Books",
-        "Pets",
-        "Collecting",
-        "Volunteering",
-        "Community Service",
-        "Home Improvement",
-        "Minimalism",
-        "Sustainability",
-        "Personal Development",
-    ],
-}
 
 interface InterestSelectorProps {
     onInterestsChange?: (interests: string[]) => void
@@ -158,87 +20,31 @@ interface InterestSelectorProps {
     placeholder?: string
 }
 
-export default function InterestSelector({
+export default function UserInterestsPage({
     onInterestsChange,
     maxSelections = 15,
     placeholder = "Search interests...",
 }: InterestSelectorProps) {
-    const [selectedInterests, setSelectedInterests] = useState<string[]>([])
-    const [searchTerm, setSearchTerm] = useState("")
-    const [expandedCategories, setExpandedCategories] = useState<string[]>(Object.keys(interestCategories))
+    const {
+        selectedInterests,
+        setSelectedInterests,
+        searchTerm,
+        setSearchTerm,
+        expandedCategories,
+        setExpandedCategories,
+        allInterests,
+        filteredCategories,
+        handleAddInterest,
+        handleRemoveInterest,
+        handleSearchChange,
+        handleClearSearch,
+        handleAccordionChange,
+    } = useUserInterests({ maxSelections });
 
-    // Get all interests as a flat array
-    const allInterests = useMemo(() => {
-        return Object.values(interestCategories).flat()
-    }, [])
-
-    // Filter categories and interests based on search term
-    const filteredCategories = useMemo(() => {
-        if (!searchTerm) {
-            // Return all categories with their interests (excluding selected ones)
-            return Object.entries(interestCategories).reduce(
-                (acc, [category, interests]) => {
-                    const availableInterests = interests.filter((interest) => !selectedInterests.includes(interest))
-                    if (availableInterests.length > 0) {
-                        acc[category] = availableInterests
-                    }
-                    return acc
-                },
-                {} as Record<string, string[]>,
-            )
-        }
-
-        // Filter based on search term
-        return Object.entries(interestCategories).reduce(
-            (acc, [category, interests]) => {
-                const matchingInterests = interests.filter(
-                    (interest) =>
-                        interest.toLowerCase().includes(searchTerm.toLowerCase()) && !selectedInterests.includes(interest),
-                )
-                if (matchingInterests.length > 0) {
-                    acc[category] = matchingInterests
-                }
-                return acc
-            },
-            {} as Record<string, string[]>,
-        )
-    }, [searchTerm, selectedInterests])
-
-    // Handle adding an interest
-    const handleAddInterest = (interest: string) => {
-        if (selectedInterests.length >= maxSelections) return
-
-        const newInterests = [...selectedInterests, interest]
-        setSelectedInterests(newInterests)
-        onInterestsChange?.(newInterests)
-    }
-
-    // Handle removing an interest
-    const handleRemoveInterest = (interest: string) => {
-        const newInterests = selectedInterests.filter((item) => item !== interest)
-        setSelectedInterests(newInterests)
-        onInterestsChange?.(newInterests)
-    }
-
-    // Handle search input change
-    const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        setSearchTerm(event.target.value)
-        // Expand all categories when searching
-        if (event.target.value) {
-            setExpandedCategories(Object.keys(filteredCategories))
-        }
-    }
-
-    // Clear search
-    const handleClearSearch = () => {
-        setSearchTerm("")
-        setExpandedCategories(Object.keys(interestCategories))
-    }
-
-    // Handle accordion expansion
-    const handleAccordionChange = (category: string) => (event: React.SyntheticEvent, isExpanded: boolean) => {
-        setExpandedCategories((prev) => (isExpanded ? [...prev, category] : prev.filter((cat) => cat !== category)))
-    }
+    // Call onInterestsChange when selectedInterests changes
+    React.useEffect(() => {
+        if (onInterestsChange) onInterestsChange(selectedInterests);
+    }, [selectedInterests, onInterestsChange]);
 
     return (
         <Cus.Stack>
@@ -251,17 +57,8 @@ export default function InterestSelector({
                     Choose your interests
                 </Typography>
                 <Box
-                    sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1, md: 0 }, }}
+                    sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1, md: 0 }, width: "100%" }}
                 >
-                    <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{
-                            textAlign: "center",
-                        }}
-                    >
-                        Select up to {maxSelections} interests that match your preferences
-                    </Typography>
 
                     {/* Search Field */}
                     <TextField
@@ -282,10 +79,19 @@ export default function InterestSelector({
                                 </InputAdornment>
                             ),
                         }}
-                        sx={{ mb: 1, borderRadius: "70em" }}
+                        sx={{ mb: 0, borderRadius: "70em" }}
 
                     />
 
+                    <Typography
+                        variant="caption"
+                        color="text.secondary"
+                        sx={{
+                            textAlign: "center",
+                        }}
+                    >
+                        Select up to {maxSelections} interests that match your preferences
+                    </Typography>
                     {/* Selected Interests */}
                     {selectedInterests.length > 0 && (
                         <Cus.Card variant="outlined" sx={{ p: "auto", pt: 1, pb: 1, borderRadius: "1.5em" }}>
@@ -340,6 +146,8 @@ export default function InterestSelector({
                     ) : (
                         <Cus.Card variant="outlined" sx={{
                             pt: 2,
+                            borderRadius: "0.5em",
+                            boxShadow: "0 0 0px",
                             height: "55vh",
                             overflowY: "scroll",
                             pb: 1,
@@ -368,7 +176,7 @@ export default function InterestSelector({
                                     </Typography>
                                     <Grid container spacing={1}>
                                         {interests.map((interest) => (
-                                            <Grid item key={interest}>
+                                            <Grid key={interest}>
                                                 <Chip
                                                     label={interest}
                                                     onClick={() => handleAddInterest(interest)}

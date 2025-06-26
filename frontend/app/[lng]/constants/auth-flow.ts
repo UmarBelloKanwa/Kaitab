@@ -56,4 +56,4 @@ export const stepToUrl = (step: string) => {
     if (step == FORGOT_PASSWORD_STEPS.NEW_PASSWORD) return "reset-password";
 };
 
-export type UserRole = 'author' | 'student' | 'learner' | 'educator';
+export type UserProfession = 'author' | 'student' | 'learner' | 'educator';

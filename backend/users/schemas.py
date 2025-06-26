@@ -1,7 +1,6 @@
 from pydantic import BaseModel, Field
 from datetime import date
-from .constants import UserRole
-from ..interests.schemas import InterestBase
+from .constants import UserProfession
 
 class UserInfo(BaseModel):
     full_name: str = Field(
@@ -10,5 +9,4 @@ class UserInfo(BaseModel):
         max_length=50,
     )
     birth_date: date
-    role: UserRole
-    interests: list
+    profession: int
