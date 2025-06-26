@@ -1,6 +1,8 @@
 import { NextResponse, NextRequest } from 'next/server';
 import acceptLanguage from 'accept-language';
 import { fallbackLng, languages, cookieName, headerName } from './app/i18n/settings';
+import authFlowMiddleware from './middlewares/auth-flow.middleware';
+import authSessionMiddleware from './middlewares/session-auth.middleware';
 
 acceptLanguage.languages(languages);
 
@@ -11,7 +13,7 @@ export const config = {
   ],
 };
 
-export function middleware(req: NextRequest): NextResponse {
+export default function i18nMiddleware(req: NextRequest) {
   // Ignore paths with "icon" or "chrome"
   if (req.nextUrl.pathname.includes('icon') || req.nextUrl.pathname.includes('chrome')) return NextResponse.next();
 
@@ -37,6 +39,14 @@ export function middleware(req: NextRequest): NextResponse {
   ) {
     return NextResponse.redirect(new URL(`/${lng}${req.nextUrl.pathname}${req.nextUrl.search}`, req.url));
   }
+
+  // For session auth
+  const authSessionResult = authSessionMiddleware(req);
+  if (authSessionResult) return authSessionResult;
+
+  // For auth flow 
+  const authFlowResult = authFlowMiddleware(req);
+  if (authFlowResult) return authFlowResult;
 
   // If a referer exists, try to detect the language from there and set the cookie accordingly
   if (req.headers.has('referer')) {

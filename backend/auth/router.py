@@ -97,8 +97,7 @@ class AuthController:
                 }
             )
             
-            response.delete_cookie(key="auth_flow")
-            response.set_cookie(**access_token)
+            response.set_cookie(**access_token)  # This should be your HttpOnly JWT cookie
             
             return response
 

@@ -6,6 +6,7 @@ from ..users.dependencies import get_auth
 
 interest_router = APIRouter()
 
+@cbv(interest_router)
 class InterestController:
     service: InterestService = Depends(get_auth)
     

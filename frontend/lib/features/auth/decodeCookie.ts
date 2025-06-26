@@ -4,9 +4,9 @@ import { jwtVerify } from "jose";
 const JWT_SECRET_KEY = new TextEncoder().encode(process.env.JWT_SECRET_KEY!);
 const ALGORITHM = process.env.ALGORITHM!;
 
-export async function getAuthFow() {
+export default async function decodeCookie(name: string = "auth_flow") {
   const cookieStore = await cookies(); // no need to await, cookies() is synchronous
-  const cookie = cookieStore.get("auth_flow")?.value;
+  const cookie = cookieStore.get(name)?.value;
   if (!cookie) return null;
 
   try {

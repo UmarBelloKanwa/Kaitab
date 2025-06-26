@@ -24,7 +24,6 @@ export default function PasswordPage() {
         submitData,
         isSubmitting,
         passwordRules,
-        router
     } = usePasswordPage();
     const theme = useTheme();
     return (
