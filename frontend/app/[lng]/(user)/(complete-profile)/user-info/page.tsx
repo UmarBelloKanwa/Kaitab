@@ -17,6 +17,7 @@ import PersonIcon from "@mui/icons-material/Person";
 import SupervisedUserCircleIcon from "@mui/icons-material/AccountCircle";
 import useUserInfoPage from '@app/hooks/user/useUserInfo';
 import Alert from '@components/auth/ErrAlert';
+import CircularProgress from '@mui/material/CircularProgress';
 
 export default function userInfo() {
     const {
@@ -25,7 +26,11 @@ export default function userInfo() {
         handleSetUserInfo,
         isSubmitting,
         handleSubmit,
-        professionOptions
+        professionOptions,
+        handleOpenProfessions,
+        openProfessions,
+        loadingOptions,
+        handleCloseProfessions
     } = useUserInfoPage();
 
     const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1)
@@ -99,23 +104,14 @@ export default function userInfo() {
 
                     <FormControl fullWidth >
                         <Autocomplete
+                            open={openProfessions}
+                            onOpen={handleOpenProfessions}
+                            onClose={handleCloseProfessions}
                             options={professionOptions}
+                            loading={loadingOptions}
                             autoHighlight
-                            value={userInfo.profession}
-                            getOptionLabel={(option) => capitalize(option)}
-                            onChange={(_, v) => handleSetUserInfo('profession', String(v))}
-                            renderOption={(props, option) => {
-                                const { key, ...optionProps } = props;
-                                return (
-                                    <Box
-                                        key={key}
-                                        component="li"
-                                        {...optionProps}
-                                    >
-                                        {capitalize(option)}
-                                    </Box>
-                                );
-                            }}
+                            getOptionLabel={(option: { id: number, name: string }) => capitalize(option?.name)}
+                            onChange={(_, v) => handleSetUserInfo('professionIds', Number(v.id))}
                             disableClearable
                             renderInput={(params) => (
                                 <TextField
@@ -132,6 +128,12 @@ export default function userInfo() {
                                                 <InputAdornment position="start">
                                                     <SupervisedUserCircleIcon />
                                                 </InputAdornment>
+                                            ),
+                                            endAdornment: (
+                                                <React.Fragment>
+                                                    {loadingOptions ? <CircularProgress color="inherit" size={20} /> : null}
+                                                    {params.InputProps.endAdornment}
+                                                </React.Fragment>
                                             ),
                                         },
                                         htmlInput: {

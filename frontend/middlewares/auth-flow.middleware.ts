@@ -3,7 +3,7 @@ import * as authConst from '@constants/auth-flow';
 import { jwtVerify } from 'jose';
 
 
-async function getAuthFlowFromCookie(cookie: string | undefined) {
+export async function decodeJwt(cookie: string | undefined) {
     if (!cookie) return null;
     try {
         const JWT_SECRET_KEY = new TextEncoder().encode(process.env.JWT_SECRET_KEY!);
@@ -35,7 +35,7 @@ export default async function authFlowMiddleware(req: NextRequest): Promise<Next
                 authFlow = null;
             }
         } else {
-            authFlow = await getAuthFlowFromCookie(req.cookies.get('auth_flow')?.value);
+            authFlow = await decodeJwt(req.cookies.get('auth_flow')?.value);
             if (authFlow) {
                 // Attach to headers for downstream use
                 req.headers.set('x-auth-flow-payload', JSON.stringify(authFlow));
@@ -45,8 +45,7 @@ export default async function authFlowMiddleware(req: NextRequest): Promise<Next
             !authFlow ||
             (authFlow?.flow_type !== authConst.FLOW_TYPE.SIGNUP) ||
             (route === authConst.CREATE_ACCOUNT_PASSWORD && authFlow.step !== authConst.SIGNUP_STEPS.PASSWORD) ||
-            (route === authConst.CREATE_ACCOUNT_OTP && authFlow.step !== authConst.SIGNUP_STEPS.OTP) ||
-            (route === authConst.CREATE_ACCOUNT_USER_INFO && authFlow.step !== authConst.SIGNUP_STEPS.USER_INFO)
+            (route === authConst.CREATE_ACCOUNT_OTP && authFlow.step !== authConst.SIGNUP_STEPS.OTP)
         ) {
             const step = '/' + (authConst.stepToUrl(authFlow?.step) ?? '');
             const url = `/${lng}/${authConst.CREATE_ACCOUNT}${step}`;

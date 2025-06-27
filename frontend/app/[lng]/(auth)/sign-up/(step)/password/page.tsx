@@ -82,6 +82,7 @@ export default function PasswordPage() {
                         required
                         value={inputsData.password}
                         error={!!errors.password}
+                        helperText={errors.password}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleSetInputsData('password', e.target.value)}
                         placeholder="•••••••••"
                         name="password"

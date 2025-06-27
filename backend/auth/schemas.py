@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field, EmailStr, model_validator, field_validator, ValidationInfo 
 from pydantic_extra_types.phone_numbers import PhoneNumber
 from typing import Optional, Union
-from .constants import FlowType, AuthStep, ContactType
+from .constants import FlowType, AuthStep, ContactType, IsPropileCompleted
 from datetime import date
 
 # Simple email and phone validators
@@ -161,4 +161,6 @@ class UserCookies(BaseModel):
 
 class CurrentUser(BaseModel):
     sub: str
+    is_profile_completed: IsPropileCompleted
     exp: int
+    

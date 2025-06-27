@@ -13,6 +13,38 @@ import FormHelperText from '@mui/material/FormHelperText';
 
 export default function VerifyOtpPage() {
     const { user, handleOtpChange, errors, handleResendOtp, isSubmitting, submitOtp } = useVerifyOtp();
+    const [timer, setTimer] = React.useState(180); // 3 minutes in seconds
+    const timerRef = React.useRef<NodeJS.Timeout | null>(null);
+
+    React.useEffect(() => {
+        if (timer === 0 && timerRef.current) {
+            clearInterval(timerRef.current);
+            timerRef.current = null;
+            return;
+        }
+        if (timer > 0 && !timerRef.current) {
+            timerRef.current = setInterval(() => {
+                setTimer((prev) => prev - 1);
+            }, 1000);
+        }
+        return () => {
+            if (timerRef.current && timer === 0) {
+                clearInterval(timerRef.current);
+                timerRef.current = null;
+            }
+        };
+    }, [timer]);
+
+    const handleResend = async () => {
+        await handleResendOtp();
+        setTimer(180); // reset timer
+    };
+
+    const formatTime = (seconds: number) => {
+        const m = Math.floor(seconds / 60).toString().padStart(2, '0');
+        const s = (seconds % 60).toString().padStart(2, '0');
+        return `${m}:${s}`;
+    };
 
     return (
         <Stack sx={{
@@ -45,7 +77,22 @@ export default function VerifyOtpPage() {
                         </FormControl>
                     )}
 
-                    <Button variant="text" sx={{ width: 'fit-content' }} onClick={handleResendOtp}> Resend Code </Button>
+                    {/* Timer display */}
+                    <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 0 }}>
+                        {timer > 0
+                            ? `You can request a new code in ${formatTime(timer)}`
+                            : "Didn't receive the code? Click to resend."
+                        }
+                    </Typography>
+
+                    <Button
+                        variant="text"
+                        sx={{ width: 'fit-content', mt: -1 }}
+                        onClick={handleResend}
+                        disabled={timer > 0}
+                    >
+                        Resend Code
+                    </Button>
 
                     <Button
                         type="submit"

@@ -1,21 +1,51 @@
 import * as React from "react";
-import { submitUserInfo } from "@lib/features/user/user";
-import { UserProfession } from "@app/constants/auth-flow";
+import { getUserProfessions, submitUserInfo } from "@lib/features/user/user";
+import { useRouter } from 'next/navigation';
 
 export default function useUserInfoPage() {
-    const professionOptions: UserProfession[] = ['author', 'educator', 'student', 'learner'];
-
     type UserInfo = {
         fullName: string
         birthDate: string,
-        profession: number | null,
+        professionIds: number[],
+    };
+    type Errors = {
+        fullName: string
+        birthDate: string,
+        profession: string,
+        general: string,
     };
 
-    type Errors = Partial<Record<keyof UserInfo | 'birthDate' | 'general', string>>
-    const main = { fullName: '', birthDate: '', profession: null }
-    const [userInfo, setUserInfo] = React.useState<UserInfo>({ ...main });
-    const [errors, setErrors] = React.useState<Errors>({});
+    const router = useRouter();
+
+    const main = { fullName: '', birthDate: '', profession: "", general: "" }
+    const [userInfo, setUserInfo] = React.useState<UserInfo>({ fullName: '', birthDate: '', professionIds: [] });
+    const [errors, setErrors] = React.useState<Errors>({ ...main });
     const [isSubmitting, setIsSubmitting] = React.useState(false);
+
+    const [openProfessions, setOpenProfessions] = React.useState(false);
+    const [professionOptions, setProfessionOptions] = React.useState([]);
+    const [loadingOptions, setLoadingOptions] = React.useState(false);
+
+    const handleOpenProfessions = () => {
+        setOpenProfessions(true);
+        setLoadingOptions(true);
+        getUserProfessions('')
+            .then((data) => {
+                setProfessionOptions(data?.length ? data : []);
+            })
+            .catch((err) => {
+                setErrors(err);
+            })
+            .finally(() => {
+                setLoadingOptions(false);
+            });
+    };
+
+    const handleCloseProfessions = () => {
+        setOpenProfessions(false);
+        setProfessionOptions([]);
+    };
+
     const validate = (key: keyof UserInfo, value: string) => {
         switch (key) {
             case 'fullName':
@@ -45,8 +75,8 @@ export default function useUserInfoPage() {
                     return "Unrealistic date of birth"
                 }
                 break;
-            case 'profession':
-                if (!value.trim()) {
+            case 'professionIds':
+                if (!value || value.length === 0) {
                     return "user profession is required";
                 }
                 break;
@@ -54,23 +84,35 @@ export default function useUserInfoPage() {
 
     }
 
-    const handleSetUserInfo = (key: keyof UserInfo, value: string) => {
-        const err = validate(key, value);
+    const handleSetUserInfo = (key: keyof UserInfo, value: string | number) => {
+        if (typeof value === 'number') {
+            userInfo.professionIds.push(value);
+
+            setUserInfo((prev) => ({ ...prev, [key]: userInfo.professionIds }))
+            return;
+        }
+        const err = validate(key, value as string);
         setUserInfo((prev) => ({ ...prev, [key]: value }));
         setErrors((prev) => ({ ...prev, [key]: err }));
     }
 
     const handleSubmit = () => {
-        const newErrors: Errors = {};
+        const newErrors: Errors = { ...main };
 
         (Object.entries(userInfo) as [keyof UserInfo, string][]).forEach(([key, value]) => {
             const error = validate(key, value);
-            if (error) newErrors[key] = error;
+            const errKey: keyof Errors = key === "professionIds" ? "profession" : key as keyof Errors;
+            if (error) newErrors[errKey] = error;
+            else delete newErrors[errKey]; // Clean up any previous error if now valid
         });
+
         setErrors(newErrors);
-        if (!(Object.keys(newErrors).length === 0)) {
-            return;
-        }
+
+        // Only proceed if NO error values exist
+        const hasErrors = Object.values(newErrors).some(error => error);
+
+        if (hasErrors) return;
+
         setIsSubmitting(true);
 
         const formattedDOB = new Date(userInfo.birthDate).toISOString().split("T")[0];
@@ -79,15 +121,21 @@ export default function useUserInfoPage() {
             ...userInfo,
             birthDate: formattedDOB
         })
-            .then((res) => { setErrors({ ...main, profession: "", birthDate: "", general: "" }); })
+            .then((res) => {
+                router.push("/user-interests");
+                router.refresh();
+            })
             .catch((err) => {
-                if (err?.full_name) { err['fullName'] = err.full_name; }
-                if (err?.birth_date) { err['birthDate'] = err?.birth_date; }
+                if (err?.full_name) err['fullName'] = err.full_name;
+                if (err?.birth_date) err['birthDate'] = err.birth_date;
+                if (err?.profession_ids) err['profession'] = err.profession_ids;
                 setErrors(err);
-            }).finally(() => {
+            })
+            .finally(() => {
                 setIsSubmitting(false);
             });
-    }
+    };
+
 
     return {
         errors,
@@ -95,6 +143,10 @@ export default function useUserInfoPage() {
         handleSetUserInfo,
         isSubmitting,
         handleSubmit,
-        professionOptions
+        professionOptions,
+        handleOpenProfessions,
+        openProfessions,
+        loadingOptions,
+        handleCloseProfessions
     }
 }

@@ -3,6 +3,7 @@ from sqlmodel import Session, select, col
 from ..auth.schemas import CurrentUser, UserCookies
 from .schemas import UserInfo
 from .models import User, Profession
+from ..auth import utils
 
 class UserService:
     def __init__(self, db_session: Session, current_user: CurrentUser, cookies: UserCookies) -> None:
@@ -41,4 +42,6 @@ class UserService:
         self.session.commit()
         self.session.refresh(user)
         
-        return user
+        access_token = utils.create_access_token(subject=user.public_id, is_profile_completed="yet")
+        
+        return user, access_token

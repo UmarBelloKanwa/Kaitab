@@ -1,5 +1,5 @@
 from enum import Enum
-from typing import Optional, Union
+from typing import Optional, Union, Literal
 
 class ContactType(str, Enum):
     EMAIL = 'email'
@@ -11,19 +11,17 @@ class FlowType(str, Enum):
     FORGOT_PASSWORD = 'forgot_password'
 
 class SignupStep(str, Enum):
-    CONTACT = 'user_contact'
     PASSWORD = 'password'
     OTP = 'otp_step'
-    USER_INFO = 'user_info'
 
 class LoginStep(str, Enum):
-    CONTACT = 'user_contact'
     PASSWORD = 'password'
 
 class ForgotPasswordStep(str, Enum):
-    CONTACT = 'user_contact'
     OTP = 'otp_step'
     NEW_PASSWORD = 'new_password'
 
 # Union of all possible steps
 AuthStep = Optional[Union[SignupStep, LoginStep, ForgotPasswordStep]]
+
+IsPropileCompleted = Literal["false", "yet", "true"]

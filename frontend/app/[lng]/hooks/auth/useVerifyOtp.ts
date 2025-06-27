@@ -35,7 +35,7 @@ export default function useVerifyOtp() {
         setIsSubmitting(true);
         verifyOtp({ otp_code: otpCode })
             .then((res) => {
-                router.push('/sign-up/user-info');
+                router.push('/user-info');
                 router.refresh();
             }).catch((err) => {
                 setErrors(err);

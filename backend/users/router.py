@@ -11,14 +11,20 @@ user_router = APIRouter()
 class UserController:
     service: UserService = Depends(get_auth)
     
-    @user_router.get('/professons')
+    @user_router.get('/professions')
     def get_user_profession(self):
-        return self.service.get_all_professions()
+        try:
+            return self.service.get_all_professions()
+        except ValueError as e:
+            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
+        
+        except Exception as e:
+            raise HTTPException(status_code=400, detail=str(e))
     
     @user_router.post('/set-info')
     def store_user_info(self, data: UserInfo):
         try:
-            user = self.service.store_user_info(data)
+            user, access_token = self.service.store_user_info(data)
             response = JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
@@ -33,6 +39,8 @@ class UserController:
                 }
             )
             
+            response.set_cookie(**access_token) # New Access Token with is profile completed "yet"
+        
             return response
 
         except ValueError as e:

@@ -2,16 +2,14 @@ from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from .schemas import (
     UserPassword, UserRequestOtp, OneTimePassword, UserRequestLogin, AuthCookies,
-    AuthFlowPayload, AuthFlowRequest, UserContact, ChangedPasswords
+    AuthFlowPayload, UserContact, ChangedPasswords
 )
-from ..users.schemas import UserInfo
 from .models import SignupOtp, ForgotPasswordOtp
 from ..users.models import User
 from ..auth import utils
 from ..exceptions import BaseAppException
 import datetime
 from typing import Optional
-from .config import IS_PRODUCTION
 from .utils import decode_auth_flow_jwt
 from .constants import AuthStep, FlowType, SignupStep, LoginStep, ForgotPasswordStep
 
@@ -19,47 +17,36 @@ class AuthService:
     def __init__(self, session: Session, auth_cookies: Optional[AuthCookies]):
         self.session = session
         self.cookies = auth_cookies
-    
-    def auth_jwt_dict(self, jwt: str, key: str = "auth_flow"):
-        return {
-            "key": key,
-            "value": jwt,
-            "httponly": True,
-            "secure": IS_PRODUCTION,  # False for local development
-            "domain": "localhost",
-            "samesite": "strict",
-            "path": "/",
-        }
-    
+      
     def get_signup_contact(self, contact: UserContact):
-        jwt = utils.create_jwt_token(
+        return utils.create_jwt_token(
+            key="auth_flow",
             payload={
                 "flow_type": FlowType.SIGNUP,
                 "contact": contact.contact,
                 "step": SignupStep.PASSWORD
             }
         )
-        return self.auth_jwt_dict(jwt)
         
     def get_login_contact(self, contact: UserContact):
-        jwt = utils.create_jwt_token(
+        return utils.create_jwt_token(
+            key="auth_flow",
             payload={
                 "flow_type": FlowType.LOGIN,
                 "contact": contact.contact,
-                "step": LoginStep.CONTACT
+                "step": LoginStep.PASSWORD
             }
         )
-        return self.auth_jwt_dict(jwt)
     
     def get_forgot_password_contact(self, contact: UserContact):
-        jwt = utils.create_jwt_token(
+        return utils.create_jwt_token(
+            key="auth_flow",
             payload={
                 "flow_type": FlowType.FORGOT_PASSWORD,
                 "contact": contact.contact,
-                "step": ForgotPasswordStep.CONTACT
+                "step": ForgotPasswordStep.OTP
             }
         )
-        return self.auth_jwt_dict(jwt)    
                 
     def signup_user(self, data: UserPassword):
         error = HTTPException(
@@ -111,6 +98,7 @@ class AuthService:
         print(f"OTP sent to {auth_flow.contact.contact_type} {contact}: {num_otp}")
         
         jwt = utils.create_jwt_token(
+            key="auth_flow",
             payload={
                 "flow_type": FlowType.SIGNUP,
                 "contact": contact,
@@ -118,8 +106,7 @@ class AuthService:
             }
         )
         
-        
-        return user, self.auth_jwt_dict(jwt)
+        return user, jwt
     
     def send_signup_otp(self):
         error = HTTPException(
@@ -220,9 +207,10 @@ class AuthService:
         self.session.commit()
         self.session.refresh(user)
         
-        jwt = utils.create_access_token(subject=user.public_id, is_profile_completed="false")
+        access_token = utils.create_access_token(subject=user.public_id, is_profile_completed="false")
+        refresh_token = utils.create_refresh_token(subject=user.public_id)
         
-        return user, self.auth_jwt_dict(jwt)
+        return (user, access_token, refresh_token)
         
     def get_user_access_token(self, credentials: UserPassword):
         statement = select(User).where(User.contact == credentials.contact)

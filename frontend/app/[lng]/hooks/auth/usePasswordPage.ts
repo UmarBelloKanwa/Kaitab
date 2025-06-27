@@ -21,20 +21,8 @@ export default function usePasswordPage() {
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 
     const handleSetInputsData = (key: string, value: string) => {
-        let newErrors = { ...errors };
         let newInputsData = { ...inputsData, [key]: value };
-
-        if (key === 'password') {
-            if (!passwordRegex.test(value)) {
-                newErrors.password =
-                    'Password must be minimum 8 characters and include uppercase, lowercase, number, and special character.';
-            } else {
-                newErrors.password = '';
-            }
-        }
-
         setInputsData(newInputsData);
-        setErrors(newErrors);
     };
     const [isSubmitting, setIsSubmitting] = React.useState(false);
 

@@ -17,7 +17,7 @@ class InterestController:
     @interest_router.post("/add-interest")
     def add_user_interests(self, interest_ids: list[int]):
         try:
-            user = self.service.add_user_interests(interest_ids)
+            user, access_token = self.service.add_user_interests(interest_ids)
             response = JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
@@ -31,6 +31,8 @@ class InterestController:
                     }
                 }
             )
+            
+            response.set_cookie(**access_token)
             
             return response
 

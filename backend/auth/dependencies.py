@@ -4,7 +4,7 @@ from typing import Annotated, List
 from .service import AuthService
 from ..dependencies import get_session 
 from .schemas import AuthCookies, UserCookies, CurrentUser
-from .utils import decode_jwt
+from .utils import decode_access_token
 
 def get_cookies(request: Request) -> AuthCookies:
     return AuthCookies(**request.cookies)  
@@ -22,5 +22,5 @@ def get_user_cookies(request: Request) -> List:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Unauthorized request"
         )
-    current_user: CurrentUser = decode_jwt(access_token)
+    current_user: CurrentUser = decode_access_token(access_token)
     return [current_user, UserCookies(**request.cookies)]

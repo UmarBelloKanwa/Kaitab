@@ -18,7 +18,7 @@ from .users.seed_data import seed_user_professions
 async def lifespan(app: FastAPI):
     try:
         #delete_db_tables()
-        create_db_and_tables()
+        create_db_and_tables() 
         seed_user_professions()
         seed_categories_and_interests()
     except Exception as e:

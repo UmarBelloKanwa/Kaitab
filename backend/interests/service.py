@@ -3,6 +3,7 @@ from sqlmodel import Session, select, col
 from ..auth.schemas import CurrentUser, UserCookies
 from ..users.models import User
 from .models import Interest, UserInterestLink
+from ..auth import utils
 
 class InterestService:
     def __init__(self, db_session: Session, current_user: CurrentUser, cookies: UserCookies) -> None:
@@ -37,4 +38,6 @@ class InterestService:
 
         self.session.commit()
         self.session.refresh(user)
-        return user
+        
+        access_token = utils.create_access_token(subject=user.public_id, is_profile_completed="true")
+        return user, access_token

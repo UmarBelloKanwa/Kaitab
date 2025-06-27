@@ -3,7 +3,7 @@ from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
 from .schemas import (
     UserPassword, UserRequestOtp, OneTimePassword, UserRequestLogin, 
-    UserContact, AuthFlowRequest, ChangedPasswords
+    UserContact, ChangedPasswords
 )
 from .dependencies import get_auth
 from .service import AuthService
@@ -82,7 +82,7 @@ class AuthController:
     @auth_router.post("/signup/verify-otp", status_code=status.HTTP_200_OK)
     def verify_signup_otp(self, otp: OneTimePassword):
         try:
-            user, access_token = self.service.verify_signup_otp(otp)
+            user, access_token, refresh_token = self.service.verify_signup_otp(otp)
             response = JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
@@ -97,7 +97,9 @@ class AuthController:
                 }
             )
             
+            response.delete_cookie(key="auth_flow")
             response.set_cookie(**access_token)  # Acces Token this should be your HttpOnly JWT cookie
+            response.set_cookie(**refresh_token) # Refresh token for access token
             
             return response
 
