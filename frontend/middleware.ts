@@ -13,7 +13,7 @@ export const config = {
   ],
 };
 
-export default function i18nMiddleware(req: NextRequest) {
+export default async function middleware(req: NextRequest) {
   // Ignore paths with "icon" or "chrome"
   if (req.nextUrl.pathname.includes('icon') || req.nextUrl.pathname.includes('chrome')) return NextResponse.next();
 
@@ -41,13 +41,16 @@ export default function i18nMiddleware(req: NextRequest) {
   }
 
   // For session auth
-  const authSessionResult = authSessionMiddleware(req);
-  if (authSessionResult) return authSessionResult;
+  const authSessionResult = await authSessionMiddleware(req);
+  if (authSessionResult) {
+    return authSessionResult;
+  }
 
   // For auth flow 
-  const authFlowResult = authFlowMiddleware(req);
-  if (authFlowResult) return authFlowResult;
-
+  const authFlowResult = await authFlowMiddleware(req);
+  if (authFlowResult) {
+    return authFlowResult;
+  }
   // If a referer exists, try to detect the language from there and set the cookie accordingly
   if (req.headers.has('referer')) {
     const refererUrl = new URL(req.headers.get('referer') || '');
