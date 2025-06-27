@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import Box from '@mui/material/Box';
-import Alert from '@mui/material/Alert';
+import Alert from '@components/auth/ErrAlert';
 import Button from '@mui/material/Button';
 import Typography from '@mui/material/Typography';
 import OtpInput from '@components/auth/OtpInput';

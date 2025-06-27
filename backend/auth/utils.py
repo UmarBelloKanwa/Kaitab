@@ -36,13 +36,14 @@ def hash_password(password:str) -> str:
 
 def create_access_token(
     subject: Union[str, Any], 
+    is_profile_completed: str, 
     expires_delta: Optional[timedelta] = None
 ) -> str:
     if expires_delta is not None:
         expire = datetime.utcnow() + expires_delta
     else:
         expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
-    to_encode = {"exp": expire, "sub": str(subject)}
+    to_encode = {"exp": expire, "sub": str(subject), "is_profile_complete": str(is_profile_completed)}
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=ALGORITHM)
     return encoded_jwt
 
@@ -89,7 +90,7 @@ err = HTTPException(
 def decode_auth_flow_jwt(token: str | None) -> AuthFlowPayload:
     if not token: raise err
     token_dict = decode_jwt(token)
-    if not token_dict or "sub" not in token_dict: raise err
+    if not token_dict or "step" not in token_dict: raise err
     return AuthFlowPayload(**token_dict)
 
 def decode_access_token(token: str | None) -> CurrentUser:

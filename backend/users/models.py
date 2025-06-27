@@ -4,6 +4,16 @@ from datetime import datetime, date, timedelta
 from ..interests.models import Interest, UserInterestLink
 import uuid
 
+
+class UserProfessionLink(SQLModel, table=True):
+    user_id: int = Field(foreign_key="user.id", primary_key=True)
+    profession_id: int = Field(foreign_key="profession.id", primary_key=True)
+
+class Profession(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    name: str
+    users: List["User"] = Relationship(back_populates="professions", link_model=UserProfessionLink)
+
 class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     public_id: uuid.UUID = Field(default_factory=uuid.uuid4, index=True, unique=True, nullable=False)
@@ -16,7 +26,7 @@ class User(SQLModel, table=True):
     
     full_name: Optional[str] = Field(default=None, max_length=100)
     birth_date: Optional[date] = Field(default=None)
-    profession: int = Field(default=False, nullable=False)
+    professions: List["Profession"] = Relationship(back_populates="users", link_model=UserProfessionLink)
     interests: List[Interest] = Relationship(back_populates="users", link_model=UserInterestLink)
     
     @property
@@ -25,4 +35,4 @@ class User(SQLModel, table=True):
     
     @property
     def is_profile_complete(self) -> bool:
-        return all([self.full_name, self.birth_date, self.profession]) if self.is_verified else False
+        return all([self.full_name, self.birth_date, self.professions]) if self.is_verified else False

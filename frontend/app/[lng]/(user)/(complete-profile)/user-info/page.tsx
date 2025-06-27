@@ -16,7 +16,7 @@ import InputAdornment from '@mui/material/InputAdornment';
 import PersonIcon from "@mui/icons-material/Person";
 import SupervisedUserCircleIcon from "@mui/icons-material/AccountCircle";
 import useUserInfoPage from '@app/hooks/user/useUserInfo';
-import Alert from '@mui/material/Alert';
+import Alert from '@components/auth/ErrAlert';
 
 export default function userInfo() {
     const {

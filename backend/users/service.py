@@ -1,8 +1,8 @@
 from fastapi import HTTPException, status
-from sqlmodel import Session, select
+from sqlmodel import Session, select, col
 from ..auth.schemas import CurrentUser, UserCookies
 from .schemas import UserInfo
-from .models import User
+from .models import User, Profession
 
 class UserService:
     def __init__(self, db_session: Session, current_user: CurrentUser, cookies: UserCookies) -> None:
@@ -10,16 +10,23 @@ class UserService:
         self.current_user = current_user
         self.cookies = cookies
     
+    def get_all_professions(self):
+        return self.session.exec(select(Profession)).all()
+    
     def store_user_info(self, data: UserInfo):
         error = HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Unauthorized request"
         )
         
-        if (not self.cookies 
-            or not self.cookies.access_token
-            or not self.current_user.sub
-        ): raise error
+        professions = self.session.exec(
+            select(Profession).where(col(Profession.id).in_(data.profession_ids))
+        ).all()
+        
+        professions = list(professions)
+        
+        if len(professions) != len(data.profession_ids):
+            raise HTTPException(status_code=400, detail="Invalid profession") 
                 
         user_statement = select(User).where(User.public_id == self.current_user.sub) # of user
         user = self.session.exec(user_statement).first()
@@ -29,7 +36,7 @@ class UserService:
         
         user.full_name = data.full_name
         user.birth_date = data.birth_date
-        user.profession = data.profession
+        user.professions = professions
         
         self.session.commit()
         self.session.refresh(user)

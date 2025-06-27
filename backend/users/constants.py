@@ -5,3 +5,5 @@ class UserProfession(str, Enum):
     STUDENT = "student"
     LEARNER = "learner"
     EDUCATOR = "educator"
+
+professions_data = ["author", "student", "learner", "educator"]

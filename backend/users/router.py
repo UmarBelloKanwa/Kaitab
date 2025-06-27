@@ -11,6 +11,10 @@ user_router = APIRouter()
 class UserController:
     service: UserService = Depends(get_auth)
     
+    @user_router.get('/professons')
+    def get_user_profession(self):
+        return self.service.get_all_professions()
+    
     @user_router.post('/set-info')
     def store_user_info(self, data: UserInfo):
         try:

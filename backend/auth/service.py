@@ -66,9 +66,12 @@ class AuthService:
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Unauthorized request"
         )
+        
         if not self.cookies or not self.cookies.auth_flow: raise error
         
         auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
+        print("YESSS", self.cookies.auth_flow)
+        
         
         if auth_flow.flowType is not FlowType.SIGNUP: raise error
         
@@ -85,7 +88,8 @@ class AuthService:
                 }]
             )
         
-        if (auth_flow.step is not SignupStep.PASSWORD): raise error
+        
+        if auth_flow.step is not SignupStep.PASSWORD: raise error
 
         hashed_pswd = utils.hash_password(data.password)
         num_otp, hashed_otp = utils.generate_otp()
@@ -216,41 +220,9 @@ class AuthService:
         self.session.commit()
         self.session.refresh(user)
         
-        jwt = utils.create_access_token(subject=user.public_id)
+        jwt = utils.create_access_token(subject=user.public_id, is_profile_completed="false")
         
         return user, self.auth_jwt_dict(jwt)
-    
-    def store_user_info(self, data: UserInfo):
-        error = HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Unauthorized request"
-        )
-        
-        if not self.cookies or not self.cookies.auth_flow: raise error
-        
-        auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
-        
-        if (
-            auth_flow.flowType is not FlowType.SIGNUP or 
-            auth_flow.step is not SignupStep.USER_INFO
-        ): raise error
-        
-        contact = auth_flow.contact.contact
-        
-        user_statement = select(User).where(User.contact == contact) # of user
-        user = self.session.exec(user_statement).first()
-        
-        if user is None: raise ValueError("User not found.")
-        if user.is_profile_complete: raise error
-        
-        user.full_name = data.full_name
-        user.birth_date = data.birth_date
-        user.profession = data.profession
-        
-        self.session.commit()
-        self.session.refresh(user)
-        
-        return user
         
     def get_user_access_token(self, credentials: UserPassword):
         statement = select(User).where(User.contact == credentials.contact)

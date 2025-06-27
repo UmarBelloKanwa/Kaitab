@@ -9,4 +9,4 @@ class UserInfo(BaseModel):
         max_length=50,
     )
     birth_date: date
-    profession: int
+    profession_ids: list[int]

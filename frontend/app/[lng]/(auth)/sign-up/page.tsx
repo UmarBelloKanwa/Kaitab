@@ -13,7 +13,7 @@ import Link from 'next/link';
 import AccountCircle from '@mui/icons-material/AccountCircle';
 import InputAdornment from '@mui/material/InputAdornment';
 import { Card, Stack } from '@components/auth/StyledContainers';
-import Alert from "@mui/material/Alert";
+import Alert from "@components/auth/ErrAlert";
 import Intro from '@app/components/auth/Intro';
 
 export default function SignupPage() {

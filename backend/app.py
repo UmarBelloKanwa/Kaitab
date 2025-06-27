@@ -12,12 +12,14 @@ from .auth.router import auth_router
 from .users.router import user_router
 from .interests.seed_data import seed_categories_and_interests
 from .interests.router import interest_router
+from .users.seed_data import seed_user_professions
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
         #delete_db_tables()
         create_db_and_tables()
+        seed_user_professions()
         seed_categories_and_interests()
     except Exception as e:
         raise e
