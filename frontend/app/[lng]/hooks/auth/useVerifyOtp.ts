@@ -2,7 +2,7 @@
 
 import * as React from 'react';
 import { useContact } from '@app/context/auth/AuthFlowContext';
-import { resendSignupOtp, verifyOtp } from '@lib/features/auth/auth';
+import { resendSignupOtp, verifySignupOtp } from '@lib/features/auth/auth';
 import { useRouter } from 'next/navigation';
 
 export default function useVerifyOtp() {
@@ -33,7 +33,7 @@ export default function useVerifyOtp() {
             return;
         }
         setIsSubmitting(true);
-        verifyOtp({ otp_code: otpCode })
+        verifySignupOtp({ otp_code: otpCode })
             .then((res) => {
                 router.push('/user-info');
                 router.refresh();

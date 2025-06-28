@@ -213,34 +213,43 @@ class AuthService:
         return (user, access_token, refresh_token)
         
     def get_user_access_token(self, credentials: UserPassword):
-        statement = select(User).where(User.contact == credentials.contact)
-        user = self.session.exec(statement).first()
+        error = HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Unauthorized request"
+        )
+        
+        if not self.cookies or not self.cookies.auth_flow: raise error
+        auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
+        
+        if auth_flow.flowType is not FlowType.LOGIN: raise error
+        
+        contact = auth_flow.contact.contact
+        contact_type = "email" if "@" in contact else "phone number"
+        
+        user_statement = select(User).where(User.contact == contact) # of user
+        user = self.session.exec(user_statement).first()
         
         if user is None:
-            raise ValueError('Invalid details, user not found')
+            raise ValueError(f"Invalid {contact_type} or password")
+     
+        if (auth_flow.step is not SignupStep.OTP): raise error
         
-        if not utils.verify_password(credentials.password, user.hashed_password):
-            raise ValueError('Invalid password, check and try again')
+        if not user.is_verified:
+            jwt = utils.create_jwt_token(
+                key="auth_flow",
+                payload={
+                    "flow_type": FlowType.SIGNUP,
+                    "contact": contact,
+                    "step": SignupStep.OTP
+                }
+            )
+            return user, jwt
         
-        if not user.is_verified or not user.is_profile_complete:
-            return user, {}
         
-        jwt_token = utils.create_access_token(user.id)
+        access_token = utils.create_access_token(subject=user.public_id, is_profile_completed="false")
+        refresh_token = utils.create_refresh_token(subject=user.public_id)
         
-        # 24 hours For now, next to change 
-        exp_date = datetime.datetime.utcnow() + datetime.timedelta(hours=24)
-        
-        token_dict = {
-            'key': "access_token",
-            'value': jwt_token,
-            'max_age': 3600,
-            'httponly': True,
-            'secure': False,  # Set to False for local development
-            'expires': exp_date.strftime("%a, %d-%b-%Y %H:%M:%S GMT"),
-            'domain': "localhost",
-            'samesite': "strict",
-            'path': "/"
-        }
+        return (user, access_token, refresh_token)
         
         return user, token_dict
     

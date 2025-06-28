@@ -16,7 +16,7 @@ import { useTheme } from '@mui/material/styles';
 import AccountCircle from '@mui/icons-material/AccountCircle';
 
 
-export default function PasswordPage() {
+export default function SignupPasswordPage() {
     const {
         inputsData,
         errors,

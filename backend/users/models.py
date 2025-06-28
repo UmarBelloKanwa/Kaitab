@@ -2,6 +2,7 @@ from sqlmodel import SQLModel, Field, Relationship
 from typing import Optional, List
 from datetime import datetime, date, timedelta
 from ..interests.models import Interest, UserInterestLink
+from ..auth.constants import IsPropileCompleted
 import uuid
 
 
@@ -34,5 +35,11 @@ class User(SQLModel, table=True):
         return "email" if "@" in self.contact else "phone"
     
     @property
-    def is_profile_complete(self) -> bool:
-        return all([self.full_name, self.birth_date, self.professions]) if self.is_verified else False
+    def is_profile_complete(self) -> IsProfileCompleted:
+        if not self.is_verified:
+            return "false"
+        if not all([self.full_name, self.birth_date, self.professions]):
+            return "false"
+        if not self.interests:
+            return "yet"
+        return "true"

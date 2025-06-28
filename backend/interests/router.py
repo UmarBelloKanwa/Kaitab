@@ -1,8 +1,9 @@
-from fastapi import APIRouter, Depends, Response, status, HTTPException, Request
+from fastapi import APIRouter, Depends, status, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
 from .service import InterestService
-from ..users.dependencies import get_auth
+from .dependencies import get_auth
+from .schemas import AddInterest
 
 interest_router = APIRouter()
 
@@ -12,16 +13,23 @@ class InterestController:
     
     @interest_router.get('/search-interest')
     def search_user_interests(self, query: str | None = None):
-        return self.service.search_user_interests(query)
+        data = self.service.search_user_interests(query)
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={
+                "message": "Interests fetched successfully",
+                "data": data
+            }
+        )
     
     @interest_router.post("/add-interest")
-    def add_user_interests(self, interest_ids: list[int]):
+    def add_user_interests(self, data: AddInterest):
         try:
-            user, access_token = self.service.add_user_interests(interest_ids)
+            user, access_token = self.service.add_user_interests(data)
             response = JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
-                    "message": "Interests added successfully",
+                    "message": "Interests added successfully, you have completed profile creation",
                     "user": {
                         "public_id": str(user.public_id),
                         "contact": user.contact,

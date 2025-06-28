@@ -1,6 +1,7 @@
 from fastapi import APIRouter, Depends, Response, status, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
+from typing import Annotated
 from .service import UserService
 from .schemas import UserInfo
 from .dependencies import get_auth

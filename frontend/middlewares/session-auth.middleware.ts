@@ -2,10 +2,20 @@ import { NextRequest, NextResponse } from 'next/server';
 import { languages } from '../app/i18n/settings';
 import { decodeJwt } from './auth-flow.middleware';
 
-const publicRoutes = [
-    '/', '/log-in', '/sign-up', '/forgot-password', '/about',
-    '/contact-us', '/privacy-policy', '/terms-of-service'
+const authRoutes = [
+    '/log-in', '/sign-up', '/forgot-password',
 ];
+
+const publicRoutes = [
+    '/', '/about', '/contact-us', '/privacy-policy',
+    '/terms-of-service', ...authRoutes,
+];
+
+function isAuthRoutes(pathname: string) {
+    const segments = pathname.split('/');
+    const route = `/${segments.slice(2).join('/')}`;
+    return authRoutes.some(authPath => route === authPath || route.startsWith(`${authPath}/`));
+}
 
 function isPublicRoute(pathname: string) {
     const segments = pathname.split('/');
@@ -18,6 +28,7 @@ function isPublicRoute(pathname: string) {
 export default async function authSessionMiddleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
     const isPublic = isPublicRoute(pathname);
+    const isAuth = isAuthRoutes(pathname);
     const token = req.cookies.get('access_token')?.value;
     const lng = languages.find(loc => pathname.startsWith(`/${loc}`)) || languages[0];
 
@@ -55,7 +66,8 @@ export default async function authSessionMiddleware(req: NextRequest) {
             }
         } else if (jwt.is_profile_completed == "true") {
             // If profile is completed
-            if (pathname.startsWith(`/${lng}/user-info`) || pathname.startsWith(`/${lng}/user-interests`)) {
+            if (pathname.startsWith(`/${lng}/user-info`) || isAuth ||
+                pathname.startsWith(`/${lng}/user-interests`)) {
                 return NextResponse.redirect(new URL(`/${lng}/`, req.url));
             }
         }

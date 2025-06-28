@@ -109,13 +109,15 @@ class AuthController:
         except Exception as e:
             raise HTTPException(status_code=400, detail=str(e))
     
-   
-    
     @auth_router.post("/login/contact")
     def get_login_contact(self, response: Response, contact: UserContact):
         try:
             jwt_dict = self.service.get_login_contact(contact)
-            response.set_cookie(**jwt_dict)            
+            response = JSONResponse(
+                status_code=200,
+                content={"message": "Contact received successfully."}
+            )
+            response.set_cookie(**jwt_dict)
             return response
         except ValueError as e:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
@@ -135,35 +137,21 @@ class AuthController:
         try :
             user, token_dict = self.service.get_user_access_token(data)
             
-            if not user.is_verified or not user.is_profile_complete:
-                return JSONResponse(
-                    status_code=status.HTTP_200_OK,
-                    content={
-                        "user": {
-                            "public_id": str(user.public_id),
-                            "contact": user.contact,
-                            "contact_type": user.contact_type,
-                            "is_verified": user.is_verified,
-                            "is_profile_complete": user.is_profile_complete
-                        }
-                    }
-                )
-            
-            if type(token_dict) is dict and token_dict['value'] is None:
-                raise HTTPException(
-                    status_code=status.HTTP_401_UNAUTHORIZED, 
-                    detail=f"Incorrect {user.contact_type}  or password",
-                )
-            
             response = JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
-                    "status": "success",
                     "message": "User logged in successfully!"
+                    "user": {
+                        "public_id": str(user.public_id),
+                        "contact": user.contact,
+                        "contact_type": user.contact_type,
+                        "is_verified": user.is_verified,
+                        "is_profile_complete": user.is_profile_complete
+                    }
                 }
             )
-
-            response.set_cookie(**token_dict)
+            
+            response.set_cookie(**token_dict) # May be access_token if is already verified, if not auth_flow cookie
             
             return response
             

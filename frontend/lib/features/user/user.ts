@@ -12,11 +12,7 @@ export const submitUserInfo = async (data: {
     profession_ids: data.professionIds
 });
 
+export const getUserInterests = async (q?: string) => await api.get(`interest/search-interest${q ? `?q=${q}` : ''}`);
 
-export const getUserInterests = async (q: string) => await api.get(`interest/search-interest?q=${q}`);
-
-export const submitUserInterests = async (data: {
-    interests: [
-        { id: number, category_id: number }
-    ]
-}) => await api.post("interest/add-interest", data);
+export const submitUserInterests = async (data: { interests: { id: number; category_id: number; }[] }) =>
+    await api.post("interest/add-interest", data);

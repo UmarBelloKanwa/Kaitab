@@ -1,7 +1,7 @@
-"use client"
+'use client';
 
 import * as React from "react";
-import useUserInterests, { interestCategories } from "@hooks/user/useUserInterests";
+import useUserInterests from "@hooks/user/useUserInterests";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -9,29 +9,21 @@ import Chip from "@mui/material/Chip";
 import InputAdornment from "@mui/material/InputAdornment";
 import Stack from "@mui/material/Stack";
 import Grid from "@mui/material/Grid";
-import { Search as SearchIcon, Close as CloseIcon, ExpandMore as ExpandMoreIcon } from "@mui/icons-material";
+import { Search as SearchIcon, Close as CloseIcon } from "@mui/icons-material";
 import TextField from "@components/auth/TextField";
 import * as Cus from '@components/auth/StyledContainers';
 import Button from "@mui/material/Button";
+import Alert from '@components/auth/ErrAlert';
 
-interface InterestSelectorProps {
-    onInterestsChange?: (interests: string[]) => void
-    maxSelections?: number
-    placeholder?: string
-}
+// Optional props (if passed via props in future)
+const maxSelections = 15;
 
-export default function UserInterestsPage({
-    onInterestsChange,
-    maxSelections = 15,
-    placeholder = "Search interests...",
-}: InterestSelectorProps) {
+export default function UserInterestsPage() {
     const {
+        loadingInterest,
         selectedInterests,
-        setSelectedInterests,
         searchTerm,
-        setSearchTerm,
         expandedCategories,
-        setExpandedCategories,
         allInterests,
         filteredCategories,
         handleAddInterest,
@@ -39,16 +31,19 @@ export default function UserInterestsPage({
         handleSearchChange,
         handleClearSearch,
         handleAccordionChange,
+        errors,
+        submitInterests,
+        isSubmitting,
     } = useUserInterests({ maxSelections });
 
-    // Call onInterestsChange when selectedInterests changes
-    React.useEffect(() => {
-        if (onInterestsChange) onInterestsChange(selectedInterests);
-    }, [selectedInterests, onInterestsChange]);
-
     return (
-        <Cus.Stack>
-            <Cus.Card variant="outlined" sx={{ pb: 3 }} >
+        <Cus.Stack sx={{
+            opacity: isSubmitting ? 0.5 : 1,
+            pointerEvents: isSubmitting ? 'none' : 'auto',
+            transition: 'opacity 0.4s ease-in-out',
+            mt: 0
+        }}>
+            <Cus.Card variant="outlined" sx={{ pb: 3 }}>
                 <Typography
                     component="h1"
                     variant="h3"
@@ -56,15 +51,15 @@ export default function UserInterestsPage({
                 >
                     Choose your interests
                 </Typography>
-                <Box
-                    sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1, md: 0 }, width: "100%" }}
-                >
-
+                {(errors?.general) && (
+                    <Alert severity="error" sx={{ textAlign: 'left' }}> {errors?.general} </Alert>
+                )}
+                <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1, md: 0 }, width: "100%" }}>
                     {/* Search Field */}
                     <TextField
                         fullWidth
                         variant="outlined"
-                        placeholder={placeholder}
+                        placeholder="Search for interests"
                         value={searchTerm}
                         onChange={handleSearchChange}
                         InputProps={{
@@ -75,50 +70,35 @@ export default function UserInterestsPage({
                             ),
                             endAdornment: searchTerm && (
                                 <InputAdornment position="end">
-                                    <CloseIcon color="action" sx={{ cursor: "pointer" }} onClick={handleClearSearch} />
+                                    <CloseIcon
+                                        color="action"
+                                        sx={{ cursor: "pointer" }}
+                                        onClick={handleClearSearch}
+                                    />
                                 </InputAdornment>
                             ),
                         }}
                         sx={{ mb: 0, borderRadius: "70em" }}
-
                     />
 
-                    <Typography
-                        variant="caption"
-                        color="text.secondary"
-                        sx={{
-                            textAlign: "center",
-                        }}
-                    >
+                    <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center" }}>
                         Select up to {maxSelections} interests that match your preferences
                     </Typography>
+
                     {/* Selected Interests */}
                     {selectedInterests.length > 0 && (
-                        <Cus.Card variant="outlined" sx={{ p: "auto", pt: 1, pb: 1, borderRadius: "1.5em" }}>
-                            <Typography
-                                component="h1"
-                                variant="h3"
-                                sx={{
-                                    fontSize: "17px",
-                                    m: 0
-                                }}
-                            >
+                        <Cus.Card variant="outlined" sx={{ pt: 1, pb: 1, borderRadius: "1em" }}>
+                            <Typography component="h1" variant="h3" sx={{ fontSize: "17px", m: 0 }}>
                                 Selected Interests ({selectedInterests.length}/{maxSelections})
                             </Typography>
                             <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
                                 {selectedInterests.map((interest) => (
                                     <Chip
-                                        key={interest}
-                                        label={interest}
-                                        onDelete={() => handleRemoveInterest(interest)}
+                                        key={interest.id}
+                                        label={interest.name}
+                                        onDelete={() => handleRemoveInterest(interest.id)}
                                         color="primary"
                                         variant="filled"
-                                        sx={{
-                                            fontWeight: 500,
-                                            "& .MuiChip-deleteIcon": {
-                                                color: "primary.contrastText",
-                                            },
-                                        }}
                                     />
                                 ))}
                             </Stack>
@@ -137,48 +117,49 @@ export default function UserInterestsPage({
                         </Paper>
                     )}
 
+                    {/* Interest List */}
                     {Object.keys(filteredCategories).length === 0 ? (
-                        <Cus.Card>
-                            <Typography color="text.secondary">
-                                {searchTerm ? "No interests found matching your search." : "All interests have been selected!"}
-                            </Typography>
+                        <Cus.Card variant="outlined" sx={{ p: 1, borderRadius: "1em" }}>
+                            {loadingInterest ? (
+                                <Typography color="text.secondary">Loading interests...</Typography>
+                            ) : (
+                                <Typography color="text.secondary">
+                                    {searchTerm ? "No interests found matching your search." : "All interests have been selected!"}
+                                </Typography>
+                            )}
                         </Cus.Card>
                     ) : (
-                        <Cus.Card variant="outlined" sx={{
-                            pt: 2,
-                            borderRadius: "0.5em",
-                            boxShadow: "0 0 0px",
-                            height: "55vh",
-                            overflowY: "scroll",
-                            pb: 1,
-                            scrollbarWidth: 'thin',             // Firefox
-                            '&::-webkit-scrollbar': {
-                                width: '6px',                     // Width of the scrollbar
-                            },
-                            '&::-webkit-scrollbar-thumb': {
-                                backgroundColor: '#888',          // Thumb color
-                                borderRadius: '3px',
-                            },
-                            '&::-webkit-scrollbar-thumb:hover': {
-                                backgroundColor: '#555',          // On hover
-                            },
-                        }}>
+                        <Cus.Card
+                            variant="outlined"
+                            sx={{
+                                pt: 2,
+                                borderRadius: "0.5em",
+                                height: "55vh",
+                                overflowY: "scroll",
+                                pb: 1,
+                                scrollbarWidth: 'thin',
+                                '&::-webkit-scrollbar': {
+                                    width: '6px',
+                                },
+                                '&::-webkit-scrollbar-thumb': {
+                                    backgroundColor: '#888',
+                                    borderRadius: '3px',
+                                },
+                                '&::-webkit-scrollbar-thumb:hover': {
+                                    backgroundColor: '#555',
+                                },
+                            }}
+                        >
                             {Object.entries(filteredCategories).map(([category, interests]) => (
                                 <Box key={category} sx={{ display: "grid", mb: 2 }}>
-                                    <Typography
-                                        variant="caption"
-                                        sx={{
-                                            textAlign: "left",
-                                            color: "primary.main",
-                                        }}
-                                    >
+                                    <Typography variant="caption" sx={{ textAlign: "left", color: "primary.main" }}>
                                         {category}
                                     </Typography>
                                     <Grid container spacing={1}>
                                         {interests.map((interest) => (
-                                            <Grid key={interest}>
+                                            <Grid key={interest.id}>
                                                 <Chip
-                                                    label={interest}
+                                                    label={interest.name}
                                                     onClick={() => handleAddInterest(interest)}
                                                     variant="outlined"
                                                     disabled={selectedInterests.length >= maxSelections}
@@ -203,12 +184,15 @@ export default function UserInterestsPage({
                             ))}
                         </Cus.Card>
                     )}
+
                     <Button
                         type="submit"
                         variant="contained"
                         fullWidth
+                        disabled={selectedInterests.length === 0 || isSubmitting}
+                        loading={isSubmitting}
                         loadingPosition="end"
-                        color='secondary'
+                        color="secondary"
                         sx={{
                             width: "65%",
                             margin: "auto",
@@ -216,13 +200,13 @@ export default function UserInterestsPage({
                         }}
                         onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                             e.preventDefault();
+                            submitInterests();
                         }}
                     >
                         Continue
                     </Button>
                 </Box>
-
             </Cus.Card>
         </Cus.Stack>
-    )
+    );
 }

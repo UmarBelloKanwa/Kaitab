@@ -1,220 +1,140 @@
-import { useState, useMemo } from "react";
+import React, { useState, useMemo, useEffect } from "react";
+import { getUserInterests } from "@lib/features/user/user";
+import { submitUserInterests } from "@lib/features/user/user";
+import { useRouter } from 'next/navigation';
 
-// Interests organized by categories
-export const interestCategories = {
-    "Technology & Programming": [
-        "Technology",
-        "Programming",
-        "Web Development",
-        "Mobile Development",
-        "Artificial Intelligence",
-        "Machine Learning",
-        "Data Science",
-        "Cybersecurity",
-        "Software Engineering",
-        "Cloud Computing",
-        "DevOps",
-        "Blockchain",
-    ],
-    "Arts & Creativity": [
-        "Photography",
-        "Art",
-        "Painting",
-        "Drawing",
-        "Writing",
-        "Literature",
-        "Design",
-        "Architecture",
-        "Interior Design",
-        "Fashion",
-        "Crafts",
-        "DIY",
-    ],
-    "Sports & Fitness": [
-        "Fitness",
-        "Yoga",
-        "Running",
-        "Sports",
-        "Football",
-        "Basketball",
-        "Tennis",
-        "Swimming",
-        "Hiking",
-        "Cycling",
-        "Martial Arts",
-        "Rock Climbing",
-    ],
-    "Music & Entertainment": [
-        "Music",
-        "Guitar",
-        "Piano",
-        "Singing",
-        "Dancing",
-        "Movies",
-        "Gaming",
-        "Theater",
-        "Comedy",
-        "Podcasts",
-        "Streaming",
-        "Board Games",
-    ],
-    "Travel & Nature": [
-        "Travel",
-        "Camping",
-        "Nature",
-        "Gardening",
-        "Wildlife",
-        "Adventure",
-        "Backpacking",
-        "Road Trips",
-        "Cultural Exploration",
-        "Food Tourism",
-        "Eco Tourism",
-    ],
-    "Business & Finance": [
-        "Entrepreneurship",
-        "Business",
-        "Marketing",
-        "Finance",
-        "Investment",
-        "Real Estate",
-        "Startups",
-        "Leadership",
-        "Networking",
-        "E-commerce",
-        "Consulting",
-    ],
-    "Health & Wellness": [
-        "Health",
-        "Nutrition",
-        "Meditation",
-        "Mindfulness",
-        "Mental Health",
-        "Wellness",
-        "Alternative Medicine",
-        "Therapy",
-        "Self Care",
-        "Life Coaching",
-    ],
-    "Education & Learning": [
-        "Education",
-        "Teaching",
-        "Learning",
-        "Languages",
-        "History",
-        "Science",
-        "Physics",
-        "Chemistry",
-        "Biology",
-        "Mathematics",
-        "Psychology",
-        "Philosophy",
-    ],
-    "Food & Cooking": [
-        "Cooking",
-        "Baking",
-        "Food",
-        "Wine",
-        "Coffee",
-        "Vegetarian",
-        "Vegan",
-        "International Cuisine",
-        "Food Photography",
-        "Restaurant Reviews",
-    ],
-    "Lifestyle & Hobbies": [
-        "Reading",
-        "Books",
-        "Pets",
-        "Collecting",
-        "Volunteering",
-        "Community Service",
-        "Home Improvement",
-        "Minimalism",
-        "Sustainability",
-        "Personal Development",
-    ],
-};
+interface Category {
+    id: number;
+    name: string;
+}
+
+interface Interest {
+    id: number;
+    name: string;
+    category_id: number;
+    category: Category;
+}
 
 export interface UseUserInterestsProps {
     maxSelections?: number;
 }
 
-export default function useUserInterests({ maxSelections = 15 }: UseUserInterestsProps = {}) {
-    const [selectedInterests, setSelectedInterests] = useState<string[]>([]);
-    const [searchTerm, setSearchTerm] = useState("");
-    const [expandedCategories, setExpandedCategories] = useState<string[]>(Object.keys(interestCategories));
+// Grouped interests by category name
+type InterestMap = Record<string, Interest[]>;
 
-    // Get all interests as a flat array
-    const allInterests = useMemo(() => {
-        return Object.values(interestCategories).flat();
+export default function useUserInterests({ maxSelections = 15 }: UseUserInterestsProps = {}) {
+    const router = useRouter();
+    const [interestCategories, setInterestCategories] = useState<InterestMap>({});
+    const [loadingInterest, setLoadingInterest] = useState(true);
+    const [selectedInterests, setSelectedInterests] = useState<Interest[]>([]);
+    const [isSubmitting, setIsSubmitting] = useState(false);
+    const [errors, setErrors] = useState({ general: "" });
+    const [searchTerm, setSearchTerm] = useState("");
+    const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
+
+    useEffect(() => {
+        getUserInterests()
+            .then((res) => {
+                setInterestCategories(res.data);
+                setExpandedCategories(Object.keys(res.data));
+            })
+            .catch((err) => {
+                setErrors(err);
+            })
+            .finally(() => setLoadingInterest(false));
     }, []);
 
-    // Filter categories and interests based on search term
+    const allInterests = useMemo(() => {
+        return Object.values(interestCategories).flat();
+    }, [interestCategories]);
+
     const filteredCategories = useMemo(() => {
         if (!searchTerm) {
-            // Return all categories with their interests (excluding selected ones)
-            return Object.entries(interestCategories).reduce(
-                (acc, [category, interests]) => {
-                    const availableInterests = interests.filter((interest) => !selectedInterests.includes(interest));
-                    if (availableInterests.length > 0) {
-                        acc[category] = availableInterests;
-                    }
-                    return acc;
-                },
-                {} as Record<string, string[]>,
-            );
-        }
-        // Filter based on search term
-        return Object.entries(interestCategories).reduce(
-            (acc, [category, interests]) => {
-                const matchingInterests = interests.filter(
-                    (interest) =>
-                        interest.toLowerCase().includes(searchTerm.toLowerCase()) && !selectedInterests.includes(interest),
-                );
-                if (matchingInterests.length > 0) {
-                    acc[category] = matchingInterests;
+            return Object.entries(interestCategories).reduce((acc, [category, interests]) => {
+                const available = interests.filter((i) => !selectedInterests.includes(i));
+                if (available.length > 0) {
+                    acc[category] = available;
                 }
                 return acc;
-            },
-            {} as Record<string, string[]>,
-        );
-    }, [searchTerm, selectedInterests]);
+            }, {} as InterestMap);
+        }
 
-    // Handle adding an interest
-    const handleAddInterest = (interest: string) => {
+        return Object.entries(interestCategories).reduce((acc, [category, interests]) => {
+            const matches = interests.filter(
+                (i) =>
+                    i.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
+                    !selectedInterests.includes(i)
+            );
+            if (matches.length > 0) {
+                acc[category] = matches;
+            }
+            return acc;
+        }, {} as InterestMap);
+    }, [searchTerm, selectedInterests, interestCategories]);
+
+    const handleAddInterest = (interest: Interest) => {
         if (selectedInterests.length >= maxSelections) return;
-        const newInterests = [...selectedInterests, interest];
-        setSelectedInterests(newInterests);
+
+        const alreadySelected = selectedInterests.some(
+            (item) => item.id === interest.id
+        );
+
+        if (!alreadySelected) {
+            setSelectedInterests([...selectedInterests, interest]);
+        }
     };
 
-    // Handle removing an interest
-    const handleRemoveInterest = (interest: string) => {
-        const newInterests = selectedInterests.filter((item) => item !== interest);
-        setSelectedInterests(newInterests);
+    const handleRemoveInterest = (interestId: number) => {
+        setSelectedInterests((prev) =>
+            prev.filter((item) => item.id !== interestId)
+        );
     };
 
-    // Handle search input change
     const handleSearchChange = (event: React.ChangeEvent<HTMLInputElement>) => {
-        setSearchTerm(event.target.value);
-        // Expand all categories when searching
-        if (event.target.value) {
+        const value = event.target.value;
+        setSearchTerm(value);
+        if (value) {
             setExpandedCategories(Object.keys(filteredCategories));
         }
     };
 
-    // Clear search
     const handleClearSearch = () => {
         setSearchTerm("");
         setExpandedCategories(Object.keys(interestCategories));
     };
 
-    // Handle accordion expansion
-    const handleAccordionChange = (category: string) => (event: React.SyntheticEvent, isExpanded: boolean) => {
-        setExpandedCategories((prev) => (isExpanded ? [...prev, category] : prev.filter((cat) => cat !== category)));
+    const handleAccordionChange = (category: string) => (
+        _event: React.SyntheticEvent,
+        isExpanded: boolean
+    ) => {
+        setExpandedCategories((prev) =>
+            isExpanded ? [...new Set([...prev, category])] : prev.filter((c) => c !== category)
+        );
+    };
+
+    const submitInterests = () => {
+        const formattedInterests = selectedInterests.map((interest: Interest) => ({
+            id: interest.id,
+            category_id: interest.category_id,
+        }));
+        setIsSubmitting(true);
+        submitUserInterests({ interests: formattedInterests })
+            .then((res) => {
+                console.log("Successfully submitted interests:", res);
+                // router.push('/'); // Redirect to home after submission
+                router.refresh();
+            })
+            .catch((err) => {
+                console.log("Errors", err);
+                setErrors(err);
+            })
+            .finally(() => {
+                setIsSubmitting(false);
+            });
     };
 
     return {
+        loadingInterest,
         selectedInterests,
         setSelectedInterests,
         searchTerm,
@@ -229,5 +149,8 @@ export default function useUserInterests({ maxSelections = 15 }: UseUserInterest
         handleClearSearch,
         handleAccordionChange,
         maxSelections,
+        errors,
+        submitInterests,
+        isSubmitting,
     };
 }

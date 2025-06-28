@@ -24,4 +24,8 @@ class ForgotPasswordStep(str, Enum):
 # Union of all possible steps
 AuthStep = Optional[Union[SignupStep, LoginStep, ForgotPasswordStep]]
 
-IsPropileCompleted = Literal["false", "yet", "true"]
+IsPropileCompleted = Literal[
+    "false", # if there are no full_name, date of birth and professions 
+    "yet", # if there are full_name, date of birth and professions, but no interests
+    "true" # if there are all of the above
+] 

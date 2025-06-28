@@ -12,10 +12,15 @@ export const signup = async (data: {
 export const resendSignupOtp = async () =>
     await api.post('auth/signup/send-otp');
 
-export const verifyOtp = async (data: {
+export const verifySignupOtp = async (data: {
     otp_code: string
 }) => await api.post('auth/signup/verify-otp', data);
 
+
+export const submitLoginContact = async (contact: {
+    contact: string,
+    contact_type: string
+}) => await api.post('auth/login/contact', contact);
 
 export const login = async (credentials: {
     password: string
