@@ -8,7 +8,7 @@ from .config import ALGORITHM, JWT_REFRESH_SECRET_KEY, JWT_SECRET_KEY
 from fastapi import HTTPException, status
 from .schemas import AuthFlowPayload, CurrentUser
 from .config import IS_PRODUCTION
-from .constants import IsPropileCompleted
+from .constants import IsProfileCompleted
 
 ACCESS_TOKEN_EXPIRE_MINUTES = 2 * 60 # 2 hours
 REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7 # 7 days
@@ -48,7 +48,7 @@ def verify_password(plain_password:str, hashed_password:str) -> bool:
 def hash_password(password:str) -> str:
     return pwd_context.hash(password)
 
-def create_access_token(subject: Union[str, Any], is_profile_completed: IsPropileCompleted) -> dict:
+def create_access_token(subject: Union[str, Any], is_profile_completed: IsProfileCompleted) -> dict:
     expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode = {"exp": expire, "sub": str(subject), "is_profile_completed": str(is_profile_completed)}
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=ALGORITHM)

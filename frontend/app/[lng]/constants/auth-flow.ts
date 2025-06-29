@@ -7,19 +7,18 @@ export const FLOW_TYPE = {
 };
 
 export const SIGNUP_STEPS = {
-    PASSWORD: 'password' as const,
-    OTP: 'otp_step' as const,
+    PASSWORD: `${FLOW_TYPE.SIGNUP}-password` as const,
+    OTP: `${FLOW_TYPE.SIGNUP}-otp_step` as const,
 };
 
 export const LOGIN_STEPS = {
-    PASSWORD: 'password' as const,
+    PASSWORD: `${FLOW_TYPE.LOGIN}-password` as const,
 };
 
 export const FORGOT_PASSWORD_STEPS = {
-    OTP: 'otp_step' as const,
-    NEW_PASSWORD: 'new_password' as const,
+    OTP: `${FLOW_TYPE.FORGOT_PASSWORD}-otp_step` as const,
+    NEW_PASSWORD: `${FLOW_TYPE.FORGOT_PASSWORD}-new_password` as const,
 };
-
 
 export type AuthFlow = {
     contact: string | null;
@@ -46,8 +45,20 @@ export const FORGOT_PASSWORD = `${LOGIN}/forgot-password`;
 export const FORGOT_PASSWORD_OTP = `${FORGOT_PASSWORD}/verify-otp`;
 export const FORGOT_PASSWORD_RESET = `${FORGOT_PASSWORD}/reset-password`;
 
-export const stepToUrl = (step: string) => {
-    if (step == SIGNUP_STEPS.PASSWORD || step == LOGIN_STEPS.PASSWORD) return "password";
-    if (step == SIGNUP_STEPS.OTP || step == FORGOT_PASSWORD_STEPS.OTP) return "verify-otp";
-    if (step == FORGOT_PASSWORD_STEPS.NEW_PASSWORD) return "reset-password";
-};
+export const stepToUrl = (step: AuthStep): string | undefined => {
+    switch (step) {
+        case SIGNUP_STEPS.PASSWORD:
+        case LOGIN_STEPS.PASSWORD:
+            return "password";
+
+        case SIGNUP_STEPS.OTP:
+        case FORGOT_PASSWORD_STEPS.OTP:
+            return "verify-otp";
+
+        case FORGOT_PASSWORD_STEPS.NEW_PASSWORD:
+            return "reset-password";
+
+        default:
+            return undefined;
+    };
+}

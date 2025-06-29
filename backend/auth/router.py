@@ -2,7 +2,7 @@ from fastapi import APIRouter, Depends, Response, status, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
 from .schemas import (
-    UserPassword, UserRequestOtp, OneTimePassword, UserRequestLogin, 
+    UserPassword, UserRequestOtp, OneTimePassword, UserRequestLogin,
     UserContact, ChangedPasswords
 )
 from .dependencies import get_auth
@@ -135,23 +135,25 @@ class AuthController:
     @auth_router.post('/token')
     def user_login(self, response: Response, data: UserRequestLogin):
         try :
-            user, token_dict = self.service.get_user_access_token(data)
+            user, token_dict, refresh_token = self.service.get_user_access_token(data)
             
             response = JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
-                    "message": "User logged in successfully!"
+                    "message": "User logged in successfully!",
                     "user": {
                         "public_id": str(user.public_id),
                         "contact": user.contact,
                         "contact_type": user.contact_type,
                         "is_verified": user.is_verified,
                         "is_profile_complete": user.is_profile_complete
-                    }
-                }
+                    },
+                },
             )
             
             response.set_cookie(**token_dict) # May be access_token if is already verified, if not auth_flow cookie
+            
+            if refresh_token: response.set_cookie(**refresh_token)
             
             return response
             

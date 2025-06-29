@@ -12,22 +12,23 @@ export default function useLoginPassword() {
     const [errors, setErrors] = React.useState({ general: "", password: "" });
     const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
     const handleSetPassword = (value: string) => {
-        setPassword(value);
-        if (!passwordRegex.test(value)) {
+        if (!(password.length > 3)) {
             setErrors((prev) => ({ ...prev, password: "Invalid password" }))
+        } else {
+            setErrors((prev) => ({ ...prev, password: "" }));
         }
+        setPassword(value);
     }
 
     const submitPassword = () => {
-        if (!passwordRegex.test(password)) {
+        if (!(password.length > 3)) {
             setErrors((prev) => ({ ...prev, password: "Invalid password" }));
             return;
         }
         setIsSubmitting(true);
         login({ password })
-            .then((res) => { })
+            .then((res) => { router.refresh() })
             .catch((err) => { setErrors(err) })
             .finally(() => setIsSubmitting(false));
     }
@@ -35,6 +36,9 @@ export default function useLoginPassword() {
     return {
         contact,
         handleSetPassword,
-        submitPassword
+        submitPassword,
+        errors,
+        password,
+        isSubmitting
     }
 }

@@ -1,8 +1,8 @@
 from sqlmodel import Session, select
 from fastapi import HTTPException, status
 from .schemas import (
-    UserPassword, UserRequestOtp, OneTimePassword, UserRequestLogin, AuthCookies,
-    AuthFlowPayload, UserContact, ChangedPasswords
+    UserPassword, UserRequestOtp, OneTimePassword, AuthCookies,
+    AuthFlowPayload, UserContact, ChangedPasswords, UserRequestLogin
 )
 from .models import SignupOtp, ForgotPasswordOtp
 from ..users.models import User
@@ -33,8 +33,8 @@ class AuthService:
             key="auth_flow",
             payload={
                 "flow_type": FlowType.LOGIN,
+                "step": LoginStep.PASSWORD,
                 "contact": contact.contact,
-                "step": LoginStep.PASSWORD
             }
         )
     
@@ -212,7 +212,7 @@ class AuthService:
         
         return (user, access_token, refresh_token)
         
-    def get_user_access_token(self, credentials: UserPassword):
+    def get_user_access_token(self, credentials: UserRequestLogin):
         error = HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Unauthorized request"
@@ -222,17 +222,18 @@ class AuthService:
         auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
         
         if auth_flow.flowType is not FlowType.LOGIN: raise error
+        if auth_flow.step is not LoginStep.PASSWORD: raise error
         
         contact = auth_flow.contact.contact
-        contact_type = "email" if "@" in contact else "phone number"
         
         user_statement = select(User).where(User.contact == contact) # of user
         user = self.session.exec(user_statement).first()
         
-        if user is None:
-            raise ValueError(f"Invalid {contact_type} or password")
-     
-        if (auth_flow.step is not SignupStep.OTP): raise error
+        if user is None: # No user with the contact
+            raise ValueError(f"Incorrect {"email address" if "@" in contact else "phone number"} or password")
+             
+        if not utils.verify_password(credentials.password, user.hashed_password):
+            raise ValueError('Incorrect password, check and try again')
         
         if not user.is_verified:
             jwt = utils.create_jwt_token(
@@ -243,15 +244,11 @@ class AuthService:
                     "step": SignupStep.OTP
                 }
             )
-            return user, jwt
+            return (user, jwt, None)
         
-        
-        access_token = utils.create_access_token(subject=user.public_id, is_profile_completed="false")
+        access_token = utils.create_access_token(subject=user.public_id, is_profile_completed=user.is_profile_complete )
         refresh_token = utils.create_refresh_token(subject=user.public_id)
-        
-        return (user, access_token, refresh_token)
-        
-        return user, token_dict
+        return (user, access_token, refresh_token) 
     
     def forgot_password_request(self, user_contact: UserContact):
         statement = select(User).where(User.contact == user_contact.contact)

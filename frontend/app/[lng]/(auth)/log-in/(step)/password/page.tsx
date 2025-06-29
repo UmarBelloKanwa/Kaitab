@@ -10,10 +10,26 @@ import AccountCircle from "@mui/icons-material/AccountCircle";
 import Chip from '@mui/material/Chip';
 import { Card, Stack } from '@components/auth/StyledContainers';
 import NextLink from 'next/link';
-export default function SigninPasswordForm() {
+import useLoginPassword from '@hooks/auth/UseLoginPassword';
+import Alert from "@components/auth/ErrAlert";
 
+export default function SigninPasswordPage() {
+    const {
+        contact,
+        handleSetPassword,
+        submitPassword,
+        errors,
+        password,
+        isSubmitting
+    } = useLoginPassword();
     return (
-        <Stack sx={{ p: 0, width: "100%", m: { xs: 0, sm: "auto", md: "auto" } }}>
+        <Stack sx={{
+            p: 0, width: "100%", m: { xs: 0, sm: "auto", md: "auto" },
+            opacity: isSubmitting ? 0.5 : 1,
+            pointerEvents: isSubmitting ? 'none' : 'auto',
+            transition: 'opacity 0.4s ease-in-out',
+            mt: 0
+        }}>
             <Card variant="outlined" sx={{ m: 0, p: 0, pt: 0, width: "100%" }}>
                 <Box
                     component="form"
@@ -51,7 +67,7 @@ export default function SigninPasswordForm() {
                                 color: 'text.secondary',
                             }}
                         >
-                            <Chip label="Umarbellokanwa@gmail.com" size="medium" sx={{
+                            <Chip label={contact?.value} size="medium" sx={{
                                 borderRadius: 10,
                                 borderTopRightRadius: 0,
                                 paddingLeft: 1,
@@ -67,13 +83,20 @@ export default function SigninPasswordForm() {
                                 },
                             })} />
                         </Box>
-
                     </div>
-                    <Typography variant='caption'> Enter your password to log in </Typography>
 
+                    {(errors?.general) && (
+                        <Alert severity="error"> {errors?.general} </Alert>
+                    )}
+
+                    <Typography variant='caption'> Enter your password to log in </Typography>
 
                     <PasswordField
                         required
+                        value={password}
+                        error={!!errors.password}
+                        helperText={errors.password}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleSetPassword(e.target.value)}
                         fullWidth
                         id="password"
                         placeholder="•••••••••"
@@ -89,6 +112,7 @@ export default function SigninPasswordForm() {
                         type="submit"
                         variant="contained"
                         fullWidth
+                        loading={isSubmitting}
                         loadingPosition="end"
                         color='secondary'
                         sx={{
@@ -96,6 +120,10 @@ export default function SigninPasswordForm() {
                             margin: "auto",
                             borderRadius: 2,
                             mt: 1
+                        }}
+                        onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
+                            e.preventDefault();
+                            submitPassword();
                         }}
                     >
                         Continue

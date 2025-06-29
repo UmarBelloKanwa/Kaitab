@@ -1,7 +1,7 @@
 from pydantic import BaseModel, Field, EmailStr, model_validator, field_validator, ValidationInfo 
 from pydantic_extra_types.phone_numbers import PhoneNumber
 from typing import Optional, Union
-from .constants import FlowType, AuthStep, ContactType, IsPropileCompleted
+from .constants import FlowType, AuthStep, ContactType, IsProfileCompleted
 from datetime import date
 
 # Simple email and phone validators
@@ -122,9 +122,8 @@ class OneTimePassword(BaseModel):
         description="The 6 digits OTP sent to the user's contact."
     )
 
-class UserRequestLogin(UserContact, UserPassword):
-    # Both contact and password
-    pass  
+class UserRequestLogin(BaseModel):
+    password: str
 
 class ChangedPasswords(UserPassword):
     # Only password
@@ -161,6 +160,6 @@ class UserCookies(BaseModel):
 
 class CurrentUser(BaseModel):
     sub: str
-    is_profile_completed: IsPropileCompleted
+    is_profile_completed: IsProfileCompleted
     exp: int
     

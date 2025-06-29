@@ -2,7 +2,7 @@ from sqlmodel import SQLModel, Field, Relationship
 from typing import Optional, List
 from datetime import datetime, date, timedelta
 from ..interests.models import Interest, UserInterestLink
-from ..auth.constants import IsPropileCompleted
+from ..auth.constants import IsProfileCompleted
 import uuid
 
 
