@@ -106,7 +106,7 @@ export default function SigninPasswordPage() {
                         variant="outlined"
                         withIcon={true}
                     />
-                    <div style={{ textAlign: "left" }}> Forgot password </div>
+                    <Box component={Link} href='/reset-password' sx={{ textAlign: "left" }}> Forgot password ? </Box>
 
                     <Button
                         type="submit"
@@ -132,7 +132,7 @@ export default function SigninPasswordPage() {
                     <Typography sx={{ textAlign: 'center', mt: 2, mb: 2 }}>
                         Don't have an account? {' '}
                         <Link
-                            href="/signin/"
+                            href="/sign-up"
                             variant="body2"
                             sx={{ alignSelf: 'center' }}
                         >

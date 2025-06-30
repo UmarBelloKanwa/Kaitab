@@ -3,7 +3,7 @@ import { languages } from '../app/i18n/settings';
 import { decodeJwt } from './auth-flow.middleware';
 
 const authRoutes = [
-    '/log-in', '/sign-up', '/forgot-password',
+    '/log-in', '/sign-up', '/reset-password',
 ];
 
 const publicRoutes = [

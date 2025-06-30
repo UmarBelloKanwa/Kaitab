@@ -1,10 +1,9 @@
-from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, List
-from datetime import datetime, date, timedelta
+from sqlmodel import SQLModel, Field
+from typing import Optional
+from datetime import datetime, timedelta
 import uuid
 
-class SignupOtp(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
+class OtpBase(SQLModel):
     hashed_otp: str = Field(nullable=False)
     user_uuid: uuid.UUID = Field(default=None, foreign_key="user.public_id")
     created_at: datetime = Field(default_factory=datetime.utcnow)
@@ -12,7 +11,7 @@ class SignupOtp(SQLModel, table=True):
     attempts: int = Field(default=0)
     resend_count: int = Field(default=0)
     last_sent_at: datetime = Field(default_factory=datetime.utcnow)
-    
+            
     @property
     def is_expired(self) -> bool:
         return (datetime.utcnow() - self.last_sent_at) > timedelta(minutes=3)
@@ -27,5 +26,8 @@ class SignupOtp(SQLModel, table=True):
             self.last_sent_at = datetime.utcnow()
             self.updated_at = datetime.utcnow()
 
-class ForgotPasswordOtp(SignupOtp, SQLModel, table=True):
-    pass
+class SignupOtp(OtpBase, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+
+class ResetPasswordOtp(OtpBase, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)

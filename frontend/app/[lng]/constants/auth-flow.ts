@@ -3,7 +3,7 @@
 export const FLOW_TYPE = {
     SIGNUP: 'signup' as const,
     LOGIN: 'login' as const,
-    FORGOT_PASSWORD: 'forgot_password' as const,
+    RESET_PASSWORD: 'reset_password' as const,
 };
 
 export const SIGNUP_STEPS = {
@@ -15,9 +15,9 @@ export const LOGIN_STEPS = {
     PASSWORD: `${FLOW_TYPE.LOGIN}-password` as const,
 };
 
-export const FORGOT_PASSWORD_STEPS = {
-    OTP: `${FLOW_TYPE.FORGOT_PASSWORD}-otp_step` as const,
-    NEW_PASSWORD: `${FLOW_TYPE.FORGOT_PASSWORD}-new_password` as const,
+export const RESET_PASSWORD_STEPS = {
+    OTP: `${FLOW_TYPE.RESET_PASSWORD}-otp_step` as const,
+    NEW_PASSWORD: `${FLOW_TYPE.RESET_PASSWORD}-new_password` as const,
 };
 
 export type AuthFlow = {
@@ -28,7 +28,7 @@ export type AuthFlow = {
 
 export type SignupStep = typeof SIGNUP_STEPS[keyof typeof SIGNUP_STEPS];
 export type LoginStep = typeof LOGIN_STEPS[keyof typeof LOGIN_STEPS];
-export type ForgotPasswordStep = typeof FORGOT_PASSWORD_STEPS[keyof typeof FORGOT_PASSWORD_STEPS];
+export type ForgotPasswordStep = typeof RESET_PASSWORD_STEPS[keyof typeof RESET_PASSWORD_STEPS];
 
 export type AuthStep = SignupStep | LoginStep | ForgotPasswordStep | null;
 
@@ -41,9 +41,9 @@ export const CREATE_ACCOUNT_OTP = `${CREATE_ACCOUNT}/verify-otp`;
 export const LOGIN = 'log-in';
 export const LOGIN_PASSWORD = `${LOGIN}/password`
 
-export const FORGOT_PASSWORD = `${LOGIN}/forgot-password`;
-export const FORGOT_PASSWORD_OTP = `${FORGOT_PASSWORD}/verify-otp`;
-export const FORGOT_PASSWORD_RESET = `${FORGOT_PASSWORD}/reset-password`;
+export const RESET_PASSWORD = 'reset-password';
+export const RESET_PASSWORD_OTP = `${RESET_PASSWORD}/verify-otp`;
+export const RESET_PASSWORD_RESET = `${RESET_PASSWORD}/set-password`;
 
 export const stepToUrl = (step: AuthStep): string | undefined => {
     switch (step) {
@@ -52,11 +52,11 @@ export const stepToUrl = (step: AuthStep): string | undefined => {
             return "password";
 
         case SIGNUP_STEPS.OTP:
-        case FORGOT_PASSWORD_STEPS.OTP:
+        case RESET_PASSWORD_STEPS.OTP:
             return "verify-otp";
 
-        case FORGOT_PASSWORD_STEPS.NEW_PASSWORD:
-            return "reset-password";
+        case RESET_PASSWORD_STEPS.NEW_PASSWORD:
+            return "set-password";
 
         default:
             return undefined;

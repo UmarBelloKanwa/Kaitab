@@ -5,7 +5,7 @@ import Chip from '@mui/material/Chip';
 import { GoogleIcon, FacebookIcon } from './CustomIcons';
 import ButtonGroup from '@mui/material/ButtonGroup';
 import Box from '@mui/material/Box';
-
+import Tooltip from '@mui/material/Tooltip';
 
 const othersPlatforms = [
     { name: "Google", onClick: () => alert('Google'), icon: GoogleIcon },
@@ -28,21 +28,23 @@ export default function ContinueWithOthersPlatforms() {
             }}
         >
             <Chip label="Continue with" size="medium" sx={{ mb: -1 }} />
-            <ButtonGroup
-                sx={{
-                    flexWrap: 'wrap',
-                    justifyContent: 'center',
-                    alignItems: 'center',
-                    display: 'grid',
-                    gridTemplateColumns: 'auto auto'
-                }}
-                variant='contained'
-                disableElevation
-                aria-label="Button Group">
-                {othersPlatforms.map((platform, index) => (
-                    <Button key={index} variant="outlined" onClick={platform.onClick} startIcon={<platform.icon />} sx={{ borderRadius: '7em !important', m: 0.7 }}> {platform.name} </Button>
-                ))}
-            </ButtonGroup>
+            <Tooltip title="These faetures are coming soon!" placement="top" arrow>
+                <ButtonGroup
+                    sx={{
+                        flexWrap: 'wrap',
+                        justifyContent: 'center',
+                        alignItems: 'center',
+                        display: 'grid',
+                        gridTemplateColumns: 'auto auto'
+                    }}
+                    variant='contained'
+                    disableElevation
+                    aria-label="Button Group">
+                    {othersPlatforms.map((platform, index) => (
+                        <Button key={index} variant="outlined" startIcon={<platform.icon />} sx={{ borderRadius: '7em !important', m: 0.7 }}> {platform.name} </Button>
+                    ))}
+                </ButtonGroup>
+            </Tooltip>
         </Box>
     )
 }

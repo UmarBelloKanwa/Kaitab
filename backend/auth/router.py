@@ -121,15 +121,6 @@ class AuthController:
             return response
         except ValueError as e:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
-        
-    @auth_router.post("/forgot-password/contact")
-    def get_forgot_password_contact(self, response: Response, contact: UserContact):
-        try:
-            jwt_dict = self.service.get_forgot_password_contact(contact)
-            response.set_cookie(**jwt_dict)            
-            return response
-        except ValueError as e:
-            raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
     
     @auth_router.post('/login')
     @auth_router.post('/token')
@@ -163,11 +154,11 @@ class AuthController:
         except Exception as e:
             raise HTTPException(status_code=400, detail=str(e))
         
-    @auth_router.post('/forgot-password')
-    def forgot_password_request(self, user_contact: UserContact):
+    @auth_router.post('/reset-password/contact')
+    def request_reset_password(self):
         try:
-            user = self.service.forgot_password_request(user_contact)
-            return JSONResponse(
+            user, jwt = self.service.request_reset_password()
+            response = JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
                     "message": "OTP codes sent successfully",
@@ -178,17 +169,18 @@ class AuthController:
                     }
                 }
             )
-
+            response.set_cookie(**jwt)
+            return response
         except ValueError as e:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))
         
         except Exception as e:
             raise HTTPException(status_code=400, detail=str(e))
     
-    @auth_router.post('/forgot-password/send-otp', status_code=status.HTTP_200_OK)
-    def send_forgot_password_otp(self, user_contact: UserContact):
+    @auth_router.post('/reset-password/send-otp', status_code=status.HTTP_200_OK)
+    def send_reset_password_otp(self):
         try:
-            user = self.service.send_forgot_password_otp(user_contact)
+            user = self.service.send_reset_password_otp()
             return JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
@@ -207,10 +199,10 @@ class AuthController:
         except Exception as e:
             raise HTTPException(status_code=400, detail=str(e))
         
-    @auth_router.post("/forgot-password/verify-otp", status_code=status.HTTP_200_OK)
-    def verify_forgot_password_otp(self, response: Response, otp: OneTimePassword):
+    @auth_router.post("/reset-password/verify-otp", status_code=status.HTTP_200_OK)
+    def verify_reset_password_otp(self, response: Response, otp: OneTimePassword):
         try:
-            user, token_dict = self.service.verify_forgot_password_otp(otp)
+            user, token_dict = self.service.verify_reset_password_otp(otp)
             
             response = JSONResponse(
                 status_code=status.HTTP_200_OK,
@@ -231,7 +223,7 @@ class AuthController:
         except Exception as e:
             raise HTTPException(status_code=400, detail=str(e))
     
-    @auth_router.post("/forgot-password/change-password")
+    @auth_router.post("/forgot-password/set-new-password")
     def change_user_password(self, request: Request, new_password: ChangedPasswords):
         try:
             reset_pswd_token = request.cookies.get("reset_pswd_token")

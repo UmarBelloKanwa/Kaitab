@@ -44,10 +44,10 @@ export default function useSignupPage() {
             return;
         }
 
-        submitUserContact(inputsData).then((res) => {
+        submitUserContact(inputsData).then(async (res) => {
             setErrors({ ...main, general: "" });
-            router.push('/sign-up/password');
-            router.refresh();
+            await router.push('/sign-up/password');
+            await router.refresh();
         }).catch((err) => {
             setErrors((pre) => ({ ...pre, ...err }));
         }).finally(() => {

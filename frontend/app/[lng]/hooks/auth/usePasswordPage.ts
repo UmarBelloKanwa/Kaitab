@@ -15,6 +15,9 @@ export default function usePasswordPage() {
         contact: contact?.value,
         contact_type: contact?.type
     });
+    React.useEffect(() => {
+        router.prefetch("/sign-up/verify-otp");
+    }, []);
 
     const [errors, setErrors] = React.useState({ ...main, general: '' });
 

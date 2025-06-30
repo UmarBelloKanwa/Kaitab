@@ -26,10 +26,11 @@ export default function SignupStepsLayout({ children }: { children: React.ReactN
                         width: { xs: '110px', sm: "140px" },
                         height: { xs: '30px', sm: '37px', md: '33px' },
                         m: 'auto',
-                        mt: { xs: 0, sm: 0, md: 1.5, }
+                        mt: { xs: 0, sm: 0, md: 3, },
+                        mb: 0
                     })}
                 />
-                <Box sx={{ width: { xs: '90vw', sm: '75vw', md: '39vw' }, m: 'auto', mt: 0 }}>
+                <Box sx={{ width: { xs: '90vw', sm: '75vw', md: '39vw' }, m: 'auto', mt: -2 }}>
                     {children}
                 </Box>
             </Grid>

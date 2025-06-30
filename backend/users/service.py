@@ -33,7 +33,7 @@ class UserService:
         user = self.session.exec(user_statement).first()
         
         if user is None: raise ValueError("User not found.")
-        if user.is_profile_complete: raise error
+        if user.is_profile_complete != "false": raise error
         
         user.full_name = data.full_name
         user.birth_date = data.birth_date

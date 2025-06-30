@@ -8,7 +8,7 @@ class ContactType(str, Enum):
 class FlowType(str, Enum):
     SIGNUP = 'signup'
     LOGIN = 'login'
-    FORGOT_PASSWORD = 'forgot_password'
+    RESET_PASSWORD = 'reset_password'
 
 class SignupStep(str, Enum):
     PASSWORD = f'{FlowType.SIGNUP.value}-password'
@@ -17,12 +17,12 @@ class SignupStep(str, Enum):
 class LoginStep(str, Enum):
     PASSWORD = f'{FlowType.LOGIN.value}-password'
 
-class ForgotPasswordStep(str, Enum):
-    OTP = f'{FlowType.FORGOT_PASSWORD.value}-otp_step'
-    NEW_PASSWORD = f'{FlowType.FORGOT_PASSWORD.value}-new_password'
+class ResetPasswordStep(str, Enum):
+    OTP = f'{FlowType.RESET_PASSWORD.value}-otp_step'
+    NEW_PASSWORD = f'{FlowType.RESET_PASSWORD.value}-new_password'
 
 # Union of all possible steps
-AuthStep = Optional[Union[SignupStep, LoginStep, ForgotPasswordStep]]
+AuthStep = Optional[Union[SignupStep, LoginStep, ResetPasswordStep]]
 
 IsProfileCompleted = Literal[
     "false", # if there are no full_name, date of birth and professions 
