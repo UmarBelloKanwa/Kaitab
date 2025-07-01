@@ -111,7 +111,7 @@ export default function VerifyOtpPage() {
                     color="text.secondary"
                     sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1.5, md: 0 }, }}
                 >
-                    <div style={{ textAlign: "center", paddingBottom: 10 }}> Enter the verfication codes we just sent <br /> {user?.contact?.value} </div>
+                    <div style={{ textAlign: "center", paddingBottom: 10 }}> Enter the verfication codes we just sent </div>
 
                     <OtpInput onChange={handleOtpChange} />
                     {!!errors.otp && (
@@ -133,7 +133,7 @@ export default function VerifyOtpPage() {
                         variant="text"
                         sx={{ width: 'fit-content', mt: -1 }}
                         onClick={handleResend}
-                    //disabled={timer > 0}
+                        disabled={timer > 0}
                     >
                         Resend Code
                     </Button>

@@ -45,20 +45,21 @@ export const RESET_PASSWORD = 'reset-password';
 export const RESET_PASSWORD_OTP = `${RESET_PASSWORD}/verify-otp`;
 export const RESET_PASSWORD_RESET = `${RESET_PASSWORD}/set-password`;
 
-export const stepToUrl = (step: AuthStep): string | undefined => {
-    switch (step) {
-        case SIGNUP_STEPS.PASSWORD:
-        case LOGIN_STEPS.PASSWORD:
-            return "password";
-
-        case SIGNUP_STEPS.OTP:
-        case RESET_PASSWORD_STEPS.OTP:
-            return "verify-otp";
-
-        case RESET_PASSWORD_STEPS.NEW_PASSWORD:
-            return "set-password";
-
+export const authFlowToUrl = (flowType: AuthFlowType, step: AuthStep): string => {
+    switch (flowType) {
+        case FLOW_TYPE.SIGNUP: {
+            const url = step === SIGNUP_STEPS.PASSWORD ? CREATE_ACCOUNT_PASSWORD : step === SIGNUP_STEPS.OTP ? CREATE_ACCOUNT_OTP : "";
+            return url;
+        };
+        case FLOW_TYPE.LOGIN: {
+            const url = step === LOGIN_STEPS.PASSWORD ? LOGIN_PASSWORD : "";
+            return url;
+        }
+        case FLOW_TYPE.RESET_PASSWORD: {
+            const url = step === RESET_PASSWORD_STEPS.OTP ? RESET_PASSWORD_OTP : step === RESET_PASSWORD_STEPS.NEW_PASSWORD ? RESET_PASSWORD_RESET : "";
+            return url;
+        }
         default:
-            return undefined;
-    };
+            return "";
+    }
 }

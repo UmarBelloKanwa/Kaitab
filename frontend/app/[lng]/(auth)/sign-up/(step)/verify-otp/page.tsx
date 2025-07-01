@@ -99,6 +99,7 @@ export default function VerifyOtpPage() {
                         variant="contained"
                         loading={isSubmitting}
                         loadingPosition="end"
+                        color='secondary'
                         sx={{
                             width: "50%",
                             margin: "auto",

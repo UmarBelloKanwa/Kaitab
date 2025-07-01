@@ -26,7 +26,7 @@ export const inputsCustomizations: Components<Theme> = {
         },
       }),
     },
-  }, 
+  },
   MuiButton: {
     styleOverrides: {
       root: ({ theme }) => ({
@@ -363,6 +363,18 @@ export const inputsCustomizations: Components<Theme> = {
       }),
     },
   },
+  MuiOutlinedInput: {
+    styleOverrides: {
+      root: {
+        '&.Mui-error .MuiOutlinedInput-notchedOutline': {
+          borderColor: '#FF5252',
+        },
+        '&.Mui-error.Mui-focused .MuiOutlinedInput-notchedOutline': {
+          borderColor: '#FF5252',
+        },
+      },
+    },
+  },
   MuiInputBase: {
     styleOverrides: {
       root: {
@@ -381,7 +393,19 @@ export const inputsCustomizations: Components<Theme> = {
       root: ({ theme }) => ({
         typography: theme.typography.caption,
         marginBottom: 8,
+        '&.Mui-error': {
+          color: '#FF5252',
+        },
       }),
+    },
+  },
+  MuiFormHelperText: {
+    styleOverrides: {
+      root: {
+        '&.Mui-error': {
+          color: '#FF5252',
+        },
+      },
     },
   },
 };

@@ -71,6 +71,7 @@ export default function SigninForm() {
 
                     <Button
                         type="submit"
+                        color='secondary'
                         variant="contained"
                         sx={{
                             width: "50%",

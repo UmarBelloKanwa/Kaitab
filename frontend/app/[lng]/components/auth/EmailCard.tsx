@@ -91,6 +91,7 @@ export default function EmailCard({ isLogin }: { isLogin?: boolean }) {
             type="submit"
             variant="contained"
             onClick={validateInputs}
+            color='secondary'
             sx={{
               width: "50%",
               margin: "auto",

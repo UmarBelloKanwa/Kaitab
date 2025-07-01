@@ -8,6 +8,8 @@ import { selectClasses } from '@mui/material/Select';
 import { tabClasses } from '@mui/material/Tab';
 import UnfoldMoreRoundedIcon from '@mui/icons-material/UnfoldMoreRounded';
 import { gray, brand } from '../themePrimitives';
+import NextLink from 'next/link';
+
 
 /* eslint-disable import/prefer-default-export */
 export const navigationCustomizations: Components<Theme> = {
@@ -116,6 +118,7 @@ export const navigationCustomizations: Components<Theme> = {
   },*/
   MuiLink: {
     defaultProps: {
+      component: NextLink,
       underline: 'none',
     },
     styleOverrides: {

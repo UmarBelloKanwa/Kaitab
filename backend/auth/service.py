@@ -46,6 +46,8 @@ class AuthService:
         
         if auth_flow.flowType is not FlowType.SIGNUP: raise exceptions.INVALID_AUTH_STEP_EXCEPTION
         
+        if auth_flow.step is SignupStep.OTP: raise exceptions.STEP_ALREADY_PASSED_EXCEPTION
+        
         contact = auth_flow.contact.contact
         statement = select(User).where(User.contact == contact)
         existing_user = self.session.exec(statement).first()
@@ -169,7 +171,7 @@ class AuthService:
             raise ValueError("OTP not found.")
         
         if existing_otp.is_expired:
-            raise ValueError("OTP has expired. Please sign in again")
+            raise ValueError("OTP has expired.")
         
         if existing_otp.attempts > 3:
             raise ValueError("Maximum attempts reached. Please request a new OTP.")
@@ -226,6 +228,8 @@ class AuthService:
         if not self.cookies or not self.cookies.auth_flow: raise exceptions.SESSION_NOT_FOUND_EXCEPTION
         auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
         
+        if auth_flow.step is not ResetPasswordStep.OTP: raise exceptions.STEP_ALREADY_PASSED_EXCEPTION
+        
         contact = auth_flow.contact.contact
         
         statement = select(User).where(User.contact == contact)
@@ -269,10 +273,10 @@ class AuthService:
         
         auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
         
-        if (
-            auth_flow.flowType is not FlowType.RESET_PASSWORD or 
-            auth_flow.step is not ResetPasswordStep.OTP
-        ): raise exceptions.INVALID_AUTH_STEP_EXCEPTION
+        if auth_flow.flowType is not FlowType.RESET_PASSWORD: raise exceptions.INVALID_AUTH_STEP_EXCEPTION
+        
+        if auth_flow.step is ResetPasswordStep.NEW_PASSWORD: raise exceptions.STEP_ALREADY_PASSED_EXCEPTION
+        if auth_flow.step is not ResetPasswordStep.OTP: raise exceptions.INVALID_AUTH_STEP_EXCEPTION
          
         contact = auth_flow.contact.contact
         
@@ -291,8 +295,6 @@ class AuthService:
         
         if not existing_otp:
             raise ValueError("OTP not found. Expired session, please login")
-        
-        print("XXXXXXX", existing_otp.can_resend)
         
         if not existing_otp.can_resend:
             raise ValueError("You can only request new otp after 3 minutes, Please check your inbox again")        
@@ -315,23 +317,36 @@ class AuthService:
         return existing_user
     
     def verify_reset_password_otp(self, otp: OneTimePassword):
-        user_statement = select(User).where(User.contact == otp.contact) # of user
+        if not self.cookies or not self.cookies.auth_flow: raise exceptions.SESSION_NOT_FOUND_EXCEPTION
+        
+        auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
+                
+        if (
+            auth_flow.flowType is not FlowType.RESET_PASSWORD 
+        ): raise exceptions.INVALID_AUTH_STEP_EXCEPTION
+        
+        if auth_flow.step is ResetPasswordStep.NEW_PASSWORD: raise exceptions.STEP_ALREADY_PASSED_EXCEPTION
+        if auth_flow.step is not ResetPasswordStep.OTP: raise exceptions.INVALID_AUTH_STEP_EXCEPTION
+         
+        contact = auth_flow.contact.contact
+        
+        user_statement = select(User).where(User.contact == contact) # of user
         user = self.session.exec(user_statement).first()
         
         if user is None:
             raise ValueError("User not found.")
         
-        statement = select(ForgotPasswordOtp).where(ForgotPasswordOtp.user_uuid == user.public_id)
+        statement = select(ResetPasswordOtp).where(ResetPasswordOtp.user_uuid == user.public_id)
         existing_otp = self.session.exec(statement).first()
         
         if not existing_otp:
             raise ValueError("OTP not found.")
         
         if existing_otp.is_expired:
-            raise ValueError("OTP has expired. Please log in")
+            raise ValueError("OTP has expired.")
         
         if existing_otp.attempts > 3:
-            raise ValueError("Maximum attempts reached. Please request a new OTP.")
+            raise ValueError("Maximum attempts reached")
         
         if not utils.verify_password(otp.otp_code, existing_otp.hashed_otp):
             existing_otp.attempts += 1
@@ -343,43 +358,41 @@ class AuthService:
         self.session.commit()
         self.session.refresh(user)
         
-        jwt_token = utils.create_access_token(user.public_id)
+        jwt_token = utils.create_jwt_token(
+            key="auth_flow",
+            payload={
+                "flow_type": FlowType.RESET_PASSWORD,
+                "contact": contact,
+                "step": ResetPasswordStep.NEW_PASSWORD
+            }
+        )
         
-        # Only available in the page
-        token_dict = {
-            'key': "reset_pswd_token",
-            'value': jwt_token,
-            'httponly': True,
-            'secure': False,  # Set to False for local development
-            'domain': "localhost",
-            'samesite': "strict",
-            'path': "/"
-        }
-        
-        return user, token_dict
+        return user, jwt_token
          
-    def reset_new_password(self, token: str, new_password: ChangedPasswords):
-        try:
-            payload = utils.decodedJWT(token)
-            if payload is None:
-                raise ValueError('An unexped error occured')    
+    def reset_new_password(self, new_password: ChangedPasswords):
+        if not self.cookies or not self.cookies.auth_flow: raise exceptions.SESSION_NOT_FOUND_EXCEPTION
+        
+        auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
+                
+        if (
+            auth_flow.flowType is not FlowType.RESET_PASSWORD 
+        ): raise exceptions.INVALID_AUTH_STEP_EXCEPTION
+        
+        if auth_flow.step is not ResetPasswordStep.NEW_PASSWORD: raise exceptions.STEP_ALREADY_PASSED_EXCEPTION
+         
+        contact = auth_flow.contact.contact
+        
+        user_statement = select(User).where(User.contact == contact) # of user
+        user = self.session.exec(user_statement).first()
+        
+        if user is None:
+            raise ValueError("User not found.")
+        
+        hashed_pswd = utils.hash_password(new_password.password)
+        user.hashed_password = hashed_pswd
             
-            value = payload.get('sub')
-            public_id = int(value)
-            
-            user_statement = select(User).where(User.public_id == public_id) # of user
-            user = self.session.exec(user_statement).first()
-            
-            if user is None:
-                raise ValueError('User is ot found')   
-            
-            hashed_pswd = utils.hash_password(new_password.password)
-            user.hashed_password = hashed_pswd
-            
-            self.session.add(user)
-            self.session.commit()
-            self.session.refresh(user)
-            
-            return user            
-        except:
-            return None
+        self.session.add(user)
+        self.session.commit()
+        self.session.refresh(user)
+        
+        return user

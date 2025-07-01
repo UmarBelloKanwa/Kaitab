@@ -43,23 +43,6 @@ export default async function authFlowMiddleware(req: NextRequest) {
         }
     }
 
-    const step = '/' + (authConst.stepToUrl(authFlow?.step) ?? '');
-
-    if (route.startsWith(authConst.CREATE_ACCOUNT) && (
-        !authFlow || authFlow?.flow_type !== authConst.FLOW_TYPE.SIGNUP ||
-        (route === authConst.CREATE_ACCOUNT_PASSWORD && authFlow.step !== authConst.SIGNUP_STEPS.PASSWORD) ||
-        (route === authConst.CREATE_ACCOUNT_OTP && authFlow.step !== authConst.SIGNUP_STEPS.OTP))
-    ) {
-        const url = `/${lng}/${authConst.CREATE_ACCOUNT}${step}`;
-        return NextResponse.redirect(new URL(url, req.url));
-    }
-    if (route.startsWith(authConst.LOGIN) && (
-        !authFlow || authFlow?.flow_type !== authConst.FLOW_TYPE.LOGIN ||
-        (route === authConst.LOGIN_PASSWORD && authFlow.step !== authConst.LOGIN_STEPS.PASSWORD))
-    ) {
-        const url = `/${lng}/${authConst.LOGIN}${step}`;
-        return NextResponse.redirect(new URL(url, req.url));
-    }
     if (route === authConst.RESET_PASSWORD) { // if it is just reset-password but no contact
         if (!authFlow || !authFlow?.contact) {
             const url = `/${lng}/${authConst.LOGIN}`;
@@ -67,16 +50,35 @@ export default async function authFlowMiddleware(req: NextRequest) {
         }
         return NextResponse.next();
     }
+
+    if (!authFlow || !authFlow?.contact) {
+        const url = `/${lng}/${authConst.LOGIN}`;
+        return NextResponse.redirect(new URL(url, req.url));
+    }
+
+    const url = `/${lng}/` + authConst.authFlowToUrl(authFlow?.flow_type, authFlow?.step);
+
     if (
-        route.startsWith(authConst.RESET_PASSWORD) && (
-            !authFlow ||
-            authFlow?.flow_type !== authConst.FLOW_TYPE.RESET_PASSWORD ||
-            (route === authConst.RESET_PASSWORD_OTP && authFlow.step !== authConst.RESET_PASSWORD_STEPS.OTP) ||
-            (route === authConst.RESET_PASSWORD_RESET && authFlow.step !== authConst.RESET_PASSWORD_STEPS.NEW_PASSWORD)
+        (
+            (route.startsWith(authConst.CREATE_ACCOUNT) && (
+                !authFlow || authFlow?.flow_type !== authConst.FLOW_TYPE.SIGNUP ||
+                (route === authConst.CREATE_ACCOUNT_PASSWORD && authFlow.step !== authConst.SIGNUP_STEPS.PASSWORD) ||
+                (route === authConst.CREATE_ACCOUNT_OTP && authFlow.step !== authConst.SIGNUP_STEPS.OTP)
+            )) ||
+
+            (route.startsWith(authConst.LOGIN) && (
+                !authFlow || authFlow?.flow_type !== authConst.FLOW_TYPE.LOGIN ||
+                (route === authConst.LOGIN_PASSWORD && authFlow.step !== authConst.LOGIN_STEPS.PASSWORD)
+            )) ||
+
+            (route.startsWith(authConst.RESET_PASSWORD) && (
+                !authFlow ||
+                authFlow?.flow_type !== authConst.FLOW_TYPE.RESET_PASSWORD ||
+                (route === authConst.RESET_PASSWORD_OTP && authFlow.step !== authConst.RESET_PASSWORD_STEPS.OTP) ||
+                (route === authConst.RESET_PASSWORD_RESET && authFlow.step !== authConst.RESET_PASSWORD_STEPS.NEW_PASSWORD)
+            ))
         )
     ) {
-        console.log("YXXXXXXXXXXess")
-        const url = `/${lng}/${authConst.RESET_PASSWORD}${step}`;
         return NextResponse.redirect(new URL(url, req.url));
     }
 };

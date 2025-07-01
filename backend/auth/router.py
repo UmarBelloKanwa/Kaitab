@@ -146,6 +146,8 @@ class AuthController:
             
             if refresh_token: response.set_cookie(**refresh_token)
             
+            response.delete_cookie(key="auth_flow")  # Remove auth flow cookie if exists
+            
             return response
             
         except ValueError as e:
@@ -200,7 +202,7 @@ class AuthController:
             raise HTTPException(status_code=400, detail=str(e))
         
     @auth_router.post("/reset-password/verify-otp", status_code=status.HTTP_200_OK)
-    def verify_reset_password_otp(self, response: Response, otp: OneTimePassword):
+    def verify_reset_password_otp(self, otp: OneTimePassword):
         try:
             user, token_dict = self.service.verify_reset_password_otp(otp)
             
@@ -224,27 +226,27 @@ class AuthController:
             raise HTTPException(status_code=400, detail=str(e))
     
     @auth_router.post("/forgot-password/set-new-password")
-    def change_user_password(self, request: Request, new_password: ChangedPasswords):
+    def change_user_password(self, data: ChangedPasswords):
         try:
-            reset_pswd_token = request.cookies.get("reset_pswd_token")
+            user = self.service.reset_new_password(data)
             
-            if reset_pswd_token is None:
-                raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Invalid request")
-            
-            user = self.service.reset_new_password(reset_pswd_token, new_password)
-            if user is None:
-                raise ValueError('An unexped error occured, user is not found')   
-
-            return JSONResponse(
+            response = JSONResponse(
                 status_code=status.HTTP_200_OK,
                 content={
-                    "message": "Password changed successfully",
+                    "message": "User password changed successfully!",
                     "user": {
                         "public_id": str(user.public_id),
                         "contact": user.contact,
-                    }
-                }
+                        "contact_type": user.contact_type,
+                        "is_verified": user.is_verified,
+                        "is_profile_complete": user.is_profile_complete
+                    },
+                },
             )
+            
+            response.delete_cookie(key="auth_flow")  # Remove auth flow cookie if exists
+            
+            return response
 
         except ValueError as e:
             raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(e))

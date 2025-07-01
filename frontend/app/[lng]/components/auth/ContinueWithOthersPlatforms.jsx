@@ -6,12 +6,14 @@ import { GoogleIcon, FacebookIcon } from './CustomIcons';
 import ButtonGroup from '@mui/material/ButtonGroup';
 import Box from '@mui/material/Box';
 import Tooltip from '@mui/material/Tooltip';
+import MicrosoftIcon from '@mui/icons-material/Microsoft';
+import AppleIcon from '@mui/icons-material/Apple';
 
 const othersPlatforms = [
     { name: "Google", onClick: () => alert('Google'), icon: GoogleIcon },
     { name: "Facebook", onClick: () => alert('Facebook'), icon: FacebookIcon },
-    { name: "Microsoft", onClick: () => alert('Facebook'), icon: FacebookIcon },
-    { name: "Apple", onClick: () => alert('Google'), icon: GoogleIcon },
+    { name: "Microsoft", onClick: () => alert('Facebook'), icon: MicrosoftIcon },
+    { name: "Apple", onClick: () => alert('Google'), icon: AppleIcon },
 ];
 
 export default function ContinueWithOthersPlatforms() {
