@@ -1,5 +1,3 @@
-'use client';
-
 import * as React from "react";
 import SignupLayout from "../sign-up/layout";
 

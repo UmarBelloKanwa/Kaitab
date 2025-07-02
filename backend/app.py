@@ -14,11 +14,12 @@ from .interests.seed_data import seed_categories_and_interests
 from .interests.router import interest_router
 from .users.seed_data import seed_user_professions
 
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
-        #delete_db_tables()
-        create_db_and_tables() 
+        # delete_db_tables()
+        create_db_and_tables()
         seed_user_professions()
         seed_categories_and_interests()
     except Exception as e:
@@ -28,10 +29,8 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     lifespan=lifespan,
-    servers=[
-        {"url":  "http://localhost:3000", "description": "Backend API"}
-    ],
-    root_path="/api/py"
+    servers=[{"url": "http://localhost:3000", "description": "Backend API"}],
+    root_path="/api/py",
 )
 
 origins = [
@@ -42,58 +41,56 @@ origins = [
 ]
 
 app.add_middleware(
-    CORSMiddleware, 
+    CORSMiddleware,
     allow_origins=origins,
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
 )
 
+
 # Custom error response structure
 def error_response(code: int, message: str, errors: list = []):
     return JSONResponse(
         status_code=code,
-        content={
-            "error": {
-                "code": code,
-                "message": message,
-                "errors": errors
-            }
-        }
+        content={"error": {"code": code, "message": message, "errors": errors}},
     )
+
 
 # Validation errors (Pydantic)
 @app.exception_handler(RequestValidationError)
 async def validation_exception_handler(request: Request, exc: RequestValidationError):
     errors = []
     error_details = exc.errors()
-    
+
     if error_details:
         for error in error_details:
-            loc = error.get('loc', [])
-            msg = error.get('msg', 'Invalid input')
+            loc = error.get("loc", [])
+            msg = error.get("msg", "Invalid input")
 
             # Remove the "Value error, " prefix if present
             if msg.lower().startswith("value error, "):
-                msg = msg[len("Value error, "):].strip()
-            
+                msg = msg[len("Value error, ") :].strip()
+
             # Strip "body" if it's part of the location path
             if loc and loc[0] == "body":
                 loc = loc[1:]
 
             field_name = ".".join(str(part) for part in loc) if loc else "body"
 
-            errors.append({
-                "field": field_name if field_name != "body" else "body",
-                "message": msg
-            })
+            errors.append(
+                {
+                    "field": field_name if field_name != "body" else "body",
+                    "message": msg,
+                }
+            )
     else:
-        errors.append({
-            "field": "body",
-            "message": "Request body is missing or invalid."
-        })
+        errors.append(
+            {"field": "body", "message": "Request body is missing or invalid."}
+        )
 
     return error_response(HTTP_400_BAD_REQUEST, "Validation failed", errors)
+
 
 # Custom App Logic Errors
 @app.exception_handler(BaseAppException)
@@ -101,26 +98,30 @@ async def base_app_exception_handler(request: Request, exc: BaseAppException):
     return JSONResponse(
         status_code=exc.code,
         content={
-            "error": {
-                "code": exc.code,
-                "message": exc.message,
-                "errors": exc.errors
-            }
-        }
+            "error": {"code": exc.code, "message": exc.message, "errors": exc.errors}
+        },
     )
-
-
 
 # HTTPException (manually raised in routes)
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
     return error_response(exc.status_code, exc.detail)
 
+
+# ValueError (Python built-in)
+@app.exception_handler(ValueError)
+async def value_error_handler(request: Request, exc: ValueError):
+    return error_response(HTTP_400_BAD_REQUEST, str(exc))
+
+
 # Catch-all (500 errors, unhandled exceptions)
 @app.exception_handler(Exception)
 async def unhandled_exception_handler(request: Request, exc: Exception):
     # Optional: log the error here
-    return error_response(HTTP_500_INTERNAL_SERVER_ERROR, "An unexpected error occurred.")
+    return error_response(
+        HTTP_500_INTERNAL_SERVER_ERROR, "An unexpected error occurred."
+    )
+
 
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
 app.include_router(user_router, prefix="/user", tags=["user"])

@@ -57,21 +57,14 @@ export default function VerifyOtpPage() {
             transition: 'opacity 0.4s ease-in-out',
         }}>
             <Card variant="outlined" sx={{ display: 'flex', alignItems: 'center', flexDirection: 'column' }} >
-                <Typography
-                    component="h1"
-                    variant="h3"
-                    sx={{ width: '100%' }}
-                >
-                    Check your inbox
-                </Typography>
-
                 <div
                     style={{
                         display: "flex",
                         flexDirection: "column",
                         alignItems: "center",
                         justifyContent: "center",
-                        marginBottom: "0.5em"
+                        marginBottom: "0.5em",
+                        marginTop: "-1em"
                     }}
                 >
                     <AccountCircle
@@ -103,6 +96,14 @@ export default function VerifyOtpPage() {
                         }} />
                     </Box>
                 </div>
+                <Typography
+                    component="h1"
+                    variant="h3"
+                    sx={{ width: '100%', mt: 0.5, mb: 1 }}
+                >
+                    Check your inbox
+                </Typography>
+
                 {(errors?.general) && (
                     <Alert severity="error" sx={{ textAlign: 'left' }}> {errors?.general} </Alert>
                 )}

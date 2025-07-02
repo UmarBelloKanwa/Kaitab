@@ -25,6 +25,7 @@ class OtpBase(SQLModel):
             self.resend_count += 1
             self.last_sent_at = datetime.utcnow()
             self.updated_at = datetime.utcnow()
+    
 
 class SignupOtp(OtpBase, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)

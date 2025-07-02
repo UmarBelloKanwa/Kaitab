@@ -34,5 +34,5 @@ export const resendResetPasswordOtp = async () =>
 export const verifyResetPasswordOtp = async (data: { otp_code: string }) =>
     await api.post("auth/reset-password/verify-otp", data);
 
-export const setNewPassword = async (data: { password: string, confirm: string }) =>
+export const setNewPassword = async (data: { password: string, confirm_password: string }) =>
     await api.post("auth/reset-password/set-new-password", data);

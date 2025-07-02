@@ -49,7 +49,7 @@ export default async function middleware(req: NextRequest) {
   // For auth flow 
   const authFlowResult = await authFlowMiddleware(req);
   if (authFlowResult) {
-    //return authFlowResult;
+    return authFlowResult;
   }
   // If a referer exists, try to detect the language from there and set the cookie accordingly
   if (req.headers.has('referer')) {
