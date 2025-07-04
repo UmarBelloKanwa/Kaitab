@@ -1,0 +1,17 @@
+{
+    "title": "Sign Up",
+    "emailPlaceholder": "Enter your email",
+    "passwordLabel": "Password",
+    "passwordPlaceholder": "Enter your password",
+    "confirmPasswordLabel": "Confirm Password",
+    "confirmPasswordPlaceholder": "Re-enter your password",
+    "submitButton": "Sign Up",
+    "alreadyHaveAccount": "Already have an account? Log in",
+    "successMessage": "Account created successfully! Please verify your email.",
+    "errorMessage": {
+        "emailInUse": "This email is already in use.",
+        "invalidEmail": "Please enter a valid email address.",
+        "passwordMismatch": "Passwords do not match.",
+        "weakPassword": "Password is too weak. Please choose a stronger password."
+    }
+}

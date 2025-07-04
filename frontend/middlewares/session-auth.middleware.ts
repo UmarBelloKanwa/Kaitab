@@ -1,5 +1,4 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { languages } from '../app/i18n/settings';
 import { decodeJwt } from './auth-flow.middleware';
 
 const authRoutes = [
@@ -30,7 +29,6 @@ export default async function authSessionMiddleware(req: NextRequest) {
     const isPublic = isPublicRoute(pathname);
     const isAuth = isAuthRoutes(pathname);
     const token = req.cookies.get('access_token')?.value;
-    const lng = languages.find(loc => pathname.startsWith(`/${loc}`)) || languages[0];
 
     // Only run for non-public routes
     if (!isPublic && !token) {
@@ -38,12 +36,12 @@ export default async function authSessionMiddleware(req: NextRequest) {
         if (isPublic) {
             return;
         }
-        const loginUrl = new URL(`/${lng}/log-in`, req.url);
+        const loginUrl = new URL(`/log-in`, req.url);
         return NextResponse.redirect(loginUrl);
     } else if (token) {
         // If user is authenticated, redirect from login or signup to home
         if (pathname.startsWith('/log-in') || pathname.startsWith('/sign-up')) {
-            return NextResponse.redirect(new URL(`/${lng}`, req.url));
+            return NextResponse.redirect(new URL(`/`, req.url));
         }
         // Check is_profile_completed in JWT
         const jwt = await decodeJwt(token);
@@ -53,22 +51,22 @@ export default async function authSessionMiddleware(req: NextRequest) {
                 return false;
             }
 
-            const loginUrl = new URL(`/${lng}/log-in`, req.url);
+            const loginUrl = new URL(`/log-in`, req.url);
             return NextResponse.redirect(loginUrl);
         }
         if (jwt.is_profile_completed == "false") {
-            if (!pathname.startsWith(`/${lng}/user-info`)) {
-                return NextResponse.redirect(new URL(`/${lng}/user-info`, req.url));
+            if (!pathname.startsWith(`/user-info`)) {
+                return NextResponse.redirect(new URL(`/user-info`, req.url));
             }
         } else if (jwt.is_profile_completed == "yet") {
-            if (!pathname.startsWith(`/${lng}/user-interests`)) {
-                return NextResponse.redirect(new URL(`/${lng}/user-interests`, req.url));
+            if (!pathname.startsWith(`/user-interests`)) {
+                return NextResponse.redirect(new URL(`/user-interests`, req.url));
             }
         } else if (jwt.is_profile_completed == "true") {
             // If profile is completed
-            if (pathname.startsWith(`/${lng}/user-info`) || isAuth ||
-                pathname.startsWith(`/${lng}/user-interests`)) {
-                return NextResponse.redirect(new URL(`/${lng}/`, req.url));
+            if (pathname.startsWith(`/user-info`) || isAuth ||
+                pathname.startsWith(`/user-interests`)) {
+                return NextResponse.redirect(new URL(`/`, req.url));
             }
         }
     }

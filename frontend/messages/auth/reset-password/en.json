@@ -1,0 +1,12 @@
+{
+    "title": "Reset Password",
+    "subtitle": "Please enter your new password.",
+    "newPasswordLabel": "New Password",
+    "confirmPasswordLabel": "Confirm Password",
+    "submitButton": "Reset Password",
+    "successMessage": "Your password has been reset successfully!",
+    "errorMessage": {
+        "passwordMismatch": "The passwords do not match. Please try again.",
+        "weakPassword": "Your password is too weak. Please choose a stronger password."
+    }
+}

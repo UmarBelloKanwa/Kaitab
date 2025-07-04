@@ -22,54 +22,48 @@
         "name": "next"
       }
     ],
-    "baseUrl": ".",
     "paths": {
+      "@/*": ["./src/*"],
       "@app/*": [
-        "./app/[lng]/*"
+        "./src/app/*"
       ],
       "@components/*": [
-        "./app/[lng]/components/*"
+        "./src/components/*"
       ],
       "@hooks/*": [
-        "./app/[lng]/hooks/*"
+        "./src/hooks/*"
       ],
-      "@api/*": [
-        "./app/api/*"
+      "@services/*": [
+        "./src/services/*"
       ],
       "@context/*": [
-        "./app/[lng]/context/*"
+        "./src/context/*"
       ],
       "@constants/*": [
-        "./app/[lng]/constants/*"
+        "./src/constants/*"
       ],
       "@i18n/*": [
-        "./app/i18n/*"
-      ],
-      "@actions/*": [
-        "app/[lng]/api/*"
+        "./src/i18n/*"
       ],
       "@lib/*": [
-        "./lib/*"
+        "./src/lib/*"
       ],
       "@features/*": [
-        "./lib/features/*"
+        "./src/lib/features/*"
       ],
       "@theme/*": [
-        "./theme/*"
+        "./src/theme/*"
+      ],
+      "@messages/*": [
+        "./messages/*"
       ],
       "@public/*": [
         "./public/*"
       ]
     }
   },
-  "include": [
-    "next-env.d.ts",
-    "**/*.ts",
-    "**/*.tsx",
-    ".next/types/**/*.ts",
-    "theme/*",
-    "app/**/*"
-  ],
+  "strictNullChecks": true,
+  "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
   "exclude": [
     "node_modules"
   ]
