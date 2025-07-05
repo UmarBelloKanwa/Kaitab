@@ -46,7 +46,7 @@ export default function UserInterestsPage() {
             <Cus.Card variant="outlined" sx={{ pb: 3 }}>
                 <Typography
                     component="h1"
-                    variant="h3"
+                    variant="h4"
                     sx={{ width: '100%', mb: { xs: 2, sm: 2, md: 1 }, mt: { xs: 2, sm: 1, md: 0 } }}
                 >
                     Choose your interests

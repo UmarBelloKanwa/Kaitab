@@ -98,7 +98,7 @@ export default function VerifyOtpPage() {
                 </div>
                 <Typography
                     component="h1"
-                    variant="h3"
+                    variant="h4"
                     sx={{ width: '100%', mt: 0.5, mb: 1 }}
                 >
                     Check your inbox

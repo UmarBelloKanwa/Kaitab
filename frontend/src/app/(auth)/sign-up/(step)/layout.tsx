@@ -12,11 +12,13 @@ export default function SignupStepsLayout({ children }: { children: React.ReactN
                 sx={{
                     p: { sm: 0 },
                     m: 0,
-                    width: 'auto',
+                    width: '100%',
                     display: "flex",
                     flexDirection: "column",
                     alignItems: "center",
-                    gap: { xs: 3, md: 0, sm: 3 }
+                    justifyContent: 'center',
+                    height: "fit-content",
+                    gap: { xs: 7, md: 0, sm: 3 }
                 }}
             >
                 <Box
@@ -26,11 +28,15 @@ export default function SignupStepsLayout({ children }: { children: React.ReactN
                         width: { xs: '110px', sm: "140px" },
                         height: { xs: '30px', sm: '37px', md: '33px' },
                         m: 'auto',
-                        mt: { xs: 0, sm: 0, md: 3, },
+                        mt: { xs: 0, sm: 0, md: 0, },
                         mb: 0
                     })}
                 />
-                <Box sx={{ width: { xs: '90vw', sm: '75vw', md: '39vw' }, m: 'auto', mt: -2 }}>
+                <Box sx={{
+                    width: { xs: '95vw', sm: '75vw', md: '37vw' },
+                    m: 'auto',
+                    p: 0,
+                }}>
                     {children}
                 </Box>
             </Grid>

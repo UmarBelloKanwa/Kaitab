@@ -17,7 +17,6 @@ export const navigationCustomizations: Components<Theme> = {
     styleOverrides: {
       root: ({ theme }) => ({
         borderRadius: (theme.vars || theme).shape.borderRadius,
-        padding: '6px 8px',
         [`&.${menuItemClasses.focusVisible}`]: {
           backgroundColor: 'transparent',
         },

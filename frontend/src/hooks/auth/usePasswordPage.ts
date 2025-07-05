@@ -4,8 +4,11 @@ import * as React from 'react';
 import { signup } from '@/lib/features/auth/auth';
 import { useRouter } from 'next/navigation';
 import { useContact } from '@context/auth/AuthFlowContext';
+import { useTranslations } from 'next-intl';
 
 export default function usePasswordPage() {
+    const authT = useTranslations('auth');
+    const signupT = useTranslations("auth.signup");
     const { contact } = useContact();
     const router = useRouter();
 
@@ -30,12 +33,15 @@ export default function usePasswordPage() {
     const [isSubmitting, setIsSubmitting] = React.useState(false);
 
     const passwordRules = [
-        { label: 'At least 8 characters', passed: inputsData.password.length >= 8 },
-        { label: 'At least one uppercase letter', passed: /[A-Z]/.test(inputsData.password) },
-        { label: 'At least one lowercase letter', passed: /[a-z]/.test(inputsData.password) },
-        { label: 'At least one digit', passed: /\d/.test(inputsData.password) },
-        { label: 'At least one special character', passed: /[\W_]/.test(inputsData.password) },
-    ].filter((rule) => !rule.passed).slice(0, 1);
+        { label: 'minLength', passed: inputsData.password.length >= 8 },
+        { label: 'uppercase', passed: /[A-Z]/.test(inputsData.password) },
+        { label: 'lowercase', passed: /[a-z]/.test(inputsData.password) },
+        { label: 'digit', passed: /\d/.test(inputsData.password) },
+        { label: 'specialChar', passed: /[\W_]/.test(inputsData.password) },
+    ].map((obj) => ({
+        ...obj,
+        label: authT(`passwordRules.${obj.label}`)
+    })).filter((rule) => !rule.passed).slice(0, 1);
 
     const submitData = () => {
         setIsSubmitting(true);
@@ -70,5 +76,7 @@ export default function usePasswordPage() {
         isSubmitting,
         passwordRules,
         router,
+        authT,
+        signupT
     };
 }

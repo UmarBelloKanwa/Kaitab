@@ -89,7 +89,7 @@ export default function RequestResetPasswordPage() {
 
                     <Typography
                         component="h1"
-                        variant="h3"
+                        variant="h4"
                         sx={{ width: '100%' }}
                     >
                         Reset password

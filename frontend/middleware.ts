@@ -9,7 +9,7 @@ export const config = {
 };
 
 export default async function middleware(req: NextRequest) {
-  
+
   const authenticated = await authSessionMiddleware(req);
   if (authenticated) {
     return authenticated;
@@ -17,7 +17,7 @@ export default async function middleware(req: NextRequest) {
 
   const authFlow = await authFlowMiddleware(req);
   if (authFlow) {
-    return authFlow;
+    //return authFlow;
   }
 
   return NextResponse.next();

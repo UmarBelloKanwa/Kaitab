@@ -37,8 +37,8 @@ export default function SignupPage() {
                 }}>
                     <Card variant="outlined" sx={{ width: { xs: '100%', sm: '70%', md: '85%' } }} >
                         <Typography
-                            component="h1"
-                            variant="h3"
+                            component="h2"
+                            variant="h5"
                             sx={{ width: '100%' }}
                         >
                             Welcome back

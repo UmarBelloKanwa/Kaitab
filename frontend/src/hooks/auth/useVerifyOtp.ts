@@ -4,8 +4,11 @@ import * as React from 'react';
 import { useContact } from '@context/auth/AuthFlowContext';
 import { resendSignupOtp, verifySignupOtp } from '@/lib/features/auth/auth';
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 export default function useVerifyOtp() {
+    const authT = useTranslations('auth');
+    const signupT = useTranslations("auth.signup");
     const { contact } = useContact();
     const router = useRouter();
     const [errors, setErrors] = React.useState({ otp: '', general: '' });
@@ -52,6 +55,8 @@ export default function useVerifyOtp() {
         errors,
         handleResendOtp,
         isSubmitting,
-        submitOtp
+        submitOtp,
+        authT,
+        signupT
     }
 };

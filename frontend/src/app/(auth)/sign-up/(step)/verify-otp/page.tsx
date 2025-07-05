@@ -10,9 +10,11 @@ import { Card, Stack } from '@components/auth/StyledContainers';
 import useVerifyOtp from '@hooks/auth/useVerifyOtp';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
+import { useTranslations } from 'next-intl';
 
 export default function VerifyOtpPage() {
-    const { user, handleOtpChange, errors, handleResendOtp, isSubmitting, submitOtp } = useVerifyOtp();
+    const { user, handleOtpChange, errors, handleResendOtp, isSubmitting, submitOtp, authT,
+        signupT } = useVerifyOtp();
     const [timer, setTimer] = React.useState(180); // 3 minutes in seconds
     const timerRef = React.useRef<NodeJS.Timeout | null>(null);
 
@@ -48,17 +50,20 @@ export default function VerifyOtpPage() {
 
     return (
         <Stack sx={{
-            height: 'fit-content', m: 'auto', opacity: isSubmitting ? 0.5 : 1,
+            height: 'fit-content',
+            opacity: isSubmitting ? 0.5 : 1,
             pointerEvents: isSubmitting ? 'none' : 'auto',
             transition: 'opacity 0.4s ease-in-out',
+            m: "auto",
         }}>
-            <Card variant="outlined" sx={{ display: 'flex', alignItems: 'center', flexDirection: 'column' }} >
+
+            <Card variant="outlined" sx={{ display: 'flex', alignItems: 'center', flexDirection: 'column', gap: { md: 2, xs: 3 }, }} >
                 <Typography
                     component="h1"
-                    variant="h3"
+                    variant="h4"
                     sx={{ width: '100%' }}
                 >
-                    Check your inbox
+                    {signupT('verifyOtpStep.title')}
                 </Typography>
                 {(errors?.general) && (
                     <Alert severity="error" sx={{ textAlign: 'left' }}> {errors?.general} </Alert>
@@ -66,9 +71,9 @@ export default function VerifyOtpPage() {
                 <Box
                     component="form"
                     color="text.secondary"
-                    sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1.5, md: 1 }, }}
+                    sx={{ display: 'flex', flexDirection: 'column', gap: { md: 2, xs: 3 }, p: { sm: 1.5, md: 1 } }}
                 >
-                    <div style={{ textAlign: "center", paddingBottom: 10 }}> Enter the verfication codes we just sent <br /> {user.contact?.value} </div>
+                    <div style={{ textAlign: "center", paddingBottom: 10 }}>  {signupT('verifyOtpStep.enterWhatWeSent')} <br /> {user.contact?.value} </div>
 
                     <OtpInput onChange={handleOtpChange} />
                     {!!errors.otp && (
@@ -80,8 +85,8 @@ export default function VerifyOtpPage() {
                     {/* Timer display */}
                     <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 0 }}>
                         {timer > 0
-                            ? `You can request a new code in ${formatTime(timer)}`
-                            : "Didn't receive the code? Click to resend."
+                            ? `${authT("youCanRequest")} ${formatTime(timer)}`
+                            : authT("didnotReceived")
                         }
                     </Typography>
 
@@ -91,7 +96,7 @@ export default function VerifyOtpPage() {
                         onClick={handleResend}
                         disabled={timer > 0}
                     >
-                        Resend Code
+                        {authT("resendCode")}
                     </Button>
 
                     <Button
@@ -104,14 +109,15 @@ export default function VerifyOtpPage() {
                             width: "50%",
                             margin: "auto",
                             borderRadius: 2,
-                            mt: 3
+                            mt: 3,
+                            mb: { xs: 2, sm: 0, md: 0 },
                         }}
                         onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                             e.preventDefault();
                             submitOtp();
                         }}
                     >
-                        Continue
+                        {authT("continueButton")}
                     </Button>
                 </Box>
             </Card>

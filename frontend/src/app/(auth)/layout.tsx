@@ -3,7 +3,6 @@ import * as React from 'react';
 import decodeCookie from '@/lib/features/auth/decodeCookie';
 import { AuthFlowProvider } from '@context/auth/AuthFlowContext';
 import Layout from '@components/auth/AuthLayout';
-
 import type { Metadata, ResolvingMetadata } from 'next'
 
 type Props = {
@@ -15,6 +14,7 @@ export async function generateMetadata(
   { params, searchParams }: Props,
   parent: ResolvingMetadata
 ): Promise<Metadata> {
+
   // Generate metadata based on the current route and search parameters
   return {
     title: "Login - Kaitab",
@@ -42,6 +42,7 @@ export async function generateMetadata(
 }
 
 export default async function AuthLayout({ children }: { children: React.ReactNode }) {
+
   const authFlow = await decodeCookie();
   const value: string = authFlow?.contact;
   const contact = { value, type: value?.includes('@') ? 'email' : 'phone' } as {

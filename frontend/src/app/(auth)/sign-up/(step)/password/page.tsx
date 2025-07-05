@@ -24,6 +24,8 @@ export default function SignupPasswordPage() {
         submitData,
         isSubmitting,
         passwordRules,
+        authT,
+        signupT
     } = usePasswordPage();
     const theme = useTheme();
     return (
@@ -36,10 +38,10 @@ export default function SignupPasswordPage() {
             <Card variant="outlined" sx={{ alignItems: 'unset', }}>
                 <Typography
                     component="h1"
-                    variant="h3"
+                    variant="h4"
                     sx={{ width: '100%' }}
                 >
-                    Create your account
+                    {signupT("passwordStep.title")}
                 </Typography>
                 <Box
                     component="form"
@@ -49,13 +51,13 @@ export default function SignupPasswordPage() {
                     {(errors?.general) && (
                         <Alert severity="error"> {errors?.general} </Alert>
                     )}
-                    <div style={{ textAlign: "center", paddingBottom: 10 }}> Set your password for Kaitab to continue </div>
+                    <div style={{ textAlign: "center", paddingBottom: 10 }}> {signupT("passwordStep.setYourPassword")} </div>
                     <TextField
                         required
                         value={inputsData.contact}
-                        placeholder="Email address or phone number"
+                        placeholder={authT("contactPlaceholder")}
                         name="contact"
-                        label={inputsData.contact_type === 'email' ? 'Email address' : 'Phone number'}
+                        label={inputsData.contact_type === 'email' ? signupT("passwordStep.emailLabel") : signupT("passwordStep.phoneNumberLabel")}
                         error={!!errors.contact}
                         helperText={errors.contact}
                         disabledClearIcon
@@ -71,7 +73,7 @@ export default function SignupPasswordPage() {
                                 ),
                                 endAdornment: (
                                     <InputAdornment position="end" sx={{ cursor: 'pointer', fontSize: '0.8rem' }}>
-                                        <Link color="text.primary" href={'/sign-up'} style={{ textDecoration: 'none', color: theme.palette.primary.light }}> Edit </Link>
+                                        <Link color="text.primary" href={'/sign-up'} style={{ textDecoration: 'none', color: theme.palette.primary.light }}> {authT("edit")} </Link>
                                     </InputAdornment>
                                 ),
                             },
@@ -86,7 +88,7 @@ export default function SignupPasswordPage() {
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleSetInputsData('password', e.target.value)}
                         placeholder="•••••••••"
                         name="password"
-                        label="Password"
+                        label={authT("passwordLabel")}
                         autoComplete="password"
                         variant="outlined"
                         withIcon={true}
@@ -113,7 +115,7 @@ export default function SignupPasswordPage() {
                                 color="text.secondary"
                                 sx={{ fontWeight: 500, ml: -1 }}
                             >
-                                Your password must contain:
+                                {authT("errorMessages.passwordMustContain")}
                             </Typography>
 
                             {
@@ -150,18 +152,18 @@ export default function SignupPasswordPage() {
                             submitData();
                         }}
                     >
-                        Continue
+                        {authT("continueButton")}
                     </Button>
                 </Box>
                 <Divider>
                     <Typography sx={{ color: 'text.secondary' }}>or</Typography>
                 </Divider>
                 <Typography sx={{ textAlign: 'center' }}>
-                    Already have an account? &nbsp; {' '}
+                    {authT("alreadyHaveAccount")} &nbsp; {' '}
                     <Link
                         href="/log-in"
                     >
-                        Sign in
+                        {signupT("signinText")}
                     </Link>
                 </Typography>
             </Card>

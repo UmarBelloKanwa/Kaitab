@@ -6,9 +6,10 @@ import Grid from '@mui/material/Grid';
 
 export default function SignupLayout({ children }: { children: React.ReactNode; }) {
     return (
-        <Box sx={{
+        <Box sx={(theme) => ({
             height: '100%',
-        }}>
+            flex: { xs: 1, sm: 0, md: 0 },
+        })}>
             <Grid
                 container
                 spacing={1}

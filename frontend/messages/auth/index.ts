@@ -1,11 +1,15 @@
 export default async function getAuthMessages(locale: string) {
-    const signupMessages = (await import(`@messages/auth/signup/${locale}.json`)).default
-    const loginMessages = (await import(`@messages/auth/login/${locale}.json`)).default;
-    const resetPasswordMessages = (await import(`@messages/auth/reset-password/${locale}.json`)).default;
+    const sharedMessages = (await import(`./global/${locale}.json`)).default;
+    const signupMessages = (await import(`./signup/${locale}.json`)).default;
+    const loginMessages = (await import(`./login/${locale}.json`)).default;
+    const resetPasswordMessages = (await import(`./reset-password/${locale}.json`)).default;
 
     return {
-        ...signupMessages,
-        ...loginMessages,
-        ...resetPasswordMessages
+        "auth": {
+            ...sharedMessages,
+            ...signupMessages,
+            ...loginMessages,
+            ...resetPasswordMessages
+        }
     }
 };

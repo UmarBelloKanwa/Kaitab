@@ -1,0 +1,29 @@
+{
+    "title": "Kaitab - log in or sign up",
+    "introTitle": "Knowledge advancement & integration through accessible bridging.",
+    "introDescription": "A social learning platform powered by AI to connect minds, explore ideas, and reshape the future of human knowledge.",
+    "contactPlaceholder": "Email address or phone number",
+    "or": "or",
+    "continueButton": "Continue",
+    "alreadyHaveAccount": "Already have an account?",
+    "passwordLabel": "Password",
+    "edit": "Edit",
+    "resendCode": "Resend code",
+    "youCanRequest": "You can request a new code in",
+    "didnotReceived": "Didn't receive the code? Click to resend.",
+    "passwordRules": {
+        "minLength": "At least 8 characters",
+        "uppercase": "At least one uppercase letter",
+        "lowercase": "At least one lowercase letter",
+        "digit": "At least one digit",
+        "specialChar": "At least one special character"
+    },
+    "errorMessage": {
+        "passwordMustContain": "Your password must contain:",
+        "invalidContact": "Enter a valid email or phone number.",
+        "emailInUse": "This email is already in use.",
+        "invalidEmail": "Please enter a valid email address.",
+        "passwordMismatch": "Passwords do not match.",
+        "weakPassword": "Password is too weak. Please choose a stronger password."
+    }
+}

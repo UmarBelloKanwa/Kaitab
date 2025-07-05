@@ -1,0 +1,17 @@
+{
+    "userInfo": {
+        "title": "Tell us about you",
+        "description": "Complete your profile to help us understand you better.",
+        "nameLabel": "Name",
+        "namePlaceholder": "Enter your name",
+        "bioLabel": "Bio",
+        "bioPlaceholder": "Tell us about yourself",
+        "locationLabel": "Location",
+        "locationPlaceholder": "Enter your location",
+        "websiteLabel": "Website",
+        "websitePlaceholder": "Enter your website URL",
+        "socialMediaLabel": "Social Media Links",
+        "socialMediaPlaceholder": "Enter your social media links (comma separated)",
+        "saveButton": "Save Information"
+    }
+}

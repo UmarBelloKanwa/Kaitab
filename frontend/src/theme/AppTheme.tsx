@@ -46,6 +46,7 @@ export default function AppTheme(props: AppThemeProps) {
               backgroundColor: 'rgb(49, 12, 81)',
               backgroundImage: 'radial-gradient(ellipse at 50% 50%, hsl(210, 100%, 97%), hsl(0, 0%, 100%))',
               backgroundRepeat: 'no-repeat',
+              backgroundSize: 'cover',
               backgroundAttachment: 'fixed',
               overflowX: 'hidden',
               ...theme.applyStyles('dark', {

@@ -3,8 +3,11 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { submitUserContact } from '@/lib/features/auth/auth';
+import { useTranslations } from 'next-intl';
 
 export default function useSignupPage() {
+    const authT = useTranslations('auth');
+    const signupT = useTranslations("auth.signup");
 
     const router = useRouter();
     const main = { contact: '' };
@@ -26,7 +29,7 @@ export default function useSignupPage() {
                 newInputsData.contact_type = 'phone';
                 newErrors.contact = '';
             } else {
-                newErrors.contact = 'Enter a valid email or phone number.';
+                newErrors.contact = authT("errorMessage.invalidContact");
                 newInputsData.contact_type = '';
             }
         }
@@ -39,15 +42,15 @@ export default function useSignupPage() {
     const submitContact = async () => {
         setIsSubmitting(true);
         if (inputsData.contact_type === '') {
-            setErrors((prev) => ({ ...prev, contact: 'Please enter a valid email or phone number.' }));
+            setErrors((prev) => ({ ...prev, contact: authT("errorMessage.invalidContact") }));
             setIsSubmitting(false);
             return;
         }
 
-        submitUserContact(inputsData).then(async (res) => {
+        submitUserContact(inputsData).then((res) => {
             setErrors({ ...main, general: "" });
-            await router.push('/sign-up/password');
-            await router.refresh();
+            router.push('/sign-up/password');
+            router.refresh();
         }).catch((err) => {
             setErrors((pre) => ({ ...pre, ...err }));
         }).finally(() => {
@@ -62,5 +65,7 @@ export default function useSignupPage() {
         handleSetInputsData,
         submitContact,
         isSubmitting,
+        authT,
+        signupT
     };
 }

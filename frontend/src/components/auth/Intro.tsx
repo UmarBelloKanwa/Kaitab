@@ -6,8 +6,24 @@ import Box from "@mui/material/Box";
 import Divider from '@mui/material/Divider';
 import Grid from '@mui/material/Grid';
 import ContinueWithOthersPlatforms from './ContinueWithOthersPlatforms';
+import { useTranslations } from 'next-intl';
+import { Inter, Poppins } from "next/font/google";
+
+
+const inter = Inter({
+    subsets: ["latin"],
+    display: "swap",
+})
+
+const poppins = Poppins({
+    weight: ["300", "400", "500", "600", "700"],
+    subsets: ["latin"],
+    display: "swap",
+})
+
 
 export default function Intro() {
+    const t = useTranslations('auth');
     return (
         <>
             <Grid
@@ -33,18 +49,18 @@ export default function Intro() {
                     })}
                 />
                 <Typography
-                    variant="h2"
                     component="h1"
+                    variant="h5"
                     sx={{
-                        fontSize: { xs: '19px', sm: '20px', md: '25px' },
-                        maxWidth: { xs: '100%', sm: '70%', md: '83%' },
+                        fontSize: { xs: '24px', sm: '20px', md: '25px' },
+                        maxWidth: { xs: '100%', sm: '70%', md: '90%' },
                         lineHeight: 1.1,
                         fontWeight: 700,
                         m: 'auto',
                         mb: 3,
                         mt: 0.2
                     }}
-                > Knowledge andvancement & integrition through accessible bridging. </Typography>
+                > {t('introTitle')} </Typography>
                 <Typography
                     variant='h5'
                     component={'p'}
@@ -52,12 +68,11 @@ export default function Intro() {
                         maxWidth: { md: '70%', xs: '100%', sm: '70%' },
                         m: 'auto',
                         fontWeight: 400,
-                        fontFamily: "inter",
                         fontSize: { md: '1rem', sm: '1rem', xs: '0.9em' },
                         lineHeight: 1.6,
                     }}
                 >
-                    A social learning platform powered by AI to connect minds, explore ideas, and reshape the future of human knowledge.
+                    {t('introDescription')}
                 </Typography>
                 <Box sx={{ display: { xs: 'none', sm: 'none', md: 'block' } }}>
                     <ContinueWithOthersPlatforms />

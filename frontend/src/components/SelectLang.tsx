@@ -13,17 +13,29 @@ export default function SelectLang() {
     };
 
     return (
-        <Box sx={{ width: '100%', alignSelf: 'flex-start', mt: { xs: 0.5, sm: 1, md: 2 }, mb: 1 }}>
+        <Box sx={{ width: '100%', alignSelf: 'flex-start', mt: { xs: 0, sm: 1, md: 1 }, mb: 1, p: 0 }}>
             <Select
                 value={lang}
+                onChange={handleChange}
+                variant="outlined"
                 sx={{
-                    bgcolor: 'rgba(255, 255, 255, 0)',
-                    borderRadius: '25em',
                     color: 'text.secondary',
-                    border: 'none',
-                    '& > *': {
-                        color: 'text.secondary',
-                        border: 'none'
+                    fontSize: "small",
+                    // Hide border
+                    '& .MuiSelect-icon': {
+                        display: 'none',
+                    },
+                    '& .MuiOutlinedInput-notchedOutline': {
+                        border: 'none',
+                    },
+                    '&:hover .MuiOutlinedInput-notchedOutline': {
+                        border: 'none',
+                    },
+                    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
+                        border: 'none',
+                    },
+                    "& > *": {
+                        fontSize: "small",
                     }
                 }}
             >

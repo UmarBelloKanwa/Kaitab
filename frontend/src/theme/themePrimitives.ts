@@ -1,4 +1,17 @@
 import { createTheme, alpha, PaletteMode, Shadows } from '@mui/material/styles';
+import { Inter, Poppins } from "next/font/google";
+
+export const inter = Inter({
+  subsets: ["latin"],
+  display: "swap",
+})
+
+export const poppins = Poppins({
+  weight: ["300", "400", "500", "600", "700"],
+  subsets: ["latin"],
+  display: "swap",
+})
+
 
 declare module '@mui/material/Paper' {
   interface PaperPropsVariantOverrides {
@@ -19,7 +32,7 @@ declare module '@mui/material/styles' {
     900: string;
   }
 
-  interface PaletteColor extends ColorRange {}
+  interface PaletteColor extends ColorRange { }
 
   interface Palette {
     baseShadow: string;
@@ -341,52 +354,36 @@ export const colorSchemes = {
 };
 
 export const typography = {
-  fontFamily: 'Inter, sans-serif',
-  h1: {
-    fontSize: defaultTheme.typography.pxToRem(48),
-    fontWeight: 600,
-    lineHeight: 1.2,
-    letterSpacing: -0.5,
-  },
-  h2: {
-    fontSize: defaultTheme.typography.pxToRem(36),
-    fontWeight: 600,
-    lineHeight: 1.2,
-  },
+  fontFamily: `${inter.style.fontFamily}, ${poppins.style.fontFamily}, "SF Pro Display", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif`,
   h3: {
-    fontSize: defaultTheme.typography.pxToRem(30),
-    lineHeight: 1.2,
-  },
-  h4: {
-    fontSize: defaultTheme.typography.pxToRem(24),
-    fontWeight: 600,
-    lineHeight: 1.5,
+    fontFamily: poppins.style.fontFamily,
+    fontWeight: 700,
+    letterSpacing: "-0.02em",
   },
   h5: {
-    fontSize: defaultTheme.typography.pxToRem(20),
+    fontFamily: poppins.style.fontFamily,
     fontWeight: 600,
+    letterSpacing: "-0.01em",
   },
   h6: {
-    fontSize: defaultTheme.typography.pxToRem(18),
-    fontWeight: 600,
-  },
-  subtitle1: {
-    fontSize: defaultTheme.typography.pxToRem(18),
-  },
-  subtitle2: {
-    fontSize: defaultTheme.typography.pxToRem(14),
+    fontFamily: poppins.style.fontFamily,
     fontWeight: 500,
+    letterSpacing: "-0.01em",
   },
   body1: {
-    fontSize: defaultTheme.typography.pxToRem(14),
+    fontFamily: inter.style.fontFamily,
+    fontWeight: 400,
+    letterSpacing: "-0.005em",
   },
   body2: {
-    fontSize: defaultTheme.typography.pxToRem(14),
+    fontFamily: inter.style.fontFamily,
     fontWeight: 400,
+    letterSpacing: "-0.005em",
   },
-  caption: {
-    fontSize: defaultTheme.typography.pxToRem(12),
-    fontWeight: 400,
+  button: {
+    fontFamily: inter.style.fontFamily,
+    fontWeight: 500,
+    letterSpacing: "0.01em",
   },
 };
 

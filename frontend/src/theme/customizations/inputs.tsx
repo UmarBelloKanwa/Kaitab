@@ -8,6 +8,7 @@ import CheckBoxOutlineBlankRoundedIcon from '@mui/icons-material/CheckBoxOutline
 import CheckRoundedIcon from '@mui/icons-material/CheckRounded';
 import RemoveRoundedIcon from '@mui/icons-material/RemoveRounded';
 import { gray, brand } from '../themePrimitives';
+import { inter } from '../themePrimitives';
 
 /* eslint-disable import/prefer-default-export */
 export const inputsCustomizations: Components<Theme> = {
@@ -30,9 +31,12 @@ export const inputsCustomizations: Components<Theme> = {
   MuiButton: {
     styleOverrides: {
       root: ({ theme }) => ({
+        textTransform: "none",
+        fontFamily: inter.style.fontFamily,
+        fontWeight: 500,
+        letterSpacing: "0.01em",
         boxShadow: 'none',
         borderRadius: (theme.vars || theme).shape.borderRadius,
-        textTransform: 'none',
         variants: [
           {
             props: {
@@ -408,4 +412,18 @@ export const inputsCustomizations: Components<Theme> = {
       },
     },
   },
+  MuiTextField: {
+    styleOverrides: {
+      root: {
+        "& .MuiOutlinedInput-root": {
+          borderRadius: 12,
+          fontFamily: inter.style.fontFamily,
+        },
+        "& .MuiInputBase-input::placeholder": {
+          fontFamily: inter.style.fontFamily,
+          fontWeight: 400,
+        },
+      },
+    }
+  }
 };

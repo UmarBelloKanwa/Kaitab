@@ -116,7 +116,7 @@ export default function ResetNewPasswordPage() {
                     <>
                         <Typography
                             component="h1"
-                            variant="h3"
+                            variant="h5"
                             sx={{ width: '100%' }}
                         >
                             Reset your password

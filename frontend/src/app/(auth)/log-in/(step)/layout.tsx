@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from "react";
-import SignupStepsLayout from "@(auth)/sign-up/(step)/layout";
+import SignupStepsLayout from "@app/(auth)/sign-up/(step)/layout";
 
 export default function LoginStepLayout({ children }: { children: React.ReactNode; }) {
     return (
