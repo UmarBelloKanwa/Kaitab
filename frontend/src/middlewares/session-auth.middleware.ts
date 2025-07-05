@@ -11,14 +11,14 @@ const publicRoutes = [
 ];
 
 function isAuthRoutes(pathname: string) {
-    const segments = pathname.split('/');
-    const route = `/${segments.slice(2).join('/')}`;
+    // Remove trailing slash for consistency
+    const route = pathname.replace(/\/$/, '') || '/';
     return authRoutes.some(authPath => route === authPath || route.startsWith(`${authPath}/`));
 }
 
 function isPublicRoute(pathname: string) {
-    const segments = pathname.split('/');
-    const route = `/${segments.slice(2).join('/')}`;
+    // Remove trailing slash for consistency
+    const route = pathname.replace(/\/$/, '') || '/';
     return publicRoutes.some(publicPath =>
         route === publicPath || route.startsWith(`${publicPath}/`)
     );
@@ -70,4 +70,5 @@ export default async function authSessionMiddleware(req: NextRequest) {
             }
         }
     }
+    return false; // Allow the request to continue if no conditions are met
 }

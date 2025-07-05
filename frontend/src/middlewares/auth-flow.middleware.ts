@@ -16,9 +16,8 @@ export async function decodeJwt(cookie: string | undefined) {
 
 export default async function authFlowMiddleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
-    const pathParts = pathname.split('/').filter(Boolean);
-    const route = pathParts.slice(1).join('/');
-    const isAuthStep = /^\/(log-in|sign-up|reset-password)\/.+/.test(`/${route}`);
+    const route = pathname.replace(/\/$/, '') || '/';
+    const isAuthStep = /^\/(log-in|sign-up|reset-password)\/.+/.test(`${route}`);
 
     // Because is auth is if auth-flow/some-step, not just auth-flow/ 
     if (!isAuthStep && !route.endsWith(authConst.RESET_PASSWORD)) {
@@ -50,7 +49,7 @@ export default async function authFlowMiddleware(req: NextRequest) {
     }
 
     if (!authFlow || !authFlow?.contact) {
-        const url = `/${authConst.LOGIN}`;
+        const url = route.startsWith(authConst.CREATE_ACCOUNT) ? `/${authConst.CREATE_ACCOUNT}` : `/${authConst.LOGIN}`;
         return NextResponse.redirect(new URL(url, req.url));
     }
 
