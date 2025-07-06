@@ -25,7 +25,7 @@ export default async function middleware(req: NextRequest) {
   // For session auth
   const authSessionResult = await authSessionMiddleware(req);
   if (authSessionResult) {
-    return authSessionResult;
+    //return authSessionResult;
   }
   // For auth flow 
   const authFlowResult = await authFlowMiddleware(req);

@@ -30,7 +30,8 @@ export default function userInfo() {
         handleOpenProfessions,
         openProfessions,
         loadingOptions,
-        handleCloseProfessions
+        handleCloseProfessions,
+        t
     } = useUserInfoPage();
 
     const capitalize = (str: string) => str.charAt(0).toUpperCase() + str.slice(1)
@@ -48,7 +49,7 @@ export default function userInfo() {
                     variant="h4"
                     sx={{ width: '100%', mb: { xs: 2, sm: 2, md: 1 }, mt: { xs: 2, sm: 1, md: 0 } }}
                 >
-                    Tell us about you
+                    {t("title")}
                 </Typography>
                 {(errors?.general) && (
                     <Alert severity="error" sx={{ textAlign: 'left' }}> {errors?.general} </Alert>
@@ -61,8 +62,8 @@ export default function userInfo() {
                     <TextField
                         required
                         name="fullName"
-                        label={"Full name"}
-                        placeholder='Your full name'
+                        label={t("nameLabel")}
+                        placeholder={t("namePlaceholder")}
                         variant="outlined"
                         value={userInfo.fullName}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleSetUserInfo('fullName', e.target.value)}
@@ -80,7 +81,7 @@ export default function userInfo() {
                     />
                     <LocalizationProvider dateAdapter={AdapterDayjs}>
                         <DesktopDatePicker
-                            label={"Date of birth"}
+                            label={t("dateOfBirthLabel")}
                             sx={{ width: '100%', borderRadius: "0.7em", }}
                             onChange={(value) => handleSetUserInfo('birthDate', String(value))}
                             //maxDate={new Date()}
@@ -117,8 +118,8 @@ export default function userInfo() {
                                 <TextField
                                     {...params}
                                     required
-                                    placeholder='Your profession'
-                                    label="Profession"
+                                    placeholder={t("professionPlaceholder")}
+                                    label={t("professionLabel")}
                                     error={!!errors.profession}
                                     helperText={errors.profession}
                                     slotProps={{
@@ -146,7 +147,7 @@ export default function userInfo() {
                         />
                     </FormControl>
                     <Typography component="p" variant='caption'>
-                        By clicking "Continue", you agree to our Terms and have read our Privacy Policy.
+                        {t("agreementMessage")}
                     </Typography>
                     <Button
                         type="submit"
@@ -165,7 +166,7 @@ export default function userInfo() {
                             handleSubmit();
                         }}
                     >
-                        Continue
+                        {t("continueButton")}
                     </Button>
                 </Box>
             </Card>

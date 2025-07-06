@@ -1,8 +1,12 @@
 import * as React from "react";
 import { getUserProfessions, submitUserInfo } from "@/lib/features/user/user";
 import { useRouter } from 'next/navigation';
+import { useTranslations } from 'next-intl';
 
 export default function useUserInfoPage() {
+
+    const t = useTranslations('user.userInfo');
+
     type UserInfo = {
         fullName: string
         birthDate: string,
@@ -45,16 +49,16 @@ export default function useUserInfoPage() {
         setOpenProfessions(false);
         setProfessionOptions([]);
     };
-
+    const errT = useTranslations("user.userInfo.errorMessages");
     const validate = (key: keyof UserInfo, value: string) => {
         switch (key) {
             case 'fullName':
                 if (!value.trim()) {
-                    return 'Full name is required';
+                    return errT("nameIsRequired");
                 } else if (value.trim().length < 3) {
-                    return "Minimum characters 3 letters"
+                    return errT("minLength")
                 } else if (!/^[A-Za-z]+(?: [A-Za-z]+)*$/.test(value.trim())) {
-                    return 'Only letters and spaces allowed.';
+                    return errT("allowFormat")
                 }
                 break;
             case 'birthDate':
@@ -66,22 +70,21 @@ export default function useUserInfoPage() {
                 const isTooYoung = age < 5;
 
                 if (!dob || value == null) {
-                    return 'Date of birth is required'
+                    return errT("requiredDateOfBirth")
                 } else if (isNaN(dob.getTime())) {
-                    return "Invalid date format."
+                    return errT("invalidDate");
                 } else if (isFuture) {
-                    return "Date must be in the past";
+                    return errT("DateMustbeInfast");
                 } else if (isTooOld || isTooYoung) {
-                    return "Unrealistic date of birth"
+                    return errT("unrealisticDate");
                 }
                 break;
             case 'professionIds':
                 if (!value || value.length === 0) {
-                    return "user profession is required";
+                    return errT("userProfessionRequired");
                 }
                 break;
         }
-
     }
 
     const handleSetUserInfo = (key: keyof UserInfo, value: string | number) => {
@@ -147,6 +150,7 @@ export default function useUserInfoPage() {
         handleOpenProfessions,
         openProfessions,
         loadingOptions,
-        handleCloseProfessions
+        handleCloseProfessions,
+        t
     }
 }
