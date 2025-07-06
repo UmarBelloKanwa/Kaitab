@@ -74,7 +74,7 @@ export default function useUserInfoPage() {
                 } else if (isNaN(dob.getTime())) {
                     return errT("invalidDate");
                 } else if (isFuture) {
-                    return errT("DateMustbeInfast");
+                    return errT("dateMustbeInfast");
                 } else if (isTooOld || isTooYoung) {
                     return errT("unrealisticDate");
                 }

@@ -120,12 +120,9 @@ export default function useUserInterests({ maxSelections = 15 }: UseUserInterest
         setIsSubmitting(true);
         submitUserInterests({ interests: formattedInterests })
             .then((res) => {
-                console.log("Successfully submitted interests:", res);
-                // router.push('/'); // Redirect to home after submission
                 router.refresh();
             })
             .catch((err) => {
-                console.log("Errors", err);
                 setErrors(err);
             })
             .finally(() => {

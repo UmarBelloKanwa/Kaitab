@@ -1,4 +1,4 @@
-import { appi as api } from '@/lib/api'; // your axios instance
+import { api } from '@/lib/api'; // your axios instance
 
 export const submitUserContact = async (contact: {
     contact: string,

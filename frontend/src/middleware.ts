@@ -1,4 +1,5 @@
 import { NextResponse, NextRequest } from 'next/server';
+import { COOKIE_NAME } from "./i18n/config";
 import acceptLanguage from 'accept-language';
 import authFlowMiddleware from './middlewares/auth-flow.middleware';
 import authSessionMiddleware from './middlewares/session-auth.middleware';
@@ -17,7 +18,7 @@ export default async function middleware(req: NextRequest) {
 
   let lng: string | undefined;
   // Try to get language from cookie
-  //if (req.cookies.has(cookieName)) lng = acceptLanguage.get(req.cookies.get(cookieName)?.value) ?? undefined;
+  if (req.cookies.has(COOKIE_NAME)) lng = acceptLanguage.get(req.cookies.get(COOKIE_NAME)?.value) ?? undefined;
   // If no cookie, check the Accept-Language header
   if (!lng) lng = acceptLanguage.get(req.headers.get('Accept-Language') || '') ?? undefined;
   console.log(`Language detected: ${lng}`);

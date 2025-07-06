@@ -1,1 +1,14 @@
-{}
+{
+    "userInterests": {
+        "title": "Choose your interests",
+        "searchInputPlaceholder": "Search for interests",
+        "selectUpto": "Select up to",
+        "interestMatchPreference": "interests that match your preferences",
+        "selectedInterests": "Selected Interests",
+        "reachedMaxSelections": "You've reached the maximum number of selections",
+        "removeSomeToAdd": "Remove some interests to add new ones.",
+        "NoInterestFoundMatch": "No interests found matching your search.",
+        "allHaveSelected": "All interests have been selected!",
+        "continueButton": "Continue"
+    }
+}

@@ -1,38 +1,41 @@
+// api.ts
 import axios from 'axios';
+import { getApiErrorMessagesClient } from "@messages/apiError";
+import { COOKIE_NAME } from '@/i18n/config';
 
-export const api = axios.create({
-    baseURL: process.env.NEXT_PUBLIC_API_BASE_URL || 'http://localhost:8000/api/py/', // base URL of your backend
-    withCredentials: true, // send cookies if needed
-    headers: {
-        'Content-Type': 'application/json',
-    },
-});
 
-api.interceptors.response.use(
-    response => response,
-    error => {
-        // handle or log errors globally
-        return Promise.reject(error);
-    }
-);
+function t() {
+    const match = document.cookie.match(new RegExp('(^|; )' + COOKIE_NAME + '=([^;]*)'));
+    const locale = match ? decodeURIComponent(match[2]) : "en";
+    return getApiErrorMessagesClient(locale);
+}
 
 interface FieldError {
     field: string;
     message: string;
 }
+
 interface ApiError {
     error: {
         code: number;
         message: string;
-        errors: FieldError[];
+        errors?: FieldError[];
     };
 }
 
-const sendRequest = async (endpoint: string, data?: {}, key?: "post" | "get") => {
-    try {
-        const res = key === "post" ? api.post(`/${endpoint}`, data) : api.get(`/${endpoint}`);
-        return (await res).data;
-    } catch (error: any) {
+export const api = axios.create({
+    baseURL: process.env.NEXT_PUBLIC_API_BASE_URL,
+    withCredentials: true,
+    headers: {
+        'Content-Type': 'application/json',
+    },
+});
+
+// Response interceptor
+api.interceptors.response.use(
+    (response) => response.data,
+    (error) => {
+        const trans = t()['apiError'];
         if (error?.response) {
             const errData = (error?.response?.data as ApiError)?.error;
             const fieldErrors = errData?.errors || [];
@@ -41,19 +44,16 @@ const sendRequest = async (endpoint: string, data?: {}, key?: "post" | "get") =>
                 return acc;
             }, {} as Record<string, string>);
 
-            let generalMessage = formattedErrors?.body || errData?.message || "Something went wrong. Please try again.";
-            if (fieldErrors.length > 0) { generalMessage = ''; };
+            let generalMessage = formattedErrors?.body || errData?.message || trans.somethingWrong;
+            if (fieldErrors.length > 0) {
+                generalMessage = '';
+            }
 
-            throw { general: generalMessage, ...formattedErrors };
+            return Promise.reject({ general: generalMessage, ...formattedErrors });
         } else if (error.request) {
-            throw { general: "An unexpected error occurred, please try again later" };
+            return Promise.reject({ general: trans.anUnexpected });
         } else {
-            throw { general: error.message };
+            return Promise.reject({ general: error.message });
         }
     }
-}
-
-export const appi = {
-    post: async (endpoint: string, data?: {}) => sendRequest(endpoint, data, 'post'),
-    get: async (endpoint: string) => sendRequest(endpoint, undefined, 'get')
-}
+);

@@ -14,11 +14,13 @@ import TextField from "@components/auth/TextField";
 import * as Cus from '@components/auth/StyledContainers';
 import Button from "@mui/material/Button";
 import Alert from '@components/auth/ErrAlert';
+import { useTranslations } from "next-intl";
 
 // Optional props (if passed via props in future)
 const maxSelections = 15;
 
 export default function UserInterestsPage() {
+    const t = useTranslations("user.userInterests");
     const {
         loadingInterest,
         selectedInterests,
@@ -49,7 +51,7 @@ export default function UserInterestsPage() {
                     variant="h4"
                     sx={{ width: '100%', mb: { xs: 2, sm: 2, md: 1 }, mt: { xs: 2, sm: 1, md: 0 } }}
                 >
-                    Choose your interests
+                    {t("title")}
                 </Typography>
                 {(errors?.general) && (
                     <Alert severity="error" sx={{ textAlign: 'left' }}> {errors?.general} </Alert>
@@ -59,7 +61,7 @@ export default function UserInterestsPage() {
                     <TextField
                         fullWidth
                         variant="outlined"
-                        placeholder="Search for interests"
+                        placeholder={t("searchInputPlaceholder")}
                         value={searchTerm}
                         onChange={handleSearchChange}
                         InputProps={{
@@ -82,14 +84,14 @@ export default function UserInterestsPage() {
                     />
 
                     <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center" }}>
-                        Select up to {maxSelections} interests that match your preferences
+                        {t("selectUpto")} {maxSelections} {t("interestMatchPreference")}
                     </Typography>
 
                     {/* Selected Interests */}
                     {selectedInterests.length > 0 && (
                         <Cus.Card variant="outlined" sx={{ pt: 1, pb: 1, borderRadius: "1em" }}>
                             <Typography component="h1" variant="h3" sx={{ fontSize: "17px", m: 0 }}>
-                                Selected Interests ({selectedInterests.length}/{maxSelections})
+                                {t("selectedInterests")}  ({selectedInterests.length}/{maxSelections})
                             </Typography>
                             <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
                                 {selectedInterests.map((interest) => (
@@ -112,7 +114,7 @@ export default function UserInterestsPage() {
                             sx={{ p: 2, mt: 0, bgcolor: "warning.50", border: "1px solid", borderColor: "warning.200" }}
                         >
                             <Typography color="warning.main" variant="body2" sx={{ fontWeight: 500 }}>
-                                You've reached the maximum number of selections ({maxSelections}). Remove some interests to add new ones.
+                                {t("reachedMaxSelections")} ({maxSelections}). {t("removeSomeToAdd")}
                             </Typography>
                         </Paper>
                     )}
@@ -124,7 +126,7 @@ export default function UserInterestsPage() {
                                 <Typography color="text.secondary">Loading interests...</Typography>
                             ) : (
                                 <Typography color="text.secondary">
-                                    {searchTerm ? "No interests found matching your search." : "All interests have been selected!"}
+                                    {searchTerm ? t("NoInterestFoundMatch") : t("allHaveSelected")}
                                 </Typography>
                             )}
                         </Cus.Card>
@@ -203,7 +205,7 @@ export default function UserInterestsPage() {
                             submitInterests();
                         }}
                     >
-                        Continue
+                        {t("continueButton")}
                     </Button>
                 </Box>
             </Cus.Card>

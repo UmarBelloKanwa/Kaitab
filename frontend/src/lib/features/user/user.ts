@@ -1,4 +1,4 @@
-import { appi as api } from '@/lib/api';
+import { api } from '@/lib/api';
 
 export const getUserProfessions = async (q: string) => await api.get(`user/professions`);
 
