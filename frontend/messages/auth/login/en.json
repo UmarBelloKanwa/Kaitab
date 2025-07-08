@@ -1,14 +1,13 @@
 {
-    "welcome-back": "Welcome back",
-    "dontHave": "Don't have an account?",
-    "subtitle": "Enter the OTP sent to your email or phone number.",
-    "otpInputLabel": "OTP",
-    "otpInputPlaceholder": "Enter OTP",
-    "submitButton": "Verify OTP",
-    "resendOtpButton": "Resend OTP",
-    "errorMessage": {
-        "invalidOtp": "The OTP you entered is invalid. Please try again.",
-        "expiredOtp": "The OTP has expired. Please request a new one."
-    },
-    "successMessage": "OTP verified successfully! You can now reset your password."
+    "login": {
+        "welcome-back": "Welcome back",
+        "dontHaveAccount": "Don't have an account?",
+        "signupTxt": "Sign up",
+        "passwordStep": {
+            "password": "Password",
+            "enterYourPassword": "Enter your password to log in",
+            "InvalidPassword": "Invalid password",
+            "forgotPassword": "Forgot password ?"
+        }
+    }
 }

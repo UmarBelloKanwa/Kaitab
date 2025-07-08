@@ -16,15 +16,16 @@ import { Card, Stack } from '@components/auth/StyledContainers';
 import Alert from "@components/auth/ErrAlert";
 import Intro from '@components/auth/Intro';
 
-export default function SignupPage() {
-    const { inputsData, errors, handleSetInputsData, submitContact, isSubmitting } = useLoginContact();
+export default function LoginPage() {
+    const { inputsData, errors, handleSetInputsData, submitContact, isSubmitting, authT,
+        t, } = useLoginContact();
     return (
         <>
             <Intro />
             <Grid
                 size='grow'
                 sx={{
-                    p: { sm: 0 },
+                    p: { sm: 0, xs: 1.5, md: 0 },
                     m: 0,
                     width: '100%',
                 }}
@@ -41,7 +42,7 @@ export default function SignupPage() {
                             variant="h5"
                             sx={{ width: '100%' }}
                         >
-                            Welcome back
+                            {t("welcome-back")}
                         </Typography>
                         {(errors?.general) && (
                             <Alert severity="error" sx={{ textAlign: 'left' }}> {errors?.general} </Alert>
@@ -55,7 +56,7 @@ export default function SignupPage() {
 
                             <TextField
                                 required
-                                placeholder="Email address or phone number"
+                                placeholder={authT("contactPlaceholder")}
                                 name="contact"
                                 autoComplete="contact"
                                 variant="outlined"
@@ -91,11 +92,11 @@ export default function SignupPage() {
                                     borderRadius: 2,
                                 }}
                             >
-                                Continue
+                                {authT("continueButton")}
                             </Button>
                             <Box sx={{ display: { xs: 'block', sm: 'block', md: 'none' }, mt: 0 }}>
                                 <Divider>
-                                    <Typography sx={{ color: 'text.secondary' }}>or</Typography>
+                                    <Typography sx={{ color: 'text.secondary' }}>{authT("or")}</Typography>
                                 </Divider>
                                 <ContinueWithOthersPlatforms />
                             </Box>
@@ -105,15 +106,15 @@ export default function SignupPage() {
                             <Typography sx={{ color: 'text.secondary' }}>or</Typography>
                         </Divider>
                         <Typography sx={{ textAlign: 'center' }}>
-                            Don't have an account? &nbsp; {' '}
+                            {t("dontHaveAccount")} &nbsp; {' '}
                             <Link
                                 href="/sign-up"
                             >
-                                Sign up
+                                {t("signupTxt")}
                             </Link>
                         </Typography>
                     </Card>
-                </Stack >
+                </Stack>
             </Grid >
         </>
     )

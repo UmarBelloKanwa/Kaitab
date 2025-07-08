@@ -4,8 +4,12 @@ import * as React from 'react';
 import { setNewPassword } from '@/lib/features/auth/auth';
 import { useRouter } from 'next/navigation';
 import { useContact } from '@context/auth/AuthFlowContext';
+import { useTranslations } from 'next-intl';
 
 export default function useResetNewPassword() {
+    const authT = useTranslations('auth');
+    const t = useTranslations("auth.resetPassword.resetPasswordStep");
+
     const { contact } = useContact();
     const router = useRouter();
     const [isDone, setIsDone] = React.useState(false);
@@ -23,12 +27,13 @@ export default function useResetNewPassword() {
 
     // Password rules for validation box
     const passwordRules = [
-        { label: 'At least 8 characters', passed: inputsData.password.length >= 8 },
-        { label: 'At least one uppercase letter', passed: /[A-Z]/.test(inputsData.password) },
-        { label: 'At least one lowercase letter', passed: /[a-z]/.test(inputsData.password) },
-        { label: 'At least one digit', passed: /\d/.test(inputsData.password) },
-        { label: 'At least one special character', passed: /[\W_]/.test(inputsData.password) },
-    ];
+        { label: 'minLength', passed: inputsData.password.length >= 8 },
+        { label: 'uppercase', passed: /[A-Z]/.test(inputsData.password) },
+        { label: 'lowercase', passed: /[a-z]/.test(inputsData.password) },
+        { label: 'digit', passed: /\d/.test(inputsData.password) },
+        { label: 'specialChar', passed: /[\W_]/.test(inputsData.password) },
+    ].map((obj) => ({ ...obj, label: authT(`passwordRules.${obj.label}`) }));
+
     const passwordValid = passwordRules.every(rule => rule.passed);
     const passwordRulesToShow = passwordRules.filter(rule => !rule.passed).slice(0, 1);
 
@@ -59,14 +64,14 @@ export default function useResetNewPassword() {
         let hasError = false;
 
         if (!passwordValid) {
-            newErrors.password = 'Password does not meet requirements.';
+            newErrors.password = t("passwordNotMatch");
             hasError = true;
         }
         if (!inputsData.confirm) {
-            newErrors.confirm = 'Please re-enter your password.';
+            newErrors.confirm = t("pleaseRe-enterPassword");
             hasError = true;
         } else if (inputsData.password !== inputsData.confirm) {
-            newErrors.confirm = 'Passwords do not match.';
+            newErrors.confirm = t("passwordNotMatch");
             hasError = true;
         }
         if (hasError) {
@@ -106,6 +111,8 @@ export default function useResetNewPassword() {
         passwordValid,
         isDone,
         contact,
-        navigateToLogin
+        navigateToLogin,
+        authT,
+        t
     };
 }

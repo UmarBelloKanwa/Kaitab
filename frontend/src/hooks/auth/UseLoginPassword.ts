@@ -4,8 +4,12 @@ import * as React from "react";
 import { login } from '@/lib/features/auth/auth';
 import { useRouter } from 'next/navigation';
 import { useContact } from '@context/auth/AuthFlowContext';
+import { useTranslations } from 'next-intl';
 
 export default function useLoginPassword() {
+    const authT = useTranslations("auth");
+    const t = useTranslations("auth.login");
+
     const { contact } = useContact();
     const router = useRouter();
     const [password, setPassword] = React.useState("");
@@ -39,6 +43,8 @@ export default function useLoginPassword() {
         submitPassword,
         errors,
         password,
-        isSubmitting
+        isSubmitting,
+        authT,
+        t
     }
 }

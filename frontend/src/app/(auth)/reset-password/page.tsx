@@ -12,9 +12,12 @@ import { useContact } from '@context/auth/AuthFlowContext';
 import { requestResetPassword } from "@/lib/features/auth/auth";
 import Alert from "@components/auth/ErrAlert";
 import { useRouter } from 'next/navigation';
-
+import { useTranslations } from 'next-intl';
 
 export default function RequestResetPasswordPage() {
+    const authT = useTranslations("auth");
+    const t = useTranslations("auth.resetPassword");
+
     const router = useRouter();
     const { contact } = useContact();
     const [errors, setErrors] = React.useState({ general: "" });
@@ -92,10 +95,10 @@ export default function RequestResetPasswordPage() {
                         variant="h4"
                         sx={{ width: '100%' }}
                     >
-                        Reset password
+                        {t("title")}
                     </Typography>
 
-                    <Typography> Click "Continue" to reset your password for Kaitab </Typography>
+                    <Typography variant='subtitle2'> {t("clickToReset")} </Typography>
                     {(errors?.general) && (
                         <Alert severity="error"> {errors?.general} </Alert>
                     )}
@@ -103,6 +106,7 @@ export default function RequestResetPasswordPage() {
                         type="submit"
                         variant="contained"
                         fullWidth
+                        disabled={!contact?.value}
                         loading={isSubmitting}
                         loadingPosition="end"
                         color='secondary'
@@ -117,7 +121,7 @@ export default function RequestResetPasswordPage() {
                             reqResetPassword();
                         }}
                     >
-                        Continue
+                        {authT("continueButton")}
                     </Button>
 
                     <Typography sx={{ textAlign: 'center', mt: 1, mb: 2 }}>
@@ -126,7 +130,7 @@ export default function RequestResetPasswordPage() {
                             variant="body2"
                             sx={{ alignSelf: 'center' }}
                         >
-                            Back to login
+                            {t("backToLogin")}
                         </Link>
                     </Typography>
                 </Box>

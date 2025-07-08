@@ -7,20 +7,6 @@ import Divider from '@mui/material/Divider';
 import Grid from '@mui/material/Grid';
 import ContinueWithOthersPlatforms from './ContinueWithOthersPlatforms';
 import { useTranslations } from 'next-intl';
-import { Inter, Poppins } from "next/font/google";
-
-
-const inter = Inter({
-    subsets: ["latin"],
-    display: "swap",
-})
-
-const poppins = Poppins({
-    weight: ["300", "400", "500", "600", "700"],
-    subsets: ["latin"],
-    display: "swap",
-})
-
 
 export default function Intro() {
     const t = useTranslations('auth');
@@ -57,8 +43,10 @@ export default function Intro() {
                         lineHeight: 1.1,
                         fontWeight: 700,
                         m: 'auto',
-                        mb: 3,
-                        mt: 0.2
+                        mb: { xs: 1, md: 3, sm: 3 },
+                        mt: 0.2,
+                        p: { xs: 2, md: 0 },
+                        pb: { xs: 0 }
                     }}
                 > {t('introTitle')} </Typography>
                 <Typography
@@ -70,6 +58,7 @@ export default function Intro() {
                         fontWeight: 400,
                         fontSize: { md: '1rem', sm: '1rem', xs: '0.9em' },
                         lineHeight: 1.6,
+                        p: { xs: 3, md: 0 }
                     }}
                 >
                     {t('introDescription')}

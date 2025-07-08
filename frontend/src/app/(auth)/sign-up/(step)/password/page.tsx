@@ -115,7 +115,7 @@ export default function SignupPasswordPage() {
                                 color="text.secondary"
                                 sx={{ fontWeight: 500, ml: -1 }}
                             >
-                                {authT("errorMessages.passwordMustContain")}
+                                {authT("errorMessage.passwordMustContain")}
                             </Typography>
 
                             {

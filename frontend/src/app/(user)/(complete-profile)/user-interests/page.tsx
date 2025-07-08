@@ -126,7 +126,7 @@ export default function UserInterestsPage() {
                                 <Typography color="text.secondary">Loading interests...</Typography>
                             ) : (
                                 <Typography color="text.secondary">
-                                    {searchTerm ? t("NoInterestFoundMatch") : t("allHaveSelected")}
+                                    {searchTerm ? t("NoInterestFoundMatch") : t("noInterests")}
                                 </Typography>
                             )}
                         </Cus.Card>

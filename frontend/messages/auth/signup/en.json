@@ -10,7 +10,7 @@
         },
         "verifyOtpStep": {
             "title": "Check your inbox",
-            "enterWhatWeSent": "Enter the verfication codes we just sent"
+            "enterWhatWeSent": "Enter the verfication codes we just sent to"
         }
     }
 }

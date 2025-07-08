@@ -75,7 +75,10 @@ export default function VerifyOtpPage() {
                 >
                     <div style={{ textAlign: "center", paddingBottom: 10 }}>  {signupT('verifyOtpStep.enterWhatWeSent')} <br /> {user.contact?.value} </div>
 
-                    <OtpInput onChange={handleOtpChange} />
+                    <div style={{ alignSelf: "center" }}>
+                        <OtpInput onChange={handleOtpChange} />
+                    </div>
+
                     {!!errors.otp && (
                         <FormControl error={!!errors.otp}>
                             <FormHelperText sx={{ pl: 0.5, mt: 0 }}> {errors.otp} </FormHelperText>
@@ -105,6 +108,7 @@ export default function VerifyOtpPage() {
                         loading={isSubmitting}
                         loadingPosition="end"
                         color='secondary'
+                        disabled={!user?.contact?.value}
                         sx={{
                             width: "50%",
                             margin: "auto",

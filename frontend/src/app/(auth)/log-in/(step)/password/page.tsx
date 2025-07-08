@@ -20,7 +20,9 @@ export default function SigninPasswordPage() {
         submitPassword,
         errors,
         password,
-        isSubmitting
+        isSubmitting,
+        authT,
+        t
     } = useLoginPassword();
     return (
         <Stack sx={{
@@ -73,7 +75,7 @@ export default function SigninPasswordPage() {
                                 paddingLeft: 1,
                                 paddingRight: 1
                             }} />
-                            <Chip component={NextLink} href="/log-in" label="Edit" size="medium" sx={(theme) => ({
+                            <Chip component={NextLink} href="/log-in" label={authT("edit")} size="medium" sx={(theme) => ({
                                 borderRadius: 10,
                                 bgcolor: "transparent",
                                 cursor: "pointer",
@@ -89,7 +91,7 @@ export default function SigninPasswordPage() {
                         <Alert severity="error"> {errors?.general} </Alert>
                     )}
 
-                    <Typography variant='caption'> Enter your password to log in </Typography>
+                    <Typography variant='caption'> {t("passwordStep.enterYourPassword")} </Typography>
 
                     <PasswordField
                         required
@@ -101,12 +103,12 @@ export default function SigninPasswordPage() {
                         id="password"
                         placeholder="•••••••••"
                         name="password"
-                        label="Password"
+                        label={t("passwordStep.password")}
                         autoComplete="password"
                         variant="outlined"
                         withIcon={true}
                     />
-                    <Box component={Link} href='/reset-password' sx={{ textAlign: "left" }}> Forgot password ? </Box>
+                    <Box component={Link} href='/reset-password' sx={{ textAlign: "left" }}> {t("passwordStep.forgotPassword")} </Box>
 
                     <Button
                         type="submit"
@@ -126,17 +128,17 @@ export default function SigninPasswordPage() {
                             submitPassword();
                         }}
                     >
-                        Continue
+                        {authT("continueButton")}
                     </Button>
 
                     <Typography sx={{ textAlign: 'center', mt: 2, mb: 2 }}>
-                        Don't have an account? {' '}
+                        {t("dontHaveAccount")} {' '}
                         <Link
                             href="/sign-up"
                             variant="body2"
                             sx={{ alignSelf: 'center' }}
                         >
-                            Sign up
+                            {t("signupTxt")}
                         </Link>
                     </Typography>
                 </Box>

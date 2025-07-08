@@ -3,8 +3,12 @@
 import * as React from 'react';
 import { useRouter } from 'next/navigation';
 import { submitLoginContact } from '@/lib/features/auth/auth';
+import { useTranslations } from 'next-intl';
 
 export default function useLoginContact() {
+    const authT = useTranslations("auth");
+    const t = useTranslations("auth.login");
+
     const router = useRouter();
     const main = { contact: '' };
     const [inputsData, setInputsData] = React.useState({ ...main, contact_type: '' });
@@ -25,7 +29,7 @@ export default function useLoginContact() {
                 newInputsData.contact_type = 'phone';
                 newErrors.contact = '';
             } else {
-                newErrors.contact = 'Enter a valid email or phone number.';
+                newErrors.contact = authT("errorMessage.invalidContact");
                 newInputsData.contact_type = '';
             }
         }
@@ -38,7 +42,7 @@ export default function useLoginContact() {
     const submitContact = async () => {
         setIsSubmitting(true);
         if (inputsData.contact_type === '') {
-            setErrors((prev) => ({ ...prev, contact: 'Please enter a valid email or phone number.' }));
+            setErrors((prev) => ({ ...prev, contact: authT("errorMessage.invalidContact") }));
             setIsSubmitting(false);
             return;
         }
@@ -61,5 +65,7 @@ export default function useLoginContact() {
         handleSetInputsData,
         submitContact,
         isSubmitting,
+        authT,
+        t,
     };
 }

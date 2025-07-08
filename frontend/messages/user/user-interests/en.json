@@ -9,6 +9,7 @@
         "removeSomeToAdd": "Remove some interests to add new ones.",
         "NoInterestFoundMatch": "No interests found matching your search.",
         "allHaveSelected": "All interests have been selected!",
+        "noInterests": "No interests found",
         "continueButton": "Continue"
     }
 }

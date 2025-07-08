@@ -25,7 +25,7 @@ export default function SignupPage() {
             <Grid
                 size='grow'
                 sx={{
-                    p: { sm: 0 },
+                    p: { sm: 0, xs: 1.5, md: 0 },
                     m: 0,
                     width: '100%',
                 }}

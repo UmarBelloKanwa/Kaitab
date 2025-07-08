@@ -22,7 +22,9 @@ export default function ResetNewPasswordPage() {
         isConfirmEnabled,
         isDone,
         contact,
-        navigateToLogin
+        navigateToLogin,
+        authT,
+        t
     } = useResetNewPassword();
     // Track which field is focused (not needed for validation box logic now)
 
@@ -71,13 +73,13 @@ export default function ResetNewPasswordPage() {
 
             <Typography
                 component="h1"
-                variant="h3"
+                variant="h5"
                 sx={{ width: '100%' }}
             >
-                Password changed
+                {t("passwordChanged")}
             </Typography>
 
-            <Typography> Your password has been changed successfully </Typography>
+            <Typography> {t("changedSucessfully")} </Typography>
             {(errors?.general) && (
                 <Alert severity="error"> {errors?.general} </Alert>
             )}
@@ -99,7 +101,7 @@ export default function ResetNewPasswordPage() {
                     navigateToLogin();
                 }}
             >
-                Log in
+                {t("login")}
             </Button>
         </Box>
     );
@@ -119,9 +121,9 @@ export default function ResetNewPasswordPage() {
                             variant="h5"
                             sx={{ width: '100%' }}
                         >
-                            Reset your password
+                            {t("title")}
                         </Typography>
-                        <Typography color="text.secondary"> Enter a new password below to change <br /> your pasword </Typography>
+                        <Typography color="text.secondary"> {t("enterNewToChange")} </Typography>
 
                         <Box
                             component="form"
@@ -140,7 +142,7 @@ export default function ResetNewPasswordPage() {
                                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleSetInputsData('password', e.target.value)}
                                 placeholder="•••••••••"
                                 name="password"
-                                label="New password"
+                                label={t("newPasswordLabel")}
                                 autoComplete="password"
                                 variant="outlined"
                                 withIcon={true}
@@ -153,7 +155,7 @@ export default function ResetNewPasswordPage() {
                                 helperText={errors.confirm}
                                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleSetInputsData('confirm', e.target.value)}
                                 name="confirm"
-                                label="Re-enter new password"
+                                label={t("reEnterNewPasswordLabel")}
                                 autoComplete="password"
                                 variant="outlined"
                                 withIcon={true}
@@ -187,7 +189,7 @@ export default function ResetNewPasswordPage() {
                                         color="text.secondary"
                                         sx={{ fontWeight: 500, ml: -1 }}
                                     >
-                                        Your password must contain:
+                                        {authT("errorMessage.passwordMustContain")}
                                     </Typography>
 
                                     {
@@ -224,7 +226,7 @@ export default function ResetNewPasswordPage() {
                                     submitData();
                                 }}
                             >
-                                Continue
+                                {authT("continueButton")}
                             </Button>
                         </Box>
                     </>

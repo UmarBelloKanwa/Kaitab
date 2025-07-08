@@ -38,10 +38,8 @@ export default function usePasswordPage() {
         { label: 'lowercase', passed: /[a-z]/.test(inputsData.password) },
         { label: 'digit', passed: /\d/.test(inputsData.password) },
         { label: 'specialChar', passed: /[\W_]/.test(inputsData.password) },
-    ].map((obj) => ({
-        ...obj,
-        label: authT(`passwordRules.${obj.label}`)
-    })).filter((rule) => !rule.passed).slice(0, 1);
+    ].map((obj) => ({ ...obj, label: authT(`passwordRules.${obj.label}`) })
+    ).filter((rule) => !rule.passed).slice(0, 1);
 
     const submitData = () => {
         setIsSubmitting(true);

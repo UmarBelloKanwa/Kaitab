@@ -12,8 +12,11 @@ import FormHelperText from '@mui/material/FormHelperText';
 import AccountCircle from "@mui/icons-material/AccountCircle";
 import Chip from '@mui/material/Chip';
 import useVerifyOtp from '@hooks/auth/useResetPasswordVerifyOtp';
+import { useTranslations } from 'next-intl';
 
 export default function VerifyOtpPage() {
+    const authT = useTranslations("auth");
+    const t = useTranslations("auth.resetPassword");
     const { user, handleOtpChange, errors, handleResendOtp, isSubmitting, submitOtp } = useVerifyOtp();
 
     const [timer, setTimer] = React.useState(180); // 3 minutes in seconds
@@ -101,7 +104,7 @@ export default function VerifyOtpPage() {
                     variant="h4"
                     sx={{ width: '100%', mt: 0.5, mb: 1 }}
                 >
-                    Check your inbox
+                    {authT("signup.verifyOtpStep.title")}
                 </Typography>
 
                 {(errors?.general) && (
@@ -112,7 +115,7 @@ export default function VerifyOtpPage() {
                     color="text.secondary"
                     sx={{ display: 'flex', flexDirection: 'column', gap: 2, p: { sm: 1.5, md: 0 }, }}
                 >
-                    <div style={{ textAlign: "center", paddingBottom: 10 }}> Enter the verfication codes we just sent </div>
+                    <div style={{ textAlign: "center", paddingBottom: 10 }}> {t("enterWhatWeSent")} </div>
 
                     <OtpInput onChange={handleOtpChange} />
                     {!!errors.otp && (
@@ -125,8 +128,8 @@ export default function VerifyOtpPage() {
                     {/* Timer display */}
                     <Typography variant="body2" color="text.secondary" sx={{ textAlign: 'center', mb: 0 }}>
                         {timer > 0
-                            ? `You can request a new code in ${formatTime(timer)}`
-                            : "Didn't receive the code? Click to resend."
+                            ? `${authT("youCanRequest")} ${formatTime(timer)}`
+                            : authT("didnotReceived")
                         }
                     </Typography>
 
@@ -136,13 +139,14 @@ export default function VerifyOtpPage() {
                         onClick={handleResend}
                         disabled={timer > 0}
                     >
-                        Resend Code
+                        {authT("resendCode")}
                     </Button>
 
                     <Button
                         type="submit"
                         variant="contained"
                         loadingPosition="end"
+                        disabled={!user?.contact?.value}
                         sx={{
                             width: "50%",
                             margin: "auto",
@@ -155,7 +159,7 @@ export default function VerifyOtpPage() {
                             submitOtp();
                         }}
                     >
-                        Continue
+                        {authT("continueButton")}
                     </Button>
                 </Box>
             </Card>

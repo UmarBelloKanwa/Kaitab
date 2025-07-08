@@ -190,15 +190,39 @@ class AuthService:
             raise ValueError("OTP not found.")
 
         if existing_otp.is_expired:
-            raise ValueError("OTP has expired.")
+            raise BaseAppException(
+                message="OTP codes expired",
+                errors=[
+                    {
+                        "field": "otp",
+                        "message": "Codes has expired, request new otp.",
+                    }
+                ],
+            )
 
-        if existing_otp.attempts > 3:
-            raise ValueError("Maximum attempts reached. Please request a new OTP.")
+        if existing_otp.attempts > 11:
+            raise BaseAppException(
+                message="Maximum attempts reached. Please request a new OTP",
+                errors=[
+                    {
+                        "field": "otp",
+                        "message": "Maximum attempts reached. Please request a new OTP",
+                    }
+                ],
+            )
 
         if not utils.verify_password(otp.otp_code, existing_otp.hashed_otp):
             existing_otp.attempts += 1
             self.session.commit()
-            raise ValueError("Invalid OTP.")
+            raise BaseAppException(
+                message="Invalid OTP, check again",
+                errors=[
+                    {
+                        "field": "otp",
+                        "message": "Incorrect OTP codes",
+                    }
+                ],
+            )
 
         # Mark user as verified, and delete his otp table
         user.is_verified = True
@@ -400,16 +424,39 @@ class AuthService:
             raise ValueError("OTP not found.")
 
         if existing_otp.is_expired:
-            raise ValueError("OTP has expired.")
+            raise BaseAppException(
+                message="OTP codes expired",
+                errors=[
+                    {
+                        "field": "otp",
+                        "message": "OTP has expired",
+                    }
+                ],
+            )
 
         if existing_otp.attempts > 3:
-            raise ValueError("Maximum attempts reached")
+            raise BaseAppException(
+                message="Maximum attempts reached. Please request a new OTP",
+                errors=[
+                    {
+                        "field": "otp",
+                        "message": "Maximum attempts reached. Please request a new OTP",
+                    }
+                ],
+            )
 
         if not utils.verify_password(otp.otp_code, existing_otp.hashed_otp):
             existing_otp.attempts += 1
             self.session.commit()
-            raise ValueError("Invalid OTP.")
-
+            raise BaseAppException(
+                message="Invalid OTP, check again",
+                errors=[
+                    {
+                        "field": "otp",
+                        "message": "Incorrect OTP codes",
+                    }
+                ],
+            )
         # Mark user as verified if not verified account, and delete his otp table
         user.is_verified = True
         self.session.commit()
