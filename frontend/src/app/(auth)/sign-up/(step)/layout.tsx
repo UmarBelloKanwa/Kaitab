@@ -18,15 +18,15 @@ export default function SignupStepsLayout({ children }: { children: React.ReactN
                     alignItems: "center",
                     justifyContent: 'center',
                     height: "fit-content",
-                    gap: { xs: 7, md: 0, sm: 3 }
+                    gap: { xs: 5, md: 0, sm: 3 }
                 }}
             >
                 <Box
                     component="img"
                     src="/assets/images/name.png"
                     sx={() => ({
-                        width: { xs: '110px', sm: "140px" },
-                        height: { xs: '30px', sm: '37px', md: '33px' },
+                        width: { xs: '100px', sm: "110px", md: "100px" },
+                        height: { xs: '25px', sm: '30px', md: '25px' },
                         m: 'auto',
                         mt: { xs: 0, sm: 0, md: 0, },
                         mb: 0

@@ -72,14 +72,16 @@ export default function SigninPasswordPage() {
                             <Chip label={contact?.value} size="medium" sx={{
                                 borderRadius: 10,
                                 borderTopRightRadius: 0,
+                                borderBottomRightRadius: 0,
                                 paddingLeft: 1,
                                 paddingRight: 1
                             }} />
                             <Chip component={NextLink} href="/log-in" label={authT("edit")} size="medium" sx={(theme) => ({
                                 borderRadius: 10,
+                                borderTopLeftRadius: 0,
+                                borderBottomLeftRadius: 0,
                                 bgcolor: "transparent",
                                 cursor: "pointer",
-                                color: theme.palette.primary.light,
                                 "&:hover": {
                                     bgcolor: "rgba(0, 0, 0, 0.1)"
                                 },

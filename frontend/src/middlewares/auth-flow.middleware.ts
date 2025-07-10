@@ -53,28 +53,25 @@ export default async function authFlowMiddleware(req: NextRequest) {
         return NextResponse.redirect(new URL(url, req.url));
     }
 
-    const url = '/' + authConst.authFlowToUrl(authFlow?.flow_type, authFlow?.step);
+    const url = authConst.authFlowToUrl(authFlow?.flow_type, authFlow?.step);
 
     if (
-        (
-            (route.startsWith(authConst.CREATE_ACCOUNT) && (
-                !authFlow || authFlow?.flow_type !== authConst.FLOW_TYPE.SIGNUP ||
-                (route === authConst.CREATE_ACCOUNT_PASSWORD && authFlow.step !== authConst.SIGNUP_STEPS.PASSWORD) ||
-                (route === authConst.CREATE_ACCOUNT_OTP && authFlow.step !== authConst.SIGNUP_STEPS.OTP)
-            )) ||
+        (route.startsWith(authConst.CREATE_ACCOUNT) && (
+            !authFlow || authFlow?.flow_type !== authConst.FLOW_TYPE.SIGNUP ||
+            (route === authConst.CREATE_ACCOUNT_PASSWORD && authFlow.step !== authConst.SIGNUP_STEPS.PASSWORD) ||
+            (route === authConst.CREATE_ACCOUNT_OTP && authFlow.step !== authConst.SIGNUP_STEPS.OTP)
+        )) ||
 
-            (route.startsWith(authConst.LOGIN) && (
-                !authFlow || authFlow?.flow_type !== authConst.FLOW_TYPE.LOGIN ||
-                (route === authConst.LOGIN_PASSWORD && authFlow.step !== authConst.LOGIN_STEPS.PASSWORD)
-            )) ||
+        (route.startsWith(authConst.LOGIN) && (
+            !authFlow || authFlow?.flow_type !== authConst.FLOW_TYPE.LOGIN ||
+            (route === authConst.LOGIN_PASSWORD && authFlow.step !== authConst.LOGIN_STEPS.PASSWORD)
+        )) ||
 
-            (route.startsWith(authConst.RESET_PASSWORD) && (
-                !authFlow ||
-                authFlow?.flow_type !== authConst.FLOW_TYPE.RESET_PASSWORD ||
-                (route === authConst.RESET_PASSWORD_OTP && authFlow.step !== authConst.RESET_PASSWORD_STEPS.OTP) ||
-                (route === authConst.RESET_PASSWORD_RESET && authFlow.step !== authConst.RESET_PASSWORD_STEPS.NEW_PASSWORD)
-            ))
-        )
+        (route.startsWith(authConst.RESET_PASSWORD) && (
+            !authFlow || authFlow?.flow_type !== authConst.FLOW_TYPE.RESET_PASSWORD ||
+            (route == authConst.RESET_PASSWORD_OTP && authFlow.step != authConst.RESET_PASSWORD_STEPS.OTP) ||
+            (route == authConst.RESET_PASSWORD_RESET && authFlow.step != authConst.RESET_PASSWORD_STEPS.NEW_PASSWORD)
+        ))
     ) {
         return NextResponse.redirect(new URL(url, req.url));
     }

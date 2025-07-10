@@ -66,7 +66,7 @@ export default function VerifyOtpPage() {
                         flexDirection: "column",
                         alignItems: "center",
                         justifyContent: "center",
-                        marginBottom: "0.5em",
+                        marginBottom: "0",
                         marginTop: "-1em"
                     }}
                 >
@@ -77,7 +77,7 @@ export default function VerifyOtpPage() {
                                 sm: "120px",
                                 xs: "150px",
                             },
-                            mb: 1,
+                            mb: 0,
                             color: theme.palette.primary.main
                         })}
                     />
@@ -102,7 +102,7 @@ export default function VerifyOtpPage() {
                 <Typography
                     component="h1"
                     variant="h4"
-                    sx={{ width: '100%', mt: 0.5, mb: 1 }}
+                    sx={{ width: '100%', mt: 0, mb: 1 }}
                 >
                     {authT("signup.verifyOtpStep.title")}
                 </Typography>

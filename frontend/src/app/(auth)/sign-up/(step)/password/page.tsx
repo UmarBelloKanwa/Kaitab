@@ -73,7 +73,7 @@ export default function SignupPasswordPage() {
                                 ),
                                 endAdornment: (
                                     <InputAdornment position="end" sx={{ cursor: 'pointer', fontSize: '0.8rem' }}>
-                                        <Link color="text.primary" href={'/sign-up'} style={{ textDecoration: 'none', color: theme.palette.primary.light }}> {authT("edit")} </Link>
+                                        <Link color="text.primary" href={'/sign-up'} style={{ textDecoration: 'none' }}> {authT("edit")} </Link>
                                     </InputAdornment>
                                 ),
                             },

@@ -16,7 +16,6 @@ const StyledTextField = styled(MuiTextField)(({ theme }) => ({
           "hsla(220, 30%, 5%, 0.5) 0px 5px 15px 0px, hsla(220, 25%, 10%, 0.08) 0px 15px 35px -5px",
       }),
       borderRadius: "0.7em",
-      border: `1px solid ${theme.palette.divider}`,
     },
   },
 }));

@@ -34,7 +34,6 @@ export default function AuthLayout({ children }: { children: React.ReactNode; })
                         flexDirection: 'column',
                         justifyContent: 'center',
                         p: 0,
-                        backgroundImage: 'radial-gradient(ellipse at 50% 50%, hsl(210, 100%, 97%), hsl(0, 0%, 100%))',
                         backgroundSize: 'cover',
                         backgroundRepeat: 'no-repeat',
                         ...theme.applyStyles('dark', {

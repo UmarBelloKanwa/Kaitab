@@ -34,14 +34,14 @@ export type AuthStep = SignupStep | LoginStep | ForgotPasswordStep | null;
 
 export type AuthFlowType = typeof FLOW_TYPE[keyof typeof FLOW_TYPE];
 
-export const CREATE_ACCOUNT = 'sign-up';
+export const CREATE_ACCOUNT = '/sign-up';
 export const CREATE_ACCOUNT_PASSWORD = `${CREATE_ACCOUNT}/password`;
 export const CREATE_ACCOUNT_OTP = `${CREATE_ACCOUNT}/verify-otp`;
 
-export const LOGIN = 'log-in';
+export const LOGIN = '/log-in';
 export const LOGIN_PASSWORD = `${LOGIN}/password`
 
-export const RESET_PASSWORD = 'reset-password';
+export const RESET_PASSWORD = '/reset-password';
 export const RESET_PASSWORD_OTP = `${RESET_PASSWORD}/verify-otp`;
 export const RESET_PASSWORD_RESET = `${RESET_PASSWORD}/set-password`;
 
