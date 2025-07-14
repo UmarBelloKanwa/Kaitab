@@ -19,7 +19,7 @@ const roboto = Roboto({
 
 export const metadata: Metadata = {
   title: 'Kaitab',
-  description: 'A social learning platform that combines education, community, and AI-powered insights to help you learn, connect, and grow.',
+  description: 'A social learning platform powered by AI to connect minds, explore ideas and reshape the future of human knowledge',
 }
 
 export default async function RootLayout({ children }: { children: ReactNode; }) {

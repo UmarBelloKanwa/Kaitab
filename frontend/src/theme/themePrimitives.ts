@@ -96,12 +96,12 @@ export const orange = {
 };
 
 export const red = {
-  50: 'hsl(0, 100%, 97%)',
+  50: 'hsl(0, 70.40%, 61.60%)',
   100: 'hsl(0, 92%, 90%)',
   200: 'hsl(0, 94%, 80%)',
-  300: 'hsl(0, 90%, 65%)',
+  300: 'hsl(0, 94.40%, 64.70%)',
   400: 'hsl(0, 90%, 40%)',
-  500: 'hsl(0, 90%, 30%)',
+  500: 'hsl(0, 84.00%, 58.20%)',
   600: 'hsl(0, 91%, 25%)',
   700: 'hsl(0, 94%, 18%)',
   800: 'hsl(0, 95%, 12%)',
@@ -336,8 +336,8 @@ export const colorSchemes = {
       },
       divider: alpha(gray[700], 0.6),
       background: {
-        default: gray[900],
-        paper: 'hsl(220, 30%, 7%)',
+        default: "rgba(255, 255, 255, 0)",
+        paper: 'hsla(218, 31.40%, 6.90%, 0.00)',
       },
       text: {
         primary: 'hsl(0, 0%, 100%)',

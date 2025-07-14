@@ -21,9 +21,10 @@
     "cookies-next": "^5.1.0",
     "dayjs": "^1.11.13",
     "jose": "^6.0.11",
-    "next": "15.3.2",
+    "next": "^15.3.5",
     "next-intl": "^4.3.4",
     "react": "^19.0.0",
+    "react-cytoscapejs": "^2.0.0",
     "react-dom": "^19.0.0",
     "react-redux": "^9.2.0"
   },
