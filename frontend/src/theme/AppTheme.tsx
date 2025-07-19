@@ -43,17 +43,19 @@ export default function AppTheme(props: AppThemeProps) {
               width: '100vw',
               height: '100%',
               margin: 0,
-              backgroundImage: "linear-gradient(to top, white 0%, #a6c1ee 100%)",
-              backgroundRepeat: 'no-repeat',
-              backgroundSize: 'cover',
-              backgroundAttachment: 'fixed',
               overflowX: 'hidden',
-              ...theme.applyStyles('dark', {
-                backgroundColor: 'rgb(49, 12, 81)',
-                backgroundImage: 'radial-gradient(at 50% 50%, hsla(210, 100%, 16%, 0.5), hsl(220, 30%, 5%))',
-              }),
               WebkitFontSmoothing: 'antialiased',
               MozOsxFontSmoothing: 'grayscale',
+              "& *": {
+                scrollbarWidth: 'thin',
+                '&::-webkit-scrollbar': {
+                  width: '6px',
+                },
+                '&::-webkit-scrollbar-thumb': {
+                  backgroundColor: '#888',
+                  borderRadius: '3px',
+                },
+              }
             },
           }),
         },

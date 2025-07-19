@@ -34,15 +34,15 @@ export default function AuthLayout({ children }: { children: React.ReactNode; })
                         flexDirection: 'column',
                         justifyContent: 'center',
                         p: 0,
-                        backgroundSize: 'cover',
-                        backgroundRepeat: 'no-repeat',
-                        ...theme.applyStyles('dark', {
-                            backgroundImage: 'radial-gradient(at 50% 50%, hsla(273, 88.30%, 36.90%, 0.22), rgba(9, 11, 17, .3))',
-                            backgroundRepeat: 'no-repeat',
-                        }),
-                        borderRadius: { xs: 5, sm: 7, md: 17 },
-                        boxShadow: theme.shadows[1],
-                        height: 'fit-content',
+                        // backgroundSize: 'cover',
+                        // backgroundRepeat: 'no-repeat',
+                        // ...theme.applyStyles('dark', {
+                        //     backgroundImage: 'radial-gradient(at 50% 50%, hsla(273, 88.30%, 36.90%, 0.22), rgba(9, 11, 17, .3))',
+                        //     backgroundRepeat: 'no-repeat',
+                        // }),
+                        // borderRadius: { xs: 5, sm: 7, md: 17 },
+                        // boxShadow: theme.shadows[1],
+                        // height: 'fit-content',
                     })}
                 >
                     {children}

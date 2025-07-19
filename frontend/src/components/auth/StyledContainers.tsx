@@ -12,6 +12,7 @@ export const Card = styled(MuiCard)(({ theme }) => ({
     alignSelf: 'center',
     alignItems: 'center',
     width: '100%',
+    bgcolor: "background.paper",
     padding: theme.spacing(4),
     [theme.breakpoints.down('sm')]: {
         padding: theme.spacing(2.5),
@@ -35,4 +36,5 @@ export const Stack = styled(MuiStack)(({ theme }) => ({
     [theme.breakpoints.up('md')]: {
         padding: theme.spacing(4),
     },
+    bgcolor: "background.paper"
 }));

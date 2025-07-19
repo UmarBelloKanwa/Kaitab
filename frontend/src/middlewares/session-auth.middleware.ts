@@ -28,7 +28,7 @@ export default async function authSessionMiddleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
     const isPublic = isPublicRoute(pathname);
     const isAuth = isAuthRoutes(pathname);
-    const token = process.env.NODE_ENV !== 'development' ? req.cookies.get('access_token')?.value : "Yes it existed";
+    const token = process.env.NODE_ENV === 'development' ? req.cookies.get('access_token')?.value : "Yes it existed";
 
     // Only run for non-public routes
     if (!isPublic && !token) {
@@ -44,7 +44,7 @@ export default async function authSessionMiddleware(req: NextRequest) {
             return NextResponse.redirect(new URL(`/`, req.url));
         }
         // Check is_profile_completed in JWT
-        const jwt = process.env.NODE_ENV !== 'development' ? await decodeJwt(token) : {
+        const jwt = process.env.NODE_ENV === 'development' ? await decodeJwt(token) : {
             "exp": "1111",
             "sub": "ab12bujwavw",
             "is_profile_completed": "true"

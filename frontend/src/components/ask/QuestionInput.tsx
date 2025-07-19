@@ -152,10 +152,11 @@ export default function AskInputBase({ isExpanded = false, borderRadius = "27px"
                 backgroundColor: "rgba(93, 99, 190, 0.1)",
                 border: `1px solid rgba(14, 14, 105, 0.3)`,
                 borderRadius,
+                pt: 0,
                 ...(!expanded ? {
                     display: 'flex', alignItems: 'center', p: '2px 4px',
                 } : {
-                    p: 3,
+                    p: 2,
                     pt: 2,
                     pb: 2,
                 })
@@ -208,7 +209,8 @@ export default function AskInputBase({ isExpanded = false, borderRadius = "27px"
                 sx={{
                     mt: 0, pt: 0,
                     width: "100%",
-                    maxHeight: "143.7px", overflowY: "auto",
+                    maxHeight: "143.7px",
+                    overflowY: "auto",
                     ...(!expanded && {
                         flex: 1, m: 0, ml: 3, p: 0,
                         input: {

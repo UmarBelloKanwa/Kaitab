@@ -42,7 +42,7 @@ const sidebarItems = [
     { icon: <Add />, label: "Write" },
 ]
 
-export default function AppLayout({ children }: { children: React.ReactNode }) {
+export default function Sidebar() {
     const muiTheme = useTheme()
     const isMobile = useMediaQuery(muiTheme.breakpoints.down("md"))
     const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false)
@@ -52,7 +52,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     }
 
     const sidebarContent = (
-        <List sx={{ p: 1, mt: 2 }}>
+        <List sx={{ p: 1, mt: 0 }}>
             {sidebarItems.map((item, index) => (
                 <ListItem key={index} disablePadding sx={{ mb: 2 }}>
                     <ListItemButton
@@ -84,8 +84,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
     )
 
     return (
-        <Box sx={{ display: "flex", minHeight: "100vh", }}>
-            {/* Desktop Sidebar */}
+        <>
             {!isMobile && (
                 <Drawer
                     variant="permanent"
@@ -95,8 +94,9 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                         "& .MuiDrawer-paper": {
                             width: 60,
                             boxSizing: "border-box",
-                            borderRight: "1px solid divider",
+                            backgroundColor: "background.paper",
                             top: 0,
+                            //border: "none",
                             height: "100vh",
                         },
                     }}
@@ -105,7 +105,6 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                 </Drawer>
             )}
 
-            {/* Mobile Sidebar */}
             {isMobile && (
                 <Drawer
                     variant="temporary"
@@ -134,9 +133,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
                     {sidebarContent}
                 </Drawer>
             )}
-            <Box sx={{ flexGrow: 1, ml: isMobile ? 0 : "auto" }}>
-                {children}
-            </Box>
-        </Box>
-    )
+        </>
+    );
+
 }

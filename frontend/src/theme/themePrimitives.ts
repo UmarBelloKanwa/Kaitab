@@ -286,11 +286,11 @@ export const colorSchemes = {
       },
       divider: alpha(gray[300], 0.4),
       background: {
-        default: 'hsl(0, 0%, 99%)',
-        paper: 'hsl(220, 35%, 97%)',
+        default: 'rgba(255, 255, 255, 1)',
+        paper: 'rgba(253, 255, 250, 1)',
       },
       text: {
-        primary: gray[800],
+        primary: "rgba(34, 37, 56, 1)",
         secondary: gray[600],
         warning: orange[400],
       },
@@ -335,12 +335,13 @@ export const colorSchemes = {
         ...gray,
       },
       divider: alpha(gray[700], 0.6),
+
       background: {
-        default: "rgba(255, 255, 255, 0)",
-        paper: 'hsla(218, 31.40%, 6.90%, 0.00)',
+        default: "rgba(2, 2, 22, 1)",
+        paper: "rgba(4, 8, 34, 1)",
       },
       text: {
-        primary: 'hsl(0, 0%, 100%)',
+        primary: 'rgba(233, 237, 247, 1)',
         secondary: gray[400],
       },
       action: {
