@@ -4,14 +4,14 @@ from fastapi_utils.cbv import cbv
 from typing import Annotated
 from .service import UserService
 from .schemas import UserInfo
-from .dependencies import get_auth
+from .dependencies import get_db_session
 
 user_router = APIRouter()
 
 
 @cbv(user_router)
 class UserController:
-    service: UserService = Depends(get_auth)
+    service: UserService = Depends(get_db_session)
 
     @user_router.get("/professions")
     def get_user_profession(self):

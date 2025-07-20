@@ -8,7 +8,7 @@ from .schemas import (
     UserContact,
     ChangedPasswords,
 )
-from .dependencies import get_auth
+from .dependencies import get_db_session
 from .service import AuthService
 
 auth_router = APIRouter()
@@ -16,7 +16,7 @@ auth_router = APIRouter()
 
 @cbv(auth_router)
 class AuthController:
-    service: AuthService = Depends(get_auth)
+    service: AuthService = Depends(get_db_session)
 
     @auth_router.post("/signup/contact")
     def get_signup_contact(self, contact: UserContact):

@@ -2,14 +2,15 @@ from fastapi import APIRouter, Depends, status, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
 from .service import InterestService
-from .dependencies import get_auth
+from .dependencies import get_db_session
 from .schemas import AddInterest
 
 interest_router = APIRouter()
 
+
 @cbv(interest_router)
 class InterestController:
-    service: InterestService = Depends(get_auth)
+    service: InterestService = Depends(get_db_session)
 
     @interest_router.get("/search-interest")
     def search_user_interests(self, query: str | None = None):

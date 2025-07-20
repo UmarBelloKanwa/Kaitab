@@ -7,7 +7,7 @@ from ..auth.dependencies import get_user_cookies
 from ..auth.schemas import CurrentUser, UserCookies
 
 
-def get_auth(
+def get_db_session(
     db_session: Annotated[Session, Depends(get_session)],
     user_cookies: Annotated[List, Depends(get_user_cookies)],
 ) -> InterestService:
