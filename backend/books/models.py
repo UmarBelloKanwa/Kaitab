@@ -1,4 +1,5 @@
 from sqlmodel import SQLModel, Field, Relationship
+from sqlalchemy.dialects.postgresql import JSONB
 from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime, date, timedelta
 import uuid
@@ -9,19 +10,24 @@ class Book(SQLModel, table=True):
     public_id: uuid.UUID = Field(
         default_factory=uuid.uuid4, index=True, unique=True, nullable=False
     )
+
+    author: str = Field(..., min_length=3)
+    user_id: str
+    content: dict = Field(
+        sa_column=Field(default={}, sa_column_kwargs={"type_": JSONB})
+    )
+
+    title: str
+    file_url: str
+    cover_photo_url: str
+    main_photo_url: str
+    file_name: str = Field(default=None, max_length=100)
+    description: str = Field(default=None)
+
     uploaded_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(
         default_factory=datetime.utcnow
     )  # update updated_at manually on every update.
-    author: str
-    uploaded_by: str
-
-    title: str
-    file_path: str
-    cover_photo_link: str
-    main_photo_ink: str
-    file_name: str = Field(default=None, max_length=100)
-    description: str = Field(default=None)
 
 
 class BookText(SQLModel, table=True):
