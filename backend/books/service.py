@@ -16,7 +16,7 @@ class BookService:
         self.current_user = current_user
         self.cookies = cookies
 
-    def publish_book(self, book_data: BookUploadData):
+    async def publish_book(self, book_data: BookUploadData):
         if not book_data.file:
             raise ValueError("Not found uploaded file")
 
@@ -30,7 +30,13 @@ class BookService:
             filename.split(".")[-1] if "." in filename else ""
         )
 
-        extracted_data = ExtractDataFromPDF(file=book_data.file)
+        statement = select(Book).where(Book.name == book_data.book_name)
+        existing_book = self.session.exec(statement).first()
+        if existing_book:
+            raise ValueError("Already published a book with this name")
+
+        extractor = ExtractDataFromPDF()
+        extracted_data = await extractor.process(file=book_data.file)
 
         book_extension = book_data.file.filename.split(".")[-1]
         user_id = self.current_user.sub
@@ -70,21 +76,21 @@ class BookService:
 
         # To get the list of other files
         for f in extracted_data.other_files:
+            filename = f["filename"]
             bucket.upload(
-                path=f"{storage_path}/extracted", 
+                path=f"{storage_path}/extracted/{filename}",
                 file=f["data"],
                 file_options={"content-type": "auto"},
             )
 
         # Create and save the Book model
         book = Book(
-            title=book_data.title,
             description=book_data.description,
             file_url=file_url,
             content=extracted_data.extracted_json,
             cover_photo_url=cover_photo_url,
             main_photo_url=main_photo_url,
-            file_name=book_data.file_name,
+            name=book_data.book_name,
             author=book_data.author,
             user_id=self.current_user.sub,
         )

@@ -199,3 +199,14 @@ class AuthController:
         response.delete_cookie(key="auth_flow")  # Remove auth flow cookie if exists
 
         return response
+
+    @auth_router.post("/refresh")
+    def refresh_token(self):
+        new_access_token = self.service.refresh_token()
+
+        response = JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={"message": "Access token refreshed"},
+        )
+        response.set_cookie(**new_access_token)  # sends new cookie
+        return response

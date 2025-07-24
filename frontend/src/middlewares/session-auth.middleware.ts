@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { decodeJwt } from './auth-flow.middleware';
+import refreshAccessToken from './refresh-token';
 
 const authRoutes = [
     '/log-in', '/sign-up', '/reset-password',
@@ -28,27 +29,31 @@ export default async function authSessionMiddleware(req: NextRequest) {
     const { pathname } = req.nextUrl;
     const isPublic = isPublicRoute(pathname);
     const isAuth = isAuthRoutes(pathname);
-    const token = process.env.NODE_ENV === 'development' ? req.cookies.get('access_token')?.value : "Yes it existed";
+    const token = req.cookies.get('access_token')?.value
+    const refreshToken = req.cookies.get('refresh_token')?.value;
 
     // Only run for non-public routes
-    if (!isPublic && !token) {
+    if (!isPublic && !token && !refreshToken) {
         // If is public but not token
         if (isPublic) {
             return;
         }
         const loginUrl = new URL(`/log-in`, req.url);
         return NextResponse.redirect(loginUrl);
-    } else if (token) {
-        // If user is authenticated, redirect from login or signup to home
+    } else if (token && refreshToken) {
+
         if (pathname.startsWith('/log-in') || pathname.startsWith('/sign-up')) {
             return NextResponse.redirect(new URL(`/`, req.url));
         }
-        // Check is_profile_completed in JWT
-        const jwt = process.env.NODE_ENV === 'development' ? await decodeJwt(token) : {
-            "exp": "1111",
-            "sub": "ab12bujwavw",
-            "is_profile_completed": "true"
-        };
+
+        const jwt = await decodeJwt(token);
+
+        // If user is authenticated, redirect from login or signup to home
+        if (pathname.startsWith('/log-in') || pathname.startsWith('/sign-up')) {
+            if (jwt) { return NextResponse.redirect(new URL(`/`, req.url)); }
+            // If JWT is invalid, allow access to login and signup, otherwise redirect to login
+            else { return false; }
+        }
 
         if (!jwt) {
             // If JWT is invalid, allow access to login and signup, otherwise redirect to login
@@ -74,6 +79,13 @@ export default async function authSessionMiddleware(req: NextRequest) {
                 return NextResponse.redirect(new URL(`/`, req.url));
             }
         }
+    } else if (!token && refreshToken) {
+        if (isAuth) {
+            return NextResponse.redirect(new URL("/", req.url));
+        }
+        const response = refreshAccessToken(req);
+
+        return response;
     }
     return false; // Allow the request to continue if no conditions are met
 }

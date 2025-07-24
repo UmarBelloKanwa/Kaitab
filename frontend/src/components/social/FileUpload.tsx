@@ -78,7 +78,7 @@ export default function PDFUploadCardMUI({ setPdfFile }: { setPdfFile: Function 
                 bgcolor: "background.paper", // White background as in screenshot
                 transition: "border-color 0.3s, background-color 0.3s",
                 "&:hover": {
-                    borderColor: "grey.400", // Slightly darker on hover
+                    borderColor: "rgba(33, 19, 116, 0.7)",
                 },
             }}
         >

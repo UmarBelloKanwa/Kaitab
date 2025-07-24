@@ -34,7 +34,28 @@ export const api = axios.create({
 // Response interceptor
 api.interceptors.response.use(
     (response) => response.data,
-    (error) => {
+    async (error) => {
+
+        const originalRequest = error.config;
+        const isAuthEndpoint = originalRequest.url?.includes('/auth/');
+        const is401 = error.response?.status === 401;
+
+        if (is401 && !isAuthEndpoint && !originalRequest._retry) {
+            originalRequest._retry = true;
+
+            try {
+                // Call refresh endpoint
+                await api.post('/auth/refresh');
+                // Retry original request
+                return api(originalRequest);
+            } catch (refreshError) {
+                console.error("Refresh failed:", refreshError);
+                // Optionally redirect to login
+                window.location.href = '/log-in';
+                return Promise.reject(refreshError);
+            }
+        }
+
         const trans = t()['apiError'];
         if (error?.response) {
             const errData = (error?.response?.data as ApiError)?.error;

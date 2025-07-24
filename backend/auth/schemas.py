@@ -1,26 +1,31 @@
-from pydantic import BaseModel, Field, EmailStr, model_validator, field_validator, ValidationInfo 
+from pydantic import (
+    BaseModel,
+    Field,
+    EmailStr,
+    model_validator,
+    field_validator,
+    ValidationInfo,
+)
 from pydantic_extra_types.phone_numbers import PhoneNumber
 from typing import Optional, Union
 from .constants import FlowType, AuthStep, ContactType, IsProfileCompleted
 from datetime import date
 
+
 # Simple email and phone validators
 class EmailValidator(BaseModel):
     email: EmailStr
 
+
 class PhoneNumberValidator(BaseModel):
     phone: PhoneNumber
 
+
 class UserContact(BaseModel):
-    contact: str = Field(
-        ...,
-        title="Contact",
-        description="Email or phone number"
-    )
-    
+    contact: str = Field(..., title="Contact", description="Email or phone number")
+
     contact_type: Optional[ContactType] = Field(
-        default=None,
-        description="Will be auto-detected from contact"
+        default=None, description="Will be auto-detected from contact"
     )
 
     @field_validator("contact", mode="before")
@@ -35,7 +40,6 @@ class UserContact(BaseModel):
                 return v
             except Exception:
                 raise ValueError("Contact must be a valid email or phone number.")
-    
 
     @field_validator("contact_type")
     @classmethod
@@ -43,7 +47,7 @@ class UserContact(BaseModel):
         contact = info.data.get("contact")
         if not contact:
             raise ValueError("Contact is required to determine contact_type.")
-        
+
         # Determine actual contact type using validators
         try:
             PhoneNumberValidator(phone=PhoneNumber(contact))
@@ -61,7 +65,7 @@ class UserContact(BaseModel):
                 user_type = ContactType(contact_type)
             except ValueError:
                 raise ValueError(f"Invalid contact_type '{contact_type}'")
-            
+
             if user_type != actual_type:
                 raise ValueError(
                     f"Provided contact type '{user_type.value}' does not match the actual contact format ({actual_type.value})."
@@ -77,11 +81,10 @@ class UserPassword(BaseModel):
         ...,
         min_length=8,
         max_length=16,
-        description="Must include uppercase, lowercase, digit, special character."
+        description="Must include uppercase, lowercase, digit, special character.",
     )
     confirm_password: Optional[str] = Field(
-        default=None,
-        description="Must match password if provided."
+        default=None, description="Must match password if provided."
     )
 
     # Validate password field only
@@ -109,57 +112,66 @@ class UserPassword(BaseModel):
             raise ValueError("Confirm password does not match password.")
         return confirm
 
+
 class UserRequestOtp(UserContact):
     # Only contact
     pass
 
+
 class OneTimePassword(BaseModel):
     otp_code: str = Field(
         ...,
-        min_length=6, 
-        max_length=6, 
+        min_length=6,
+        max_length=6,
         title="One Time Password",
-        description="The 6 digits OTP sent to the user's contact."
+        description="The 6 digits OTP sent to the user's contact.",
     )
+
 
 class UserRequestLogin(BaseModel):
     password: str
+
 
 class ChangedPasswords(UserPassword):
     # Only password
     pass
 
+
 # AuthFlow schema
 class AuthFlowPayload(BaseModel):
-    flowType: FlowType = Field(..., alias="flow_type") # flowType: "signup"
-    contact: UserContact # contact: "um@gma.com"
-    step: AuthStep # step: "contact"
-    exp: int 
-    
+    flowType: FlowType = Field(..., alias="flow_type")  # flowType: "signup"
+    contact: UserContact  # contact: "um@gma.com"
+    step: AuthStep  # step: "contact"
+    exp: int
+
     class Config:
         validate_by_name = True
         extra = "forbid"
-    
+
     @field_validator("contact", mode="before")
     def get_contact(cls, value):
         return UserContact(contact=value)
 
+
 class AuthFlowRequest(AuthFlowPayload):
     pass
 
+
 class AuthCookies(BaseModel):
     model_config = {"extra": "ignore"}
-    
+
     auth_flow: Union[str, None] = None
+    refresh_token: Union[str, None] = None
+
 
 class UserCookies(BaseModel):
     model_config = {"extra": "ignore"}
-    
+
     access_token: str
     refresh_token: str
+
 
 class CurrentUser(BaseModel):
     sub: str
     is_profile_completed: IsProfileCompleted
     exp: int
-    

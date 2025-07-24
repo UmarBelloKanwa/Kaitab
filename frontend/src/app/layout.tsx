@@ -25,6 +25,7 @@ export const metadata: Metadata = {
 export default async function RootLayout({ children }: { children: ReactNode; }) {
   const locale = await getLocale()
 
+
   return (
     <html lang={locale} suppressHydrationWarning>
       <head>

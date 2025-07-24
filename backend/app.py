@@ -10,6 +10,7 @@ from .database import create_db_and_tables, delete_db_tables
 from .exceptions import BaseAppException
 from .auth.router import auth_router
 from .users.router import user_router
+from .books.router import book_router
 from .interests.seed_data import seed_categories_and_interests
 from .interests.router import interest_router
 from .users.seed_data import seed_user_professions
@@ -102,6 +103,7 @@ async def base_app_exception_handler(request: Request, exc: BaseAppException):
         },
     )
 
+
 # HTTPException (manually raised in routes)
 @app.exception_handler(HTTPException)
 async def http_exception_handler(request: Request, exc: HTTPException):
@@ -124,5 +126,6 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
-app.include_router(user_router, prefix="/user", tags=["user"])
+app.include_router(user_router, prefix="/user", tags=["user", "profiles"])
 app.include_router(interest_router, prefix="/interest", tags=["interest"])
+app.include_router(book_router, prefix="/book", tags=["book", "pages"])

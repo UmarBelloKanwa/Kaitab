@@ -10,13 +10,20 @@ from .schemas import AuthFlowPayload, CurrentUser
 from .config import IS_PRODUCTION
 from .constants import IsProfileCompleted
 
-ACCESS_TOKEN_EXPIRE_MINUTES = 2 * 60  # 2 hours
-REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 7  # 7 days
+AUTH_FLOW_EXPIRES_MINUTES = 120  # 2 hours
+ACCESS_TOKEN_EXPIRE_MINUTES = 30  # 30 minutes
+REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 30  # 30 days
 
 pwd_context = CryptContext(schemes=["bcrypt"])
 
 
-def auth_jwt_dict(jwt: str, key: str = "auth_flow"):
+def auth_jwt_dict(
+    max_age: int,
+    jwt: str,
+    key: str = "auth_flow",
+):
+    expires_at = datetime.now(timezone.utc) + timedelta(minutes=max_age)
+
     return {
         "key": key,
         "value": jwt,
@@ -25,23 +32,27 @@ def auth_jwt_dict(jwt: str, key: str = "auth_flow"):
         "domain": "localhost",
         "samesite": "strict",
         "path": "/",
+        "max_age": max_age * 60,  # in seconds
+        "expires": expires_at,
     }
 
 
+# Auth flow token
 def create_jwt_token(
     payload: Dict[str, Any],
     key: str,
-    expires_in_minutes: int = 30,
 ) -> dict:
-    expiration = datetime.utcnow() + timedelta(minutes=expires_in_minutes)
+    expiration = datetime.utcnow() + timedelta(minutes=AUTH_FLOW_EXPIRES_MINUTES)
     payload.update({"exp": expiration})
 
     token = jwt.encode(payload, JWT_SECRET_KEY, algorithm=ALGORITHM)
 
     # PyJWT 2.x returns a string; in older versions, decode manually
     if isinstance(token, bytes):
-        return auth_jwt_dict(token.decode("utf-8"), key)
-    return auth_jwt_dict(token, key)
+        return auth_jwt_dict(
+            max_age=AUTH_FLOW_EXPIRES_MINUTES, jwt=token.decode("utf-8"), key=key
+        )
+    return auth_jwt_dict(max_age=AUTH_FLOW_EXPIRES_MINUTES, jwt=token, key=key)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -52,6 +63,7 @@ def hash_password(password: str) -> str:
     return pwd_context.hash(password)
 
 
+# Access Token
 def create_access_token(
     subject: Union[str, Any], is_profile_completed: IsProfileCompleted
 ) -> dict:
@@ -62,20 +74,20 @@ def create_access_token(
         "is_profile_completed": str(is_profile_completed),
     }
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=ALGORITHM)
-    return auth_jwt_dict(encoded_jwt, key="access_token")
+    return auth_jwt_dict(
+        max_age=ACCESS_TOKEN_EXPIRE_MINUTES, jwt=encoded_jwt, key="access_token"
+    )
 
 
-def create_refresh_token(
-    subject: Union[str, Any], expires_delta: Optional[timedelta] = None
-) -> dict:
-    if expires_delta is not None:
-        expire = datetime.utcnow() + expires_delta
-    else:
-        expire = datetime.utcnow() + timedelta(minutes=REFRESH_TOKEN_EXPIRE_MINUTES)
+# Refresh token
+def create_refresh_token(subject: Union[str, Any]) -> dict:
+    expire = datetime.utcnow() + timedelta(minutes=REFRESH_TOKEN_EXPIRE_MINUTES)
 
     to_encode = {"exp": expire, "sub": str(subject)}
     encoded_jwt = jwt.encode(to_encode, JWT_REFRESH_SECRET_KEY, algorithm=ALGORITHM)
-    return auth_jwt_dict(encoded_jwt, key="refresh_token")
+    return auth_jwt_dict(
+        max_age=REFRESH_TOKEN_EXPIRE_MINUTES, jwt=encoded_jwt, key="refresh_token"
+    )
 
 
 def decode_jwt(token: str):

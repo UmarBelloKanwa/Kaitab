@@ -6,28 +6,73 @@ import {
     Container,
     Box,
     Button,
-    TextField,
     IconButton,
+    TextField,
 } from "@mui/material";
 import CameraAlt from "@mui/icons-material/CameraAlt";
 import FileUpload from "@components/social/FileUpload";
+import { publishBook } from "@/lib/features/social/social";
+import Alert from "@components/auth/ErrAlert";
 
 export default function PublishBook() {
     const [formData, setFormData] = useState({
         mainPhoto: null as File | null,
         coverPhoto: null as File | null,
         pdfFile: null as File | null,
+        author: "",
         name: "",
         description: "",
     });
 
+    const [errors, setErrors] = useState({
+        pdfFile: "",
+        author: "",
+        name: "",
+        description: "",
+        general: "",
+    });
+
     const [coverPreview, setCoverPreview] = useState<string | null>(null);
     const [mainPreview, setMainPreview] = useState<string | null>(null);
-    const [isSubmitting, setIsSubmitting] = React.useState(false);
+    const [isSubmitting, setIsSubmitting] = useState(false);
 
-    const publishBook = (e: React.MouseEvent<HTMLButtonElement>) => {
+    const createBook = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
-    }
+        //if (!isFormValid()) { return }
+        setIsSubmitting(true);
+
+        publishBook(formData)
+            .then(() => {
+                setErrors({
+                    pdfFile: "",
+                    author: "",
+                    name: "",
+                    description: "",
+                    general: "",
+                });
+                // Success: redirect or clear form here
+            })
+            .catch((err) => {
+                const imageErrors: string[] = [];
+
+                if (err.main_photo) imageErrors.push(`Main photo: ${err.main_photo}`);
+                if (err.cover_photo) imageErrors.push(`Cover photo: ${err.cover_photo}`);
+
+                const newErrors = {
+                    pdfFile: err.file || "",
+                    author: err.author || "",
+                    name: err.book_name || "",
+                    description: err.description || "",
+                    general:
+                        imageErrors.length > 0
+                            ? imageErrors.join(", ")
+                            : err.message || err.general,
+                };
+                setErrors(newErrors);
+                console.log(err);
+            })
+            .finally(() => setIsSubmitting(false));
+    };
 
     const handleImageChange = (field: "coverPhoto" | "mainPhoto") => (
         e: React.ChangeEvent<HTMLInputElement>
@@ -44,8 +89,21 @@ export default function PublishBook() {
             }
         }
     };
+    const isFormValid = () => {
+        return (
+            formData.name.trim() !== "" &&
+            formData.author.trim() !== "" &&
+            formData.description.trim() !== "" &&
+            formData.coverPhoto !== null &&
+            formData.mainPhoto !== null &&
+            formData.pdfFile !== null &&
+            Object.values(errors).every((val) => val === "")
+        );
+    };
 
-    const handleInputChange = (field: string) => (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleInputChange = (field: keyof typeof formData) => (
+        event: React.ChangeEvent<HTMLInputElement>
+    ) => {
         setFormData((prev) => ({
             ...prev,
             [field]: event.target.value,
@@ -54,7 +112,7 @@ export default function PublishBook() {
 
     return (
         <Container>
-            <h1> Publish Book </h1>
+            <h1>Publish Book</h1>
             <Box maxWidth="sm" sx={{ m: "auto", mb: 5, width: "100%" }}>
                 {/* Cover Photo Upload */}
                 <Box
@@ -65,11 +123,12 @@ export default function PublishBook() {
                         borderRadius: 1,
                         border: "1px solid rgba(33, 19, 116, 0.3)",
                         bgcolor: "background.paper",
-                        backgroundSize: "cover",
+                        backgroundSize: "100% 100%",
                         backgroundPosition: "center",
+                        backgroundRepeat: "no-repeat",
                         backgroundImage: `url(${coverPreview || "/cover-image.png"})`,
                         "&:hover": {
-                            borderColor: "grey.400",
+                            borderColor: "rgba(33, 19, 116, 0.7)",
                         },
                     }}
                 >
@@ -109,11 +168,11 @@ export default function PublishBook() {
                         border: "1px solid rgba(33, 19, 116, 0.3)",
                         bgcolor: "background.paper",
                         borderRadius: 2,
-                        backgroundSize: "cover",
+                        backgroundSize: "100% 100%",
                         backgroundPosition: "center",
                         backgroundImage: `url(${mainPreview || "/cover-image.png"})`,
                         "&:hover": {
-                            borderColor: "grey.400",
+                            borderColor: "rgba(33, 19, 116, 0.7)",
                         },
                     }}
                 >
@@ -141,7 +200,7 @@ export default function PublishBook() {
                     </label>
                 </Box>
 
-                {/* Book Upload */}
+                {/* PDF Upload */}
                 <Box sx={{ mb: 1.5 }}>
                     <Typography
                         variant="body2"
@@ -152,44 +211,70 @@ export default function PublishBook() {
                         Upload book
                     </Typography>
                     <FileUpload setPdfFile={handleInputChange("pdfFile")} />
+                    {errors.pdfFile && (
+                        <Typography variant="caption" color="error">
+                            {errors.pdfFile}
+                        </Typography>
+                    )}
                 </Box>
 
-                {/* Form Fields */}
+                {/* Name Input */}
                 <Box sx={{ mb: 1 }}>
-                    <Typography
-                        variant="body2"
-                        sx={{ color: "text.secondary", mb: 1 }}
-                    >
+                    <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
                         Name
                     </Typography>
                     <TextField
                         fullWidth
-                        variant="outlined"
                         value={formData.name}
                         placeholder="Book name"
                         onChange={handleInputChange("name")}
+                        helperText={errors.name || "Enter the name of the book"}
+                        error={Boolean(errors.name)}
                         sx={{ mb: 2 }}
                     />
                 </Box>
 
+                {/* Author Input */}
                 <Box sx={{ mb: 1 }}>
-                    <Typography
-                        variant="body2"
-                        sx={{ color: "text.secondary", mb: 1 }}
-                    >
+                    <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
+                        Author
+                    </Typography>
+                    <TextField
+                        fullWidth
+                        value={formData.author}
+                        placeholder="Author name"
+                        onChange={handleInputChange("author")}
+                        helperText={errors.author || "Enter the author’s name"}
+                        error={Boolean(errors.author)}
+                        sx={{ mb: 2 }}
+                    />
+                </Box>
+
+                {/* Description Input */}
+                <Box sx={{ mb: 1 }}>
+                    <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
                         Description
                     </Typography>
                     <TextField
                         fullWidth
                         multiline
                         rows={5}
-                        variant="outlined"
                         placeholder="Book description"
                         value={formData.description}
                         onChange={handleInputChange("description")}
+                        helperText={
+                            errors.description || "Write a short description of the book"
+                        }
+                        error={Boolean(errors.description)}
                         sx={{ mb: 2 }}
                     />
                 </Box>
+
+                {errors.general && (
+                    <Alert severity="error" sx={{ mb: 2 }}>
+                        {errors.general}
+                    </Alert>
+                )}
 
                 <Box sx={{ width: "50%", m: "auto" }}>
                     <Button
@@ -197,12 +282,13 @@ export default function PublishBook() {
                         variant="outlined"
                         fullWidth
                         color="secondary"
+                        //disabled={!isFormValid()}
                         loading={isSubmitting}
                         loadingPosition="end"
-                        onClick={publishBook}
+                        onClick={createBook}
                         sx={{ borderRadius: 2 }}
                     >
-                        Publish
+                        {isSubmitting ? "Publishing..." : "Publish"}
                     </Button>
                 </Box>
             </Box>

@@ -31,18 +31,25 @@ from adobe.pdfservices.operation.pdfjobs.result.extract_pdf_result import (
     ExtractPDFResult,
 )
 from .config import PDF_SERVICES_CLIENT_ID, PDF_SERVICES_CLIENT_SECRET
+from adobe.pdfservices.operation.exception.exceptions import (
+    ServiceApiException,
+    ServiceUsageException,
+    SdkException,
+)
+from requests.exceptions import Timeout, ConnectionError
 
 # Initialize the logger
 logging.basicConfig(level=logging.INFO)
 
 
 class ExtractDataFromPDF:
-    def __init__(self, file: UploadFile):
+    def __init__(self):
         self.json_data: dict | None = None
         self.other_files: list[dict] = []
 
+    async def process(self, file: UploadFile):
         try:
-            input_stream = file.read()
+            input_stream = await file.read()
 
             # Initial setup, create credentials instance
             credentials = ServicePrincipalCredentials(
@@ -101,6 +108,33 @@ class ExtractDataFromPDF:
                     else:
                         self.other_files.append({"filename": filename, "data": content})
 
+            return self
+
+        except (Timeout, ConnectionError) as net_ex:
+            error_detail = extract_clean_error(net_ex)
+            logging.error(f"Network error occurred: {error_detail}")
+            raise ValueError(
+                f"Network timeout. Please check your connection and try again. {error_detail}"
+            )
+
         except (ServiceApiException, ServiceUsageException, SdkException) as e:
-            logging.exception(f"Exception encountered while executing operation: {e}")
-            raise ValueError(f"Exception encountered while executing operation: {e}")
+            error_detail = extract_clean_error(e)
+            logging.exception(
+                f"Exception encountered while executing operation: {error_detail}"
+            )
+            raise ValueError(
+                f"Exception encountered while executing operation: {error_detail}"
+            )
+
+        except Exception as e:
+            error_detail = extract_clean_error(e)
+            logging.exception(f"An unexpected error occurred. {error_detail}")
+            raise ValueError(
+                f"An unexpected error occurred while processing the PDF. {error_detail}"
+            )
+
+
+def extract_clean_error(e: Exception) -> str:
+    if hasattr(e, "args") and isinstance(e.args[0], tuple):
+        return str(e.args[0][1])
+    return str(e)

@@ -24,29 +24,27 @@ class BookController:
     @book_router.post("/publish-book")
     async def publish_book(
         self,
-        file_name: str = Form(...),
+        book_name: str = Form(...),
         description: str = Form(...),
         author: str = Form(...),
-        title: str = Form(...),
         file: UploadFile = File(...),
         cover_photo: UploadFile = File(...),
         main_photo: UploadFile = File(...),
     ):
         book_data = BookUploadData(
-            file_name=file_name,
+            book_name=book_name,
             description=description,
             author=author,
-            title=title,
             file=file,
             cover_photo=cover_photo,
             main_photo=main_photo,
         )
-        self.service.publish_book(book_data)
+
+        await self.service.publish_book(book_data)
         # You can now access text fields and files separately
         return {
-            "file_name": file_name,
+            "book_name": book_name,
             "description": description,
-            "title": title,
             "file": file.filename,
             "cover_photo": cover_photo.filename,
             "main_photo": main_photo.filename,
