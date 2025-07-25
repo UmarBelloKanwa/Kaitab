@@ -25,14 +25,18 @@ export default function Home() {
                     <Topics />
                 </Grid>
                 {/* Main Content - Full width on xs/sm, takes 6/12 on md, 5.5/12 on lg */}
-                <Grid size={5.5} sx={{ overflowY: "auto", height: "100%" }}>
-                    <MainContent />
+                <Grid size={5.5} sx={{
+                    overflowY: "auto", scrollbarWidth: "none", // Firefox
+                    '&::-webkit-scrollbar': { display: 'none' }, // Chrome, Safari
+                    height: "100%"
+                }}>
+                    < MainContent />
                 </Grid>
                 {/* Right Sidebar - Hidden on xs/sm, visible on md and up */}
                 <Grid size="grow">
                     <Description />
                 </Grid>
             </Grid>
-        </Box>
+        </Box >
     )
 }

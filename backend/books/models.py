@@ -21,6 +21,7 @@ class Book(SQLModel, table=True):
     main_photo_url: str
     name: str = Field(default=None)
     description: str = Field(default=None)
+    topic: str = Field(default=None)
 
     uploaded_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(

@@ -509,7 +509,7 @@ class AuthService:
         if not self.cookies or not self.cookies.refresh_token:
             raise exceptions.SESSION_NOT_FOUND_EXCEPTION
 
-        payload = utils.decode_jwt(self.cookies.refresh_token)
+        payload = utils.decode_refresh_token(self.cookies.refresh_token)
         user_id = payload.get("sub")
 
         statement = select(User).where(User.public_id == user_id)

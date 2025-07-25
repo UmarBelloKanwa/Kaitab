@@ -6,6 +6,7 @@ export const publishBook = (data: {
     pdfFile: File | null;
     author: string;
     name: string;
+    topic: string;
     description: string;
 }) => {
     const formData = new FormData();
@@ -14,6 +15,7 @@ export const publishBook = (data: {
     formData.append("book_name", data.name);
     formData.append("author", data.author);
     formData.append("description", data.description);
+    formData.append("topic", data.topic);
 
     // Append file fields (check for null)
     if (data.pdfFile) formData.append("file", data.pdfFile);

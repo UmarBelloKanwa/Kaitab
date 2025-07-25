@@ -24,10 +24,14 @@ export default async function refreshAccessToken(req: NextRequest) {
             // So it's used below
             return newResponse; // Allow request to continue with refreshed token
         } else {
+            const errorText = await refreshResponse.text();
+            console.error("Refresh token failed:", refreshResponse.status, errorText);
+
             // Refresh failed — redirect to login
             return NextResponse.redirect(new URL('/log-in', req.url));
         }
     } catch (err) {
+        console.log("refresh", err);
         return NextResponse.redirect(new URL('/log-in', req.url));
     }
 }

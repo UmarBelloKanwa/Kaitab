@@ -21,6 +21,8 @@ export default function PublishBook() {
         pdfFile: null as File | null,
         author: "",
         name: "",
+        topic: "",
+
         description: "",
     });
 
@@ -28,6 +30,7 @@ export default function PublishBook() {
         pdfFile: "",
         author: "",
         name: "",
+        topic: "",
         description: "",
         general: "",
     });
@@ -47,6 +50,7 @@ export default function PublishBook() {
                     pdfFile: "",
                     author: "",
                     name: "",
+                    topic: "",
                     description: "",
                     general: "",
                 });
@@ -62,6 +66,7 @@ export default function PublishBook() {
                     pdfFile: err.file || "",
                     author: err.author || "",
                     name: err.book_name || "",
+                    topic: err.topic || "",
                     description: err.description || "",
                     general:
                         imageErrors.length > 0
@@ -94,6 +99,7 @@ export default function PublishBook() {
             formData.name.trim() !== "" &&
             formData.author.trim() !== "" &&
             formData.description.trim() !== "" &&
+            formData.topic.trim() !== "" &&
             formData.coverPhoto !== null &&
             formData.mainPhoto !== null &&
             formData.pdfFile !== null &&
@@ -246,6 +252,20 @@ export default function PublishBook() {
                         onChange={handleInputChange("author")}
                         helperText={errors.author || "Enter the author’s name"}
                         error={Boolean(errors.author)}
+                        sx={{ mb: 2 }}
+                    />
+                </Box>
+                <Box sx={{ mb: 1 }}>
+                    <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
+                        Topic
+                    </Typography>
+                    <TextField
+                        fullWidth
+                        value={formData.name}
+                        placeholder="Book topic"
+                        onChange={handleInputChange("topic")}
+                        helperText={errors.name || "Enter the topic of the book"}
+                        error={Boolean(errors.name)}
                         sx={{ mb: 2 }}
                     />
                 </Box>

@@ -90,26 +90,27 @@ def create_refresh_token(subject: Union[str, Any]) -> dict:
     )
 
 
-def decode_jwt(token: str):
+def decode_jwt(token: str, secret=JWT_SECRET_KEY):
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid session, an unexpected error occured",
         )
     try:
-        return jwt.decode(token, JWT_SECRET_KEY, algorithms=[ALGORITHM])
-    except jwt.ExpiredSignatureError:
+        return jwt.decode(token, secret, algorithms=[ALGORITHM])
+    except jwt.ExpiredSignatureError as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Time out, Session expired, Please Log in",
         )
-    except InvalidTokenError:
+    except InvalidTokenError as e:
+        print("Invalid token error", e)
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid session, an unexpected error occured",
         )
 
-    except jwt.PyJWTError:
+    except jwt.PyJWTError as e:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid session, an unexpected error occured",
@@ -137,6 +138,14 @@ def decode_access_token(token: str | None) -> CurrentUser:
     if not token_dict or "sub" not in token_dict:
         raise err
     return CurrentUser(**token_dict)
+
+
+def decode_refresh_token(token: str):
+    if not token:
+        raise err
+
+    payload = decode_jwt(token=token, secret=JWT_REFRESH_SECRET_KEY)
+    return payload
 
 
 def generate_otp(length=6):

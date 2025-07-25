@@ -7,6 +7,7 @@ class BookUploadData(BaseModel):
     book_name: str = Field(..., min_length=3, max_length=100)
     description: str = Field(..., min_length=10, max_length=1000)
     author: str = Field(..., min_length=3, max_length=100)
+    topic: str | int = Field(...)
     file: UploadFile = Field(...)
     cover_photo: UploadFile = Field(...)
     main_photo: UploadFile = Field(...)

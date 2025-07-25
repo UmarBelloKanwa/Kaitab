@@ -27,6 +27,7 @@ class BookController:
         book_name: str = Form(...),
         description: str = Form(...),
         author: str = Form(...),
+        topic: str = Form(...),
         file: UploadFile = File(...),
         cover_photo: UploadFile = File(...),
         main_photo: UploadFile = File(...),
@@ -34,6 +35,7 @@ class BookController:
         book_data = BookUploadData(
             book_name=book_name,
             description=description,
+            topic=topic,
             author=author,
             file=file,
             cover_photo=cover_photo,
@@ -45,6 +47,7 @@ class BookController:
         return {
             "book_name": book_name,
             "description": description,
+            "topic": topic,
             "file": file.filename,
             "cover_photo": cover_photo.filename,
             "main_photo": main_photo.filename,

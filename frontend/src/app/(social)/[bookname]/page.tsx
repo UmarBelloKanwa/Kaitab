@@ -3,7 +3,7 @@
 import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { Box, Typography, Button, Tabs, Tab, Menu, MenuItem, IconButton, Chip } from "@mui/material" // Added Container import
+import { Box, Typography, Button, Tabs, Tab, Menu, MenuItem, IconButton, Chip, Paper } from "@mui/material" // Added Container import
 import CheckCircleIcon from "@mui/icons-material/CheckCircle"
 import NotificationsIcon from "@mui/icons-material/Notifications"
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown"
@@ -11,31 +11,31 @@ import SearchIcon from "@mui/icons-material/Search"
 import Container from '@mui/material/Container';
 import Avatar from '@mui/material/Avatar';
 import AccountCircle from '@mui/icons-material/AccountCircle';
+import Grid from "@mui/material/Grid";
+import TableOfContents from "@components/social/TableOfContent";
+import MainContent from "@components/social/Chapter";
+import Divider from '@mui/material/Divider';
 
 export default function Book() {
-    const [anchorEl, setAnchorEl] = React.useState<null | HTMLElement>(null)
-    const open = Boolean(anchorEl)
+    const [value, setValue] = React.useState(0)
 
-    const handleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-        setAnchorEl(event.currentTarget)
-    }
-
-    const handleClose = () => {
-        setAnchorEl(null)
-    }
-
-    // State for active tab, defaulting to 'playlists'
-    const [value, setValue] = React.useState("playlists")
-
-    const handleChange = (event: React.SyntheticEvent, newValue: string) => {
+    const handleChange = (event: React.SyntheticEvent, newValue: number) => {
         setValue(newValue)
     }
 
+    const small = (v: string) => (<Typography variant="caption"> {v} </Typography>)
+
     return (
-        <Container sx={{ mt: 1 }}>
-            <Box sx={{ minHeight: "100vh", bgcolor: "grey.950", color: "white" }}>
+        <Container maxWidth={false} disableGutters sx={{ mt: 1, width: "100%" }}>
+            <Container >
+
                 {/* Banner Image */}
-                <Box sx={{ bgcolor: "background.paper", width: "100%", height: { xs: 200, md: 250, }, overflow: "hidden", border: "1px solid rgba(33, 19, 116, 0.3)", mt: 1, borderRadius: 2 }}>
+                <Box sx={{
+                    bgcolor: "background.paper", width: "100%",
+                    height: { xs: 200, md: 211, }, overflow: "hidden",
+                    border: "1px solid rgba(33, 19, 116, 0.3)",
+                    mt: 1, borderRadius: 3,
+                }}>
                     {/* <Image
                         src="/images/y-combinator-banner.png"
                         alt="Y Combinator Channel Banner"
@@ -52,16 +52,17 @@ export default function Book() {
                         display: "flex",
                         flexDirection: { xs: "column", md: "row" },
                         alignItems: { xs: "flex-start", md: "center" },
-                        gap: { xs: 2, md: 5 },
-                        width: "95%",
-                        m: "auto"
+                        gap: { xs: 2, md: 3 },
+                        width: "93%",
+                        m: "auto",
+                        mt: 1.5,
                     }}
                 >
                     <Box
                         sx={{
                             width: { xs: 96, md: 170 },
                             height: { xs: 96, md: 170 },
-                            mt: -3.7,
+                            mt: 0,
                             bgcolor: "background.paper",
                             border: "1px solid rgba(33, 19, 116, 0.3)", borderRadius: "10%"
                         }}
@@ -75,7 +76,7 @@ export default function Book() {
                                     priority
                             /> */}
                     </Box>
-                    <Box sx={{ flex: 1, display: "flex", flexDirection: "column", gap: 0.5 }}>
+                    <Box sx={{ flex: 1, display: "flex", flexDirection: "column", gap: 0 }}>
                         <Box sx={{ display: "flex", alignItems: "center", gap: 1 }}>
                             <Typography
                                 variant="h4"
@@ -85,13 +86,18 @@ export default function Book() {
                                 Atomic Habits
                             </Typography>
                         </Box>
-                        <Chip
-                            avatar={<AccountCircle />}
-                            label="Avatar"
-                            sx={{ width: "fit-content", py: 0, }}
 
-                        />
-                        <Typography variant="body2" sx={{ color: "grey.400" }}>
+                        <Typography variant="caption" sx={{ color: "grey.400", mb: 0.7 }}> Philosophy </Typography>
+                        <Typography variant="caption" sx={{ color: "grey.400", mb: 1 }}>
+                            <Chip
+                                component="span"
+                                avatar={<AccountCircle />}
+                                label="James Clear"
+                                variant="outlined"
+                                sx={{ color: "grey.400", width: "fit-content", fontSize: "small", m: 0, p: 0 }}
+                            />
+                        </Typography>
+                        <Typography variant="caption" sx={{ color: "grey.400" }}>
                             1.93M followers
                             <Box component="span" sx={{ mx: 1 }}>
                                 •
@@ -99,72 +105,108 @@ export default function Book() {
                             720 readers
                         </Typography>
 
-                        <Box sx={{ pt: 1, display: "flex", gap: 1 }}>
-                            <Chip label="Follow" icon={<NotificationsIcon />} />
-                            <Chip label="Ask" icon={<NotificationsIcon />} />
+                        <Box sx={{ pt: 1, display: "flex", gap: 1, "& > *": { fontSize: "small", } }}>
+                            <Chip variant="outlined" label="Follow" icon={<NotificationsIcon />} size="small" sx={{ fontSize: "small", p: 1, py: 1.7 }} />
+                            <Chip variant="outlined" label="Ask" icon={<NotificationsIcon />} size="small" sx={{ fontSize: "small", p: 1, py: 1.7 }} />
                         </Box>
                     </Box>
                 </Box>
-
                 {/* Navigation Tabs */}
-                <Box sx={{ borderBottom: 1, borderColor: "grey.700" }}>
-                    <Container sx={{ px: { xs: 2, sm: 3, md: 4 } }}>
-                        <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
-                            <Tabs
-                                value={value}
-                                onChange={handleChange}
-                                aria-label="channel navigation tabs"
-                                variant="scrollable"
-                                scrollButtons="auto"
-                                allowScrollButtonsMobile
+                <Box sx={{ borderTop: 1, borderColor: "divider", ml: 3, px: 1, mt: 5, width: "fit-content", borderRadius: 0 }}>
+                    <Tabs value={value} onChange={handleChange} aria-label="main feed tabs" sx={{ mt: 0 }}>
+                        {["Chapters", "Questions", "Author", "About"].map((label, index) => (
+                            <Tab key={index} label={<Chip label={label} variant="outlined" />} sx={{ textTransform: 'none', fontWeight: 500 }} />
+                        ))}
+                    </Tabs>
+                </Box>
+            </Container>
+
+            {/* Container for content*/}
+            <Container
+                maxWidth={false}
+                disableGutters
+                sx={{
+                    position: "sticky",
+                    top: 0,
+                    height: "100vh",
+                    width: "90%",
+                    overflow: "hidden",
+                    zIndex: 10,
+                    bgcolor: "background.default",
+                    m: "auto",
+                    py: 2,
+                }}
+            >
+                <Grid container columns={{ xs: 4, sm: 8, md: 12 }} sx={{ height: "100%", gap: 0.5 }}>
+                    {/* Left Column (not scrollable) */}
+                    <Grid
+                        size={{ xs: 4, sm: 8, md: 3 }}
+                        sx={{
+                            height: "fit-content",
+                            maxHeight: "100%",
+                            overflow: "hidden",
+                            overflowY: "auto",
+                            scrollbarWidth: "none", // Firefox
+                            '&::-webkit-scrollbar': { display: 'none' }, // Chrome, Safari
+                        }}
+                    >
+                        <Paper variant="elevation" elevation={0} sx={{
+                            p: 2,
+                            mb: 2,
+                            border: "1px solid rgba(33, 19, 116, 0.3)",
+                            borderRadius: 2
+                        }}>
+                            <h2 style={{ marginTop: 0, marginBottom: 2 }}>Intro</h2>
+                            <Typography
+                                component="div"
                                 sx={{
-                                    "& .MuiTabs-indicator": {
-                                        backgroundColor: "white",
-                                    },
-                                    "& .MuiTab-root": {
-                                        color: "grey.300",
-                                        textTransform: "none",
-                                        minWidth: "auto",
-                                        px: { xs: 1.5, md: 2 },
-                                        py: 1.5,
-                                        "&:hover": {
-                                            color: "white",
-                                        },
-                                    },
-                                    "& .Mui-selected": {
-                                        color: "white !important",
-                                        fontWeight: "medium",
-                                    },
+                                    whiteSpace: "pre-wrap",
+                                    wordBreak: "break-word",
+                                    lineHeight: 1.6,
+                                    width: "100%",
+                                    overflowY: "hidden",
                                 }}
                             >
-                                <Tab label="Home" value="home" component={Link} href="#" />
-                                <Tab label="Videos" value="videos" component={Link} href="#" />
-                                <Tab label="Shorts" value="shorts" component={Link} href="#" />
-                                <Tab label="Live" value="live" component={Link} href="#" />
-                                <Tab label="Podcasts" value="podcasts" component={Link} href="#" />
-                                <Tab label="Playlists" value="playlists" component={Link} href="#" />
-                                <Tab label="Posts" value="posts" component={Link} href="#" />
-                            </Tabs>
-                            <IconButton sx={{ color: "grey.300", "&:hover": { color: "white" } }}>
-                                <SearchIcon />
-                                <Box component="span" sx={{ srOnly: true }}>
-                                    Search
-                                </Box>
-                            </IconButton>
-                        </Box>
-                    </Container>
-                </Box>
+                                {`All the world is changing around technology and you may contribute a line of code. What will yours be?
 
-                {/* Placeholder for content below tabs */}
-                <Container sx={{ px: { xs: 2, sm: 3, md: 4 }, py: 4 }}>
-                    <Typography variant="h6" sx={{ fontWeight: "semibold", color: "grey.300" }}>
-                        Channel Content Goes Here
-                    </Typography>
-                    <Typography variant="body1" sx={{ color: "grey.400", mt: 1 }}>
-                        This area would display videos, playlists, or other channel content.
-                    </Typography>
-                </Container>
-            </Box>
-        </Container>
+Subscribe for startup advice, founder stories, and a look inside Y Combinator.`}
+                            </Typography>
+                        </Paper>
+
+                        <TableOfContents />
+                    </Grid>
+
+                    {/* Middle Column (scrollable) */}
+                    <Grid
+                        size={{ xs: 4, sm: 8, md: 5.5 }}
+                        sx={{
+                            height: "100%",
+                            overflowY: "auto",
+                            p: 0,
+                            scrollbarWidth: "none", // Firefox
+                            '&::-webkit-scrollbar': { display: 'none' }, // Chrome, Safari
+                        }}
+                    >
+                        <MainContent />
+                    </Grid>
+
+                    {/* Right Column (not scrollable) */}
+                    <Grid
+                        size={{ xs: 4, sm: 8, md: "grow" }}
+                        sx={{
+                            height: "100%",
+                            overflow: "hidden",
+                            p: 0,
+                            borderRadius: 3,
+                            bgcolor: "background.paper",
+                            border: "1px solid rgba(33, 19, 116, 0.3)",
+                        }}
+                    >
+                        <Box sx={{ height: "100%" }} />
+                    </Grid>
+                </Grid>
+            </Container>
+
+        </Container >
     )
 }
