@@ -27,8 +27,7 @@ class AuthService:
         self.cookies = auth_cookies
 
     def get_signup_contact(self, contact: UserContact):
-        return utils.create_jwt_token(
-            key="auth_flow",
+        return utils.create_auth_flow_token(
             payload={
                 "flow_type": FlowType.SIGNUP,
                 "contact": contact.contact,
@@ -37,8 +36,7 @@ class AuthService:
         )
 
     def get_login_contact(self, contact: UserContact):
-        return utils.create_jwt_token(
-            key="auth_flow",
+        return utils.create_auth_flow_token(
             payload={
                 "flow_type": FlowType.LOGIN,
                 "step": LoginStep.PASSWORD,
@@ -97,8 +95,7 @@ class AuthService:
         # Send OTP to user's email or phone
         print(f"OTP sent to {auth_flow.contact.contact_type} {contact}: {num_otp}")
 
-        jwt = utils.create_jwt_token(
-            key="auth_flow",
+        jwt = utils.create_auth_flow_token(
             payload={
                 "flow_type": FlowType.SIGNUP,
                 "contact": contact,
@@ -273,8 +270,7 @@ class AuthService:
                 ],
             )
         if not user.is_verified:
-            jwt = utils.create_jwt_token(
-                key="auth_flow",
+            jwt = utils.create_auth_flow_token(
                 payload={
                     "flow_type": FlowType.SIGNUP,
                     "contact": contact,
@@ -328,8 +324,7 @@ class AuthService:
         # Send OTP to user's email or phone
         print(f"OTP sent to {user.contact}: {num_otp}")
 
-        jwt = utils.create_jwt_token(
-            key="auth_flow",
+        jwt = utils.create_auth_flow_token(
             payload={
                 "flow_type": FlowType.RESET_PASSWORD,
                 "contact": contact,
@@ -462,8 +457,7 @@ class AuthService:
         self.session.commit()
         self.session.refresh(user)
 
-        jwt_token = utils.create_jwt_token(
-            key="auth_flow",
+        jwt_token = utils.create_auth_flow_token(
             payload={
                 "flow_type": FlowType.RESET_PASSWORD,
                 "contact": contact,

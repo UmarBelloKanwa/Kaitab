@@ -30,7 +30,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     lifespan=lifespan,
-    servers=[{"url": "http://localhost:3000", "description": "Backend API"}],
+    servers=[{"url": "http://localhost:8000", "description": "Backend API"}],
     root_path="/api/py",
 )
 

@@ -29,8 +29,7 @@ def auth_jwt_dict(
         "value": jwt,
         "httponly": True,
         "secure": IS_PRODUCTION,  # False for local development
-        "domain": "localhost",
-        "samesite": "strict",
+        "samesite": "lax",  # for multi access
         "path": "/",
         "max_age": max_age * 60,  # in seconds
         "expires": expires_at,
@@ -38,9 +37,8 @@ def auth_jwt_dict(
 
 
 # Auth flow token
-def create_jwt_token(
+def create_auth_flow_token(
     payload: Dict[str, Any],
-    key: str,
 ) -> dict:
     expiration = datetime.utcnow() + timedelta(minutes=AUTH_FLOW_EXPIRES_MINUTES)
     payload.update({"exp": expiration})
@@ -50,9 +48,11 @@ def create_jwt_token(
     # PyJWT 2.x returns a string; in older versions, decode manually
     if isinstance(token, bytes):
         return auth_jwt_dict(
-            max_age=AUTH_FLOW_EXPIRES_MINUTES, jwt=token.decode("utf-8"), key=key
+            max_age=AUTH_FLOW_EXPIRES_MINUTES,
+            jwt=token.decode("utf-8"),
+            key="auth_flow",
         )
-    return auth_jwt_dict(max_age=AUTH_FLOW_EXPIRES_MINUTES, jwt=token, key=key)
+    return auth_jwt_dict(max_age=AUTH_FLOW_EXPIRES_MINUTES, jwt=token, key="auth_flow")
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:

@@ -49,7 +49,7 @@ export default async function authFlowMiddleware(req: NextRequest) {
     }
 
     if (!authFlow || !authFlow?.contact) {
-        const url = route.startsWith(authConst.CREATE_ACCOUNT) ? `/${authConst.CREATE_ACCOUNT}` : `/${authConst.LOGIN}`;
+        const url = route.startsWith(authConst.CREATE_ACCOUNT) ? `${authConst.CREATE_ACCOUNT}` : `${authConst.LOGIN}`;
         return NextResponse.redirect(new URL(url, req.url));
     }
 

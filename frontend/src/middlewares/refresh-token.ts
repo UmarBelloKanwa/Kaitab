@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 export default async function refreshAccessToken(req: NextRequest) {
     try {
 
-        const refreshResponse = await fetch(`${process.env.NEXT_PUBLIC_API_BASE_URL}auth/refresh`, {
+        const refreshResponse = await fetch(new URL('/api/py/auth/refresh', req.url), {
             method: 'POST',
             credentials: 'include', // Required to send cookies
             headers: {
