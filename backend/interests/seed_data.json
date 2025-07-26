@@ -3,10 +3,7 @@
         "Self-help",
         "Productivity",
         "Mindfulness",
-        "Psychology",
         "Motivation",
-        "Philosophy",
-        "Mental health",
         "Emotional intelligence",
         "Life skills",
         "Goal setting"
@@ -24,16 +21,25 @@
         "Faith and belief"
     ],
     "Culture & Society": [
-        "African literature",
-        "African history",
         "Global cultures",
         "Race & identity",
         "Gender & society",
-        "History",
-        "Anthropology",
-        "Political thought",
         "Post-colonial studies",
-        "Indigenous wisdom"
+        "Indigenous wisdom",
+        "Political thought"
+    ],
+    "History & Humanities": [
+        "History",
+        "African history",
+        "Philosophy",
+        "Literature",
+        "Languages",
+        "Cultural Studies",
+        "Art History",
+        "Musicology",
+        "Classics",
+        "Theater Studies",
+        "Religion"
     ],
     "Business & Leadership": [
         "Entrepreneurship",
@@ -101,7 +107,6 @@
         "Calligraphy",
         "Film & cinema",
         "Aesthetics",
-        "Art history",
         "Design thinking",
         "Fashion & culture",
         "Urban creativity"
@@ -117,5 +122,53 @@
         "Stress management",
         "Wellness routines",
         "Natural healing"
+    ],
+    "Natural Sciences": [
+        "Physics",
+        "Chemistry",
+        "Biology",
+        "Earth Science",
+        "Astronomy",
+        "Environmental Science",
+        "Ecology",
+        "Geology",
+        "Oceanography"
+    ],
+    "Formal Sciences": [
+        "Mathematics",
+        "Statistics",
+        "Logic",
+        "Computer Science",
+        "Systems Science",
+        "Information Theory"
+    ],
+    "Social Sciences": [
+        "Psychology",
+        "Sociology",
+        "Anthropology",
+        "Economics",
+        "Political Science",
+        "Human Geography",
+        "Archaeology",
+        "Linguistics",
+        "Education"
+    ],
+    "Applied Sciences": [
+        "Engineering",
+        "Medicine",
+        "Nursing",
+        "Architecture",
+        "Agriculture",
+        "Law",
+        "Environmental Management"
+    ],
+    "Interdisciplinary Studies": [
+        "Cognitive Science",
+        "Environmental Studies",
+        "Gender Studies",
+        "Media Studies",
+        "Ethnic Studies",
+        "Urban Studies",
+        "Science and Technology Studies"
     ]
 }

@@ -13,6 +13,7 @@ import CameraAlt from "@mui/icons-material/CameraAlt";
 import FileUpload from "@components/social/FileUpload";
 import { publishBook } from "@/lib/features/social/social";
 import Alert from "@components/auth/ErrAlert";
+import AddBookTopic from "@/components/social/AddBookTopic";
 
 export default function PublishBook() {
     const [formData, setFormData] = useState({
@@ -259,15 +260,10 @@ export default function PublishBook() {
                     <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
                         Topic
                     </Typography>
-                    <TextField
-                        fullWidth
-                        value={formData.name}
-                        placeholder="Book topic"
-                        onChange={handleInputChange("topic")}
-                        helperText={errors.name || "Enter the topic of the book"}
-                        error={Boolean(errors.name)}
-                        sx={{ mb: 2 }}
+                    <AddBookTopic
+                        onChange={() => handleInputChange("topic")}
                     />
+
                 </Box>
 
                 {/* Description Input */}
