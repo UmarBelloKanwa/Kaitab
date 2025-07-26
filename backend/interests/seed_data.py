@@ -5,9 +5,10 @@ import os
 import json
 import os
 
-seed_data_path = os.path.join(os.path.dirname(__file__), 'seed_data.json')
-with open(seed_data_path, 'r') as f:
+seed_data_path = os.path.join(os.path.dirname(__file__), "seed_data.json")
+with open(seed_data_path, "r") as f:
     categories_data = json.load(f)
+
 
 def seed_categories_and_interests():
     session_generator = get_session()
@@ -16,7 +17,9 @@ def seed_categories_and_interests():
     try:
         for category_name, interest_list in categories_data.items():
             # Check if category exists
-            category = session.exec(select(Category).where(Category.name == category_name)).first()
+            category = session.exec(
+                select(Category).where(Category.name == category_name)
+            ).first()
             if not category:
                 category = Category(name=category_name)
                 session.add(category)
@@ -24,7 +27,9 @@ def seed_categories_and_interests():
                 session.refresh(category)
 
             for interest_name in interest_list:
-                statement = select(Interest).where(Interest.name == interest_name, Interest.category_id == category.id)
+                statement = select(Interest).where(
+                    Interest.name == interest_name, Interest.category_id == category.id
+                )
                 exists = session.exec(statement).first()
                 if not exists:
                     interest = Interest(name=interest_name, category_id=category.id)

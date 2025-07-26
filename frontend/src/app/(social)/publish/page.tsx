@@ -13,7 +13,7 @@ import CameraAlt from "@mui/icons-material/CameraAlt";
 import FileUpload from "@components/social/FileUpload";
 import { publishBook } from "@/lib/features/social/social";
 import Alert from "@components/auth/ErrAlert";
-import AddBookTopic from "@/components/social/AddBookTopic";
+import AddBookTopic from "@components/social/AddBookTopic";
 
 export default function PublishBook() {
     const [formData, setFormData] = useState({
@@ -42,7 +42,8 @@ export default function PublishBook() {
 
     const createBook = (e: React.MouseEvent<HTMLButtonElement>) => {
         e.preventDefault();
-        //if (!isFormValid()) { return }
+        if (!isFormValid()) { return }
+
         setIsSubmitting(true);
 
         publishBook(formData)
@@ -264,6 +265,14 @@ export default function PublishBook() {
                         onChange={() => handleInputChange("topic")}
                     />
 
+                    {/* <TextField
+                        fullWidth
+                        value={formData.name}
+                        placeholder="Book topic"
+                        helperText={errors.name || "Enter the topic of the book"}
+                        error={Boolean(errors.name)}
+                        sx={{ mb: 2 }}
+                    /> */}
                 </Box>
 
                 {/* Description Input */}
@@ -298,7 +307,7 @@ export default function PublishBook() {
                         variant="outlined"
                         fullWidth
                         color="secondary"
-                        //disabled={!isFormValid()}
+                        disabled={!isFormValid()}
                         loading={isSubmitting}
                         loadingPosition="end"
                         onClick={createBook}
