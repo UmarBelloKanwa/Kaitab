@@ -4,11 +4,11 @@ from .schemas import BookUploadData
 from .models import Book
 from ..database import supabase
 from uuid import uuid4
-from fastapi import UploadFile, HTTPException
+from fastapi import UploadFile
 from .extract_pdf_data import ExtractDataFromPDF
 from ..topics.models import Topic
 from typing import List
-from .utils import generate_slug
+from ..exceptions import BaseAppException
 
 
 class BookService:
@@ -21,27 +21,53 @@ class BookService:
 
     async def publish_book(self, book_data: BookUploadData):
         if not book_data.file:
-            raise ValueError("Not found uploaded file")
+            raise BaseAppException(
+                message="Not found uploaded file",
+                errors=[
+                    {
+                        "field": "pdfFile",
+                        "message": "Not found uploaded file",
+                    }
+                ],
+            )
 
         if not book_data.file.filename:
-            raise ValueError("Uploaded file must have a valid filename")
+            raise BaseAppException(
+                message="Uploaded file must have a valid filename",
+                errors=[
+                    {
+                        "field": "pdfFile",
+                        "message": "Uploaded file must have a valid filename",
+                    }
+                ],
+            )
 
         if not supabase:
             print("Supabase checking", supabase)
             raise ValueError("An internal error occured")
-        
+
         existed_slug = select(Book).where(Book.slug == book_data.slug)
         existed_slug = self.session.exec(existed_slug).first()
         if existed_slug:
-            raise ValueError("Slug already exists, please choose another one")
+            raise BaseAppException(
+                message="Slug already exists, please choose another one",
+                errors=[
+                    {
+                        "field": "slug",
+                        "message": "Slug already exists, please choose another one",
+                    }
+                ],
+            )
+
         get_file_extension = lambda filename: (
             filename.split(".")[-1] if "." in filename else ""
         )
 
-        statement = select(Book).where(Book.name == book_data.book_name)
-        existing_book = self.session.exec(statement).first()
-        if existing_book:
-            raise ValueError("Already published a book with this name")
+        # Books are not unique by name, so we don't check for existing books by name.
+        # statement = select(Book).where(Book.name == book_data.book_name)
+        # existing_book = self.session.exec(statement).first()
+        # if existing_book:
+        #     raise ValueError("Already published a book with this name")
 
         extractor = ExtractDataFromPDF()
         extracted_data = await extractor.process(file=book_data.file)
@@ -98,9 +124,15 @@ class BookService:
                 try:
                     existing_topic_ids.append(int(t.topic_id))
                 except (ValueError, TypeError):
-                    raise HTTPException(
-                        status_code=400, detail=f"Invalid topic ID: {t.topic_id}"
-                    )
+                    raise BaseAppException(
+                        message=f"Invalid topic ID: {t.topic_id}",
+                        errors=[
+                            {
+                                "field": "topics",
+                                "message": f"Invalid topic ID: {t.topic_id}",
+                        }
+                    ],
+                )
 
         custom_topics = [t for t in book_data.topics if t.is_custom]
 

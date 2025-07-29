@@ -162,7 +162,12 @@ export default function PublishBook() {
         }));
     };
 
-    const origin = typeof window !== "undefined" ? window.location.hostname : "here.com";
+    const [origin, setOrigin] = useState<string>("here.com");
+    React.useEffect(() => {
+        if (typeof window !== "undefined") {
+            setOrigin(window.location.origin);
+        }
+    }, []);
     return (
         <Container>
             <h1>Publish Book</h1>

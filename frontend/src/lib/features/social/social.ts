@@ -39,5 +39,6 @@ export const publishBook = (data: FormData) => {
         headers: {
             "Content-Type": "multipart/form-data",
         },
+        timeout: 0, // disable timeout
     });
 };
