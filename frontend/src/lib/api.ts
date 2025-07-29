@@ -33,7 +33,7 @@ export const api = axios.create({
 
 // Response interceptor
 api.interceptors.response.use(
-    (response) => response.data,
+    (response) => response.data || response,
     async (error) => {
 
         const originalRequest = error.config;

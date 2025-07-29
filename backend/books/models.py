@@ -3,8 +3,14 @@ from sqlalchemy.dialects.postgresql import JSONB
 from typing import Optional, Dict, List, TYPE_CHECKING
 from datetime import datetime, date, timedelta
 from sqlalchemy import JSON, Column
-from ..topics.models import Topic, UserTopicLink, BookTopicLink
+from ..topics.models import UserTopicLink, BookTopicLink
+from sqlalchemy.orm import Mapped, mapped_column
 import uuid
+
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from ..topics.models import Topic  # or wherever your Topic class is
 
 
 class Book(SQLModel, table=True):
@@ -23,7 +29,10 @@ class Book(SQLModel, table=True):
     main_photo_url: str
     name: str = Field(nullable=False)
     description: str = Field(default=None)
-    topics: List[Topic] = Relationship(back_populates="books", link_model=BookTopicLink)
+
+    topics: Mapped[List["Topic"]] = Relationship(
+        back_populates="books", link_model=BookTopicLink
+    )
 
     custom_topics: List[Dict] = Field(
         default_factory=list, sa_column=Column(JSONB)  # or Column(JSON) for SQLite
@@ -33,30 +42,3 @@ class Book(SQLModel, table=True):
     updated_at: datetime = Field(
         default_factory=datetime.utcnow
     )  # update updated_at manually on every update.
-
-
-# class BookText(SQLModel, table=True):
-#     id: Optional[int] = Field(default=None, primary_key=True)
-#     public_id: uuid.UUID = Field(
-#         default_factory=uuid.uuid4, index=True, unique=True, nullable=False
-#     )
-#     book_id: int = Field(foreign_key="book.id")
-#     raw_text: str
-#     extracted_at: datetime = Field(default_factory=datetime.utcnow)
-
-
-# class BookElement(SQLModel, table=True):
-#     id: Optional[int] = Field(default=None, primary_key=True)
-#     public_id: uuid.UUID = Field(
-#         default_factory=uuid.uuid4, index=True, unique=True, nullable=False
-#     )
-#     book_id: int = Field(foreign_key="book.id")
-#     type: str
-#     text: Optional[str] = None
-#     page_number: Optional[int] = 0
-#     order_in_document: int
-
-#     image_url: Optional[str] = None
-#     link_url: Optional[str] = None
-#     table_data: Optional[str] = None
-#     metadata_json: Optional[str] = None

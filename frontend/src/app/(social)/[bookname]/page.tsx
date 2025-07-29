@@ -3,7 +3,16 @@
 import * as React from "react"
 import Image from "next/image"
 import Link from "next/link"
-import { Box, Typography, Button, Tabs, Tab, Menu, MenuItem, IconButton, Chip, Paper } from "@mui/material" // Added Container import
+import MenuItem from "@mui/material/MenuItem";
+import Menu from "@mui/material/Menu";
+import IconButton from "@mui/material/IconButton";
+import Chip from "@mui/material/Chip";
+import Paper from "@mui/material/Paper";
+import Box from "@mui/material/Box";
+import Tabs from "@mui/material/Tabs";
+import Tab from "@mui/material/Tab";
+import Button from "@mui/material/Button";
+import Typography from "@mui/material/Typography";
 import CheckCircleIcon from "@mui/icons-material/CheckCircle"
 import NotificationsIcon from "@mui/icons-material/Notifications"
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown"
@@ -16,8 +25,8 @@ import TableOfContents from "@components/social/TableOfContent";
 import MainContent from "@components/social/Chapter";
 import Divider from '@mui/material/Divider';
 
-export default function Book() {
-    const [value, setValue] = React.useState(0)
+export default function BookPage() {
+    const [value, setValue] = React.useState(0);
 
     const handleChange = (event: React.SyntheticEvent, newValue: number) => {
         setValue(newValue)
@@ -206,7 +215,6 @@ Subscribe for startup advice, founder stories, and a look inside Y Combinator.`}
                     </Grid>
                 </Grid>
             </Container>
-
         </Container >
     )
 }

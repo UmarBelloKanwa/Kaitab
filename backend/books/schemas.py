@@ -1,8 +1,9 @@
 from pydantic import BaseModel, Field, field_validator
 from fastapi import UploadFile
-from typing import Optional, List, Union
+from typing import Optional, List, Union, Dict
+from uuid import UUID
+from datetime import datetime
 import os
-import re
 
 RESERVED_SLUGS = {
     "auth",
@@ -76,3 +77,30 @@ class BookUploadData(BaseModel):
         if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
             raise ValueError("Image must be in jpg, jpeg, png, or webp format.")
         return upload_file
+
+
+class TopicResponse(BaseModel):
+    name: str
+    category: str
+
+    class Config:
+        from_attributes = True
+
+
+class BookResponse(BaseModel):
+    slug: str
+    public_id: UUID
+    author: str
+    content: Dict
+    file_url: str
+    cover_photo_url: str
+    main_photo_url: str
+    name: str
+    topics: list[TopicResponse]
+    description: str | None
+    custom_topics: List[TopicResponse]
+    uploaded_at: datetime
+    updated_at: datetime
+
+    class Config:
+        from_attributes = True

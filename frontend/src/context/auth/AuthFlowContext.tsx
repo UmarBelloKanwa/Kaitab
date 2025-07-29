@@ -1,7 +1,6 @@
 'use client';
 
-import { createContext, useContext, useEffect } from 'react';
-import { useRouter } from 'next/navigation';
+import { createContext, useContext } from 'react';
 
 type AuthFlowContextType = {
   contact: { value: string, type: 'email' | 'phone' } | null;
@@ -16,14 +15,6 @@ export const AuthFlowProvider = ({
   children: React.ReactNode;
   contact?: { value: string, type: 'email' | 'phone' } | null;
 }) => {
-
-  const router = useRouter();
-
-  // useEffect(() => {
-  //   if (!contact?.value) {
-  //     router.push('/sign-up'); // fallback route
-  //   }
-  // }, [contact, router])
 
   return (
     <AuthFlowContext.Provider value={{ contact }}>

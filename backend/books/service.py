@@ -9,6 +9,7 @@ from .extract_pdf_data import ExtractDataFromPDF
 from ..topics.models import Topic
 from typing import List
 from ..exceptions import BaseAppException
+from sqlalchemy.orm import selectinload
 
 
 class BookService:
@@ -130,9 +131,9 @@ class BookService:
                             {
                                 "field": "topics",
                                 "message": f"Invalid topic ID: {t.topic_id}",
-                        }
-                    ],
-                )
+                            }
+                        ],
+                    )
 
         custom_topics = [t for t in book_data.topics if t.is_custom]
 
@@ -163,4 +164,22 @@ class BookService:
         self.session.commit()
         self.session.refresh(book)
 
-        return book
+        book_dict = book.model_dump()
+        book_dict.pop("id", None)
+
+        return book_dict
+
+    async def get_book_by_name_slug(self, bookname: str):
+        statement = (
+            select(Book).options(selectinload(Book.topics)).where(Book.slug == bookname)
+        )
+        
+        book = self.session.exec(statement).first()
+
+        if not book:
+            raise ValueError("No book found")
+
+        book_dict = book.model_dump()
+        book_dict.pop("id", None)
+
+        return book_dict

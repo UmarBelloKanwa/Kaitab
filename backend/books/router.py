@@ -6,14 +6,13 @@ from fastapi import (
     Form,
     status,
     HTTPException,
-    Request,
 )
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
-from .schemas import BookUploadData, SelectedTopic
+from .schemas import BookUploadData, SelectedTopic, BookResponse
 from .service import BookService
 from .dependencies import get_db_session
-from typing import Optional, List
+from typing import List
 import json
 
 
@@ -55,13 +54,22 @@ class BookController:
             main_photo=main_photo,
         )
 
-        await self.service.publish_book(book_data)
+        book = await self.service.publish_book(book_data)
+        if not book:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Failed to publish book.",
+            )
         # You can now access text fields and files separately
-        return {
-            "book_name": book_name,
-            "description": description,
-            "topics": topics,
-            "file": file.filename,
-            "cover_photo": cover_photo.filename,
-            "main_photo": main_photo.filename,
-        }
+        response = JSONResponse(
+            content={
+                "message": "Book published successfully",
+                "data": book,
+            },
+            status_code=status.HTTP_200_OK,
+        )
+
+    @book_router.get("{booknaame}", response_model=BookResponse)
+    async def get_book_by_name_slug(self, bookname: str):
+        book = self.service.get_book_by_name_slug(bookname)
+        return book
