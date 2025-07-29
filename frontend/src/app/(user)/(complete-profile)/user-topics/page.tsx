@@ -1,7 +1,7 @@
 'use client';
 
 import * as React from "react";
-import useUserInterests from "@hooks/user/useUserInterests";
+import useUserTopics from "@hooks/user/useUserTopics";
 import Box from "@mui/material/Box";
 import Paper from "@mui/material/Paper";
 import Typography from "@mui/material/Typography";
@@ -19,24 +19,24 @@ import { useTranslations } from "next-intl";
 // Optional props (if passed via props in future)
 const maxSelections = 15;
 
-export default function UserInterestsPage() {
-    const t = useTranslations("user.userInterests");
+export default function UserTopicsPage() {
+    const t = useTranslations("user.userTopics");
     const {
-        loadingInterest,
-        selectedInterests,
+        loadingTopic,
+        selectedTopics,
         searchTerm,
         expandedCategories,
-        allInterests,
+        allTopics,
         filteredCategories,
-        handleAddInterest,
-        handleRemoveInterest,
+        handleAddTopic,
+        handleRemoveTopic,
         handleSearchChange,
         handleClearSearch,
         handleAccordionChange,
         errors,
-        submitInterests,
+        submitTopics,
         isSubmitting,
-    } = useUserInterests({ maxSelections });
+    } = useUserTopics({ maxSelections });
 
     return (
         <Cus.Stack sx={{
@@ -84,21 +84,21 @@ export default function UserInterestsPage() {
                     />
 
                     <Typography variant="caption" color="text.secondary" sx={{ textAlign: "center" }}>
-                        {t("selectUpto")} {maxSelections} {t("interestMatchPreference")}
+                        {t("selectUpto")} {maxSelections} {t("topicMatchPreference")}
                     </Typography>
 
-                    {/* Selected Interests */}
-                    {selectedInterests.length > 0 && (
+                    {/* Selected Topics */}
+                    {selectedTopics.length > 0 && (
                         <Cus.Card variant="outlined" sx={{ pt: 1, pb: 1, borderRadius: "1em" }}>
                             <Typography component="h1" variant="h3" sx={{ fontSize: "17px", m: 0 }}>
-                                {t("selectedInterests")}  ({selectedInterests.length}/{maxSelections})
+                                {t("selectedTopics")}  ({selectedTopics.length}/{maxSelections})
                             </Typography>
                             <Stack direction="row" spacing={1} sx={{ flexWrap: "wrap", gap: 1 }}>
-                                {selectedInterests.map((interest) => (
+                                {selectedTopics.map((topic) => (
                                     <Chip
-                                        key={interest.id}
-                                        label={interest.name}
-                                        onDelete={() => handleRemoveInterest(interest.id)}
+                                        key={topic.id}
+                                        label={topic.name}
+                                        onDelete={() => handleRemoveTopic(topic.id)}
                                         color="primary"
                                         variant="filled"
                                     />
@@ -108,7 +108,7 @@ export default function UserInterestsPage() {
                     )}
 
                     {/* Selection Limit Warning */}
-                    {selectedInterests.length >= maxSelections && (
+                    {selectedTopics.length >= maxSelections && (
                         <Paper
                             elevation={0}
                             sx={{ p: 2, mt: 0, bgcolor: "warning.50", border: "1px solid", borderColor: "warning.200" }}
@@ -119,14 +119,14 @@ export default function UserInterestsPage() {
                         </Paper>
                     )}
 
-                    {/* Interest List */}
+                    {/* Topic List */}
                     {Object.keys(filteredCategories).length === 0 ? (
                         <Cus.Card variant="outlined" sx={{ p: 1, borderRadius: "1em" }}>
-                            {loadingInterest ? (
-                                <Typography color="text.secondary">Loading interests...</Typography>
+                            {loadingTopic ? (
+                                <Typography color="text.secondary">Loading topics...</Typography>
                             ) : (
                                 <Typography color="text.secondary">
-                                    {searchTerm ? t("NoInterestFoundMatch") : t("noInterests")}
+                                    {searchTerm ? t("NoTopicFoundMatch") : t("noTopics")}
                                 </Typography>
                             )}
                         </Cus.Card>
@@ -152,27 +152,27 @@ export default function UserInterestsPage() {
                                 },
                             }}
                         >
-                            {Object.entries(filteredCategories).map(([category, interests]) => (
+                            {Object.entries(filteredCategories).map(([category, topics]) => (
                                 <Box key={category} sx={{ display: "grid", mb: 2 }}>
                                     <Typography variant="caption" sx={{ textAlign: "left", color: "primary.main" }}>
                                         {category}
                                     </Typography>
                                     <Grid container spacing={1}>
-                                        {interests.map((interest) => (
-                                            <Grid key={interest.id}>
+                                        {topics.map((topic) => (
+                                            <Grid key={topic.id}>
                                                 <Chip
-                                                    label={interest.name}
-                                                    onClick={() => handleAddInterest(interest)}
+                                                    label={topic.name}
+                                                    onClick={() => handleAddTopic(topic)}
                                                     variant="outlined"
-                                                    disabled={selectedInterests.length >= maxSelections}
+                                                    disabled={selectedTopics.length >= maxSelections}
                                                     sx={{
-                                                        cursor: selectedInterests.length >= maxSelections ? "not-allowed" : "pointer",
+                                                        cursor: selectedTopics.length >= maxSelections ? "not-allowed" : "pointer",
                                                         transition: "all 0.2s ease-in-out",
                                                         "&:hover": {
-                                                            bgcolor: selectedInterests.length >= maxSelections ? "transparent" : "primary.50",
-                                                            borderColor: selectedInterests.length >= maxSelections ? "grey.300" : "primary.main",
-                                                            transform: selectedInterests.length >= maxSelections ? "none" : "translateY(-1px)",
-                                                            boxShadow: selectedInterests.length >= maxSelections ? "none" : 1,
+                                                            bgcolor: selectedTopics.length >= maxSelections ? "transparent" : "primary.50",
+                                                            borderColor: selectedTopics.length >= maxSelections ? "grey.300" : "primary.main",
+                                                            transform: selectedTopics.length >= maxSelections ? "none" : "translateY(-1px)",
+                                                            boxShadow: selectedTopics.length >= maxSelections ? "none" : 1,
                                                         },
                                                         "&.Mui-disabled": {
                                                             opacity: 0.5,
@@ -191,7 +191,7 @@ export default function UserInterestsPage() {
                         type="submit"
                         variant="contained"
                         fullWidth
-                        disabled={selectedInterests.length === 0 || isSubmitting}
+                        disabled={selectedTopics.length === 0 || isSubmitting}
                         loading={isSubmitting}
                         loadingPosition="end"
                         color="secondary"
@@ -202,7 +202,7 @@ export default function UserInterestsPage() {
                         }}
                         onClick={(e: React.MouseEvent<HTMLButtonElement>) => {
                             e.preventDefault();
-                            submitInterests();
+                            submitTopics();
                         }}
                     >
                         {t("continueButton")}

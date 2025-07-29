@@ -1,32 +1,32 @@
 from fastapi import APIRouter, Depends, status, HTTPException, Request
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
-from .service import InterestService
+from .service import TopicService
 from .dependencies import get_db_session
-from .schemas import AddInterest
+from .schemas import AddTopic
 
-interest_router = APIRouter()
+topic_router = APIRouter()
 
 
-@cbv(interest_router)
-class InterestController:
-    service: InterestService = Depends(get_db_session)
+@cbv(topic_router)
+class TopicController:
+    service: TopicService = Depends(get_db_session)
 
-    @interest_router.get("/search-interest")
-    def search_user_interests(self, query: str | None = None):
-        data = self.service.search_user_interests(query)
+    @topic_router.get("/search-topic")
+    def search_user_topics(self, query: str | None = None):
+        data = self.service.search_user_topics(query)
         return JSONResponse(
             status_code=status.HTTP_200_OK,
-            content={"message": "Interests fetched successfully", "data": data},
+            content={"message": "Topics fetched successfully", "data": data},
         )
 
-    @interest_router.post("/add-interest")
-    def add_user_interests(self, data: AddInterest):
-        user, access_token = self.service.add_user_interests(data)
+    @topic_router.post("/add-topic")
+    def add_user_topics(self, data: AddTopic):
+        user, access_token = self.service.add_user_topics(data)
         response = JSONResponse(
             status_code=status.HTTP_200_OK,
             content={
-                "message": "Interests added successfully, you have completed profile creation",
+                "message": "Topics added successfully, you have completed profile creation",
                 "user": {
                     "public_id": str(user.public_id),
                     "contact": user.contact,

@@ -25,7 +25,14 @@ export default async function authFlowMiddleware(req: NextRequest) {
     }
     // Only run JWT verification for sign-up routes
     let authFlowPayload = req.headers.get('x-auth-flow-payload');
+    let authCookie = req.cookies.get('auth_flow')?.value;
     let authFlow;
+
+    if (!authCookie) {
+        const url = `/${authConst.LOGIN}`;
+        return NextResponse.redirect(new URL(url, req.url));
+    }
+
     if (authFlowPayload) {
         try {
             authFlow = JSON.parse(authFlowPayload);
@@ -33,7 +40,7 @@ export default async function authFlowMiddleware(req: NextRequest) {
             authFlow = null;
         }
     } else {
-        authFlow = await decodeJwt(req.cookies.get('auth_flow')?.value);
+        authFlow = await decodeJwt(authCookie);
         if (authFlow) {
             // Attach to headers for downstream use
             req.headers.set('x-auth-flow-payload', JSON.stringify(authFlow));

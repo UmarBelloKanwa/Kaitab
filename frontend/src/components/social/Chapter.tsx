@@ -110,7 +110,7 @@ export default function MainContent() {
             },
             date: "Jul 17, 2025",
             highlightText:
-                "As the usage transitioned from desktop web to mobile, Apple basically just said, You can’t have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: - send targeted content - understand your readers interestsAs the usage transitioned from desktop web to mobile, Apple basically just said, You can’t have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: \n- send targeted content\n - understand your readers interests",
+                "As the usage transitioned from desktop web to mobile, Apple basically just said, You can’t have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: - send targeted content - understand your readers topicsAs the usage transitioned from desktop web to mobile, Apple basically just said, You can’t have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: \n- send targeted content\n - understand your readers topics",
             linkCard: undefined, // No link card for this one
         },
         {
@@ -122,7 +122,7 @@ export default function MainContent() {
             },
             date: "Jul 17, 2025",
             highlightText:
-                "As the usage transitioned from desktop web to mobile, Apple basically just said, You can’t have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: - send targeted content - understand your readers interestsAs the usage transitioned from desktop web to mobile, Apple basically just said, You can’t have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: \n- send targeted content\n - understand your readers interests",
+                "As the usage transitioned from desktop web to mobile, Apple basically just said, You can’t have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: - send targeted content - understand your readers topicsAs the usage transitioned from desktop web to mobile, Apple basically just said, You can’t have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: \n- send targeted content\n - understand your readers topics",
             linkCard: undefined, // No link card for this one
         },
     ]

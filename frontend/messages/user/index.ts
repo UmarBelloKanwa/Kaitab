@@ -1,11 +1,11 @@
 export default async function getUserMessages(locale: string) {
     const userInfoMessages = (await import(`./user-info/${locale}.json`)).default;
-    const userInterestMessages = (await import(`./user-interests/${locale}.json`)).default;
+    const userTopicMessages = (await import(`./user-topics/${locale}.json`)).default;
 
     return {
         "user": {
             ...userInfoMessages,
-            ...userInterestMessages,
+            ...userTopicMessages,
         }
     }
 };

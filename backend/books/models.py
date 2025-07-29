@@ -3,11 +3,13 @@ from sqlalchemy.dialects.postgresql import JSONB
 from typing import Optional, Dict, List, TYPE_CHECKING
 from datetime import datetime, date, timedelta
 from sqlalchemy import JSON, Column
+from ..topics.models import Topic, UserTopicLink, BookTopicLink
 import uuid
 
 
 class Book(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
+    slug: str = Field(index=True, unique=True, nullable=False)
     public_id: uuid.UUID = Field(
         default_factory=uuid.uuid4, index=True, unique=True, nullable=False
     )
@@ -19,9 +21,13 @@ class Book(SQLModel, table=True):
     file_url: str
     cover_photo_url: str
     main_photo_url: str
-    name: str = Field(default=None)
+    name: str = Field(nullable=False)
     description: str = Field(default=None)
-    topic: str = Field(default=None)
+    topics: List[Topic] = Relationship(back_populates="books", link_model=BookTopicLink)
+
+    custom_topics: List[Dict] = Field(
+        default_factory=list, sa_column=Column(JSONB)  # or Column(JSON) for SQLite
+    )
 
     uploaded_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(

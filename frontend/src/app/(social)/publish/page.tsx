@@ -15,15 +15,41 @@ import { publishBook } from "@/lib/features/social/social";
 import Alert from "@components/auth/ErrAlert";
 import AddBookTopic from "@components/social/AddBookTopic";
 
+interface SelectedTopic {
+    name: string;
+    topicId: string | null;       // null if custom
+    category: string;
+    categoryId: string | null;    // null if custom
+    isCustom: boolean;
+}
+
+interface FormData {
+    mainPhoto: File | null;
+    coverPhoto: File | null;
+    pdfFile: File | null;
+    author: string;
+    name: string;
+    slug: string;
+    topics: SelectedTopic[];
+    description: string;
+}
+
+const RESERVED_SLUGS = [
+    "auth", "public", "admin", "api", "log-in", "sign-up",
+    "reset-password", "publish", "profile", "settings",
+    "dashboard", "user-info", "user-topics", '/', '/about', '/contact-us', '/privacy-policy',
+    '/terms-of-service',
+];
+
 export default function PublishBook() {
-    const [formData, setFormData] = useState({
+    const [formData, setFormData] = useState<FormData>({
         mainPhoto: null as File | null,
         coverPhoto: null as File | null,
         pdfFile: null as File | null,
         author: "",
         name: "",
-        topic: "",
-
+        slug: "",
+        topics: [],
         description: "",
     });
 
@@ -31,7 +57,8 @@ export default function PublishBook() {
         pdfFile: "",
         author: "",
         name: "",
-        topic: "",
+        topics: "",
+        slug: "",
         description: "",
         general: "",
     });
@@ -52,7 +79,8 @@ export default function PublishBook() {
                     pdfFile: "",
                     author: "",
                     name: "",
-                    topic: "",
+                    slug: "",
+                    topics: "",
                     description: "",
                     general: "",
                 });
@@ -68,7 +96,8 @@ export default function PublishBook() {
                     pdfFile: err.file || "",
                     author: err.author || "",
                     name: err.book_name || "",
-                    topic: err.topic || "",
+                    topics: err.topics || "",
+                    slug: err.slug || "",
                     description: err.description || "",
                     general:
                         imageErrors.length > 0
@@ -99,25 +128,41 @@ export default function PublishBook() {
     const isFormValid = () => {
         return (
             formData.name.trim() !== "" &&
+            formData.slug !== null &&
             formData.author.trim() !== "" &&
             formData.description.trim() !== "" &&
-            formData.topic.trim() !== "" &&
+            formData.topics.length > 0 &&
             formData.coverPhoto !== null &&
             formData.mainPhoto !== null &&
-            formData.pdfFile !== null &&
-            Object.values(errors).every((val) => val === "")
+            formData.pdfFile !== null
+            // Object.values(errors).every((val) => val === "")
         );
     };
 
     const handleInputChange = (field: keyof typeof formData) => (
         event: React.ChangeEvent<HTMLInputElement>
     ) => {
+        if (field === "slug") {
+            const value = event.target.value;
+            const slugRegex = /^[a-zA-Z0-9._]+$/;
+
+            if (value.length < 5 || value.length > 50) {
+                setErrors(prev => ({ ...prev, slug: "Slug must be 5–50 characters long." }));
+            } else if (!slugRegex.test(value)) {
+                setErrors(prev => ({ ...prev, slug: "Only letters, numbers, dots, and underscores are allowed." }));
+            } else if (RESERVED_SLUGS.includes(value.toLowerCase())) {
+                setErrors(prev => ({ ...prev, slug: `"${value}" is reserved and cannot be used.` }));
+            } else {
+                setErrors(prev => ({ ...prev, slug: "" }));
+            }
+        }
         setFormData((prev) => ({
             ...prev,
             [field]: event.target.value,
         }));
     };
 
+    const origin = typeof window !== "undefined" ? window.location.hostname : "here.com";
     return (
         <Container>
             <h1>Publish Book</h1>
@@ -226,7 +271,7 @@ export default function PublishBook() {
                     )}
                 </Box>
 
-                {/* Name Input */}
+                {/* Title Name Input */}
                 <Box sx={{ mb: 1 }}>
                     <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
                         Name
@@ -262,17 +307,28 @@ export default function PublishBook() {
                         Topic
                     </Typography>
                     <AddBookTopic
-                        onChange={() => handleInputChange("topic")}
+                        onChange={(selectedTopics: SelectedTopic[]) => {
+                            setFormData((prev) => ({
+                                ...prev,
+                                topics: selectedTopics
+                            }));
+                        }}
                     />
-
-                    {/* <TextField
+                </Box>
+                {/* Page name Input */}
+                <Box sx={{ mb: 1, mt: 3 }}>
+                    <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
+                        Book URL name
+                    </Typography>
+                    <TextField
                         fullWidth
-                        value={formData.name}
-                        placeholder="Book topic"
-                        helperText={errors.name || "Enter the topic of the book"}
-                        error={Boolean(errors.name)}
+                        placeholder="Book name"
+                        value={formData.slug}
+                        onChange={handleInputChange("slug")}
+                        helperText={errors.slug || `Create a unique name so people can easily find your Book at ${origin}/yourbook.`}
+                        error={Boolean(errors.slug)}
                         sx={{ mb: 2 }}
-                    /> */}
+                    />
                 </Box>
 
                 {/* Description Input */}

@@ -11,8 +11,8 @@ from .exceptions import BaseAppException
 from .auth.router import auth_router
 from .users.router import user_router
 from .books.router import book_router
-from .interests.seed_data import seed_categories_and_interests
-from .interests.router import interest_router
+from .topics.seed_data import seed_categories_and_topics
+from .topics.router import topic_router
 from .users.seed_data import seed_user_professions
 
 
@@ -22,7 +22,7 @@ async def lifespan(app: FastAPI):
         # delete_db_tables()
         create_db_and_tables()
         seed_user_professions()
-        seed_categories_and_interests()
+        seed_categories_and_topics()
     except Exception as e:
         raise e
     yield
@@ -127,5 +127,5 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
 app.include_router(user_router, prefix="/user", tags=["user", "profiles"])
-app.include_router(interest_router, prefix="/interest", tags=["interest"])
+app.include_router(topic_router, prefix="/topic", tags=["topic"])
 app.include_router(book_router, prefix="/book", tags=["book", "pages"])

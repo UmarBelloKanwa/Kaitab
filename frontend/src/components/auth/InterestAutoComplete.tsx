@@ -1,4 +1,4 @@
-const userInterests = [
+const userTopics = [
   // Personal Development & Mindset
   "Self-help",
   "Productivity",

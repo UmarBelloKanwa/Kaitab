@@ -1,11 +1,14 @@
-from sqlmodel import Session, select
+from sqlmodel import Session, select, col
 from ..auth.schemas import CurrentUser, UserCookies
 from .schemas import BookUploadData
 from .models import Book
 from ..database import supabase
 from uuid import uuid4
-from fastapi import UploadFile
+from fastapi import UploadFile, HTTPException
 from .extract_pdf_data import ExtractDataFromPDF
+from ..topics.models import Topic
+from typing import List
+from .utils import generate_slug
 
 
 class BookService:
@@ -24,8 +27,13 @@ class BookService:
             raise ValueError("Uploaded file must have a valid filename")
 
         if not supabase:
+            print("Supabase checking", supabase)
             raise ValueError("An internal error occured")
-
+        
+        existed_slug = select(Book).where(Book.slug == book_data.slug)
+        existed_slug = self.session.exec(existed_slug).first()
+        if existed_slug:
+            raise ValueError("Slug already exists, please choose another one")
         get_file_extension = lambda filename: (
             filename.split(".")[-1] if "." in filename else ""
         )
@@ -83,17 +91,41 @@ class BookService:
                 file_options={"content-type": "auto"},
             )
 
+        # Convert IDs to integers safely
+        existing_topic_ids = []
+        for t in book_data.topics:
+            if isinstance(t.topic_id, (str, int)) and str(t.topic_id).strip() != "":
+                try:
+                    existing_topic_ids.append(int(t.topic_id))
+                except (ValueError, TypeError):
+                    raise HTTPException(
+                        status_code=400, detail=f"Invalid topic ID: {t.topic_id}"
+                    )
+
+        custom_topics = [t for t in book_data.topics if t.is_custom]
+
+        # Query Topics objects by IDs
+        statement = select(Topic).where(col(Topic.id).in_(existing_topic_ids))
+        existing_topics: List[Topic] = list(self.session.exec(statement).all())
+
         # Create and save the Book model
         book = Book(
+            slug=book_data.slug,
             description=book_data.description,
             file_url=file_url,
             content=extracted_data.extracted_json,
             cover_photo_url=cover_photo_url,
             main_photo_url=main_photo_url,
             name=book_data.book_name,
+            topics=existing_topics,
             author=book_data.author,
             user_id=self.current_user.sub,
         )
+        # Add custom topics to the book
+        for t in custom_topics:
+            book.custom_topics.append(
+                {"name": t.name, "category": t.category, "is_custom": True}
+            )
 
         self.session.add(book)
         self.session.commit()

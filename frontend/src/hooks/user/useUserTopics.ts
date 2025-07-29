@@ -1,6 +1,6 @@
 import React, { useState, useMemo, useEffect } from "react";
-import { getUserInterests } from "@/lib/features/user/user";
-import { submitUserInterests } from "@/lib/features/user/user";
+import { getUserTopics } from "@/lib/features/user/user";
+import { submitUserTopics } from "@/lib/features/user/user";
 import { useRouter } from 'next/navigation';
 
 interface Category {
@@ -8,85 +8,85 @@ interface Category {
     name: string;
 }
 
-interface Interest {
+interface Topic {
     id: number;
     name: string;
     category_id: number;
     category: Category;
 }
 
-export interface UseUserInterestsProps {
+export interface UseUserTopicsProps {
     maxSelections?: number;
 }
 
-// Grouped interests by category name
-type InterestMap = Record<string, Interest[]>;
+// Grouped topics by category name
+type TopicMap = Record<string, Topic[]>;
 
-export default function useUserInterests({ maxSelections = 15 }: UseUserInterestsProps = {}) {
+export default function useUserTopics({ maxSelections = 15 }: UseUserTopicsProps = {}) {
     const router = useRouter();
-    const [interestCategories, setInterestCategories] = useState<InterestMap>({});
-    const [loadingInterest, setLoadingInterest] = useState(true);
-    const [selectedInterests, setSelectedInterests] = useState<Interest[]>([]);
+    const [topicCategories, setTopicCategories] = useState<TopicMap>({});
+    const [loadingTopic, setLoadingTopic] = useState(true);
+    const [selectedTopics, setSelectedTopics] = useState<Topic[]>([]);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errors, setErrors] = useState({ general: "" });
     const [searchTerm, setSearchTerm] = useState("");
     const [expandedCategories, setExpandedCategories] = useState<string[]>([]);
 
     useEffect(() => {
-        getUserInterests()
+        getUserTopics()
             .then((res) => {
-                setInterestCategories(res.data);
+                setTopicCategories(res.data);
                 setExpandedCategories(Object.keys(res.data));
             })
             .catch((err) => {
                 setErrors(err);
             })
-            .finally(() => setLoadingInterest(false));
+            .finally(() => setLoadingTopic(false));
     }, []);
 
-    const allInterests = useMemo(() => {
-        return Object.values(interestCategories).flat();
-    }, [interestCategories]);
+    const allTopics = useMemo(() => {
+        return Object.values(topicCategories).flat();
+    }, [topicCategories]);
 
     const filteredCategories = useMemo(() => {
         if (!searchTerm) {
-            return Object.entries(interestCategories).reduce((acc, [category, interests]) => {
-                const available = interests.filter((i) => !selectedInterests.includes(i));
+            return Object.entries(topicCategories).reduce((acc, [category, topics]) => {
+                const available = topics.filter((i) => !selectedTopics.includes(i));
                 if (available.length > 0) {
                     acc[category] = available;
                 }
                 return acc;
-            }, {} as InterestMap);
+            }, {} as TopicMap);
         }
 
-        return Object.entries(interestCategories).reduce((acc, [category, interests]) => {
-            const matches = interests.filter(
+        return Object.entries(topicCategories).reduce((acc, [category, topics]) => {
+            const matches = topics.filter(
                 (i) =>
                     i.name.toLowerCase().includes(searchTerm.toLowerCase()) &&
-                    !selectedInterests.includes(i)
+                    !selectedTopics.includes(i)
             );
             if (matches.length > 0) {
                 acc[category] = matches;
             }
             return acc;
-        }, {} as InterestMap);
-    }, [searchTerm, selectedInterests, interestCategories]);
+        }, {} as TopicMap);
+    }, [searchTerm, selectedTopics, topicCategories]);
 
-    const handleAddInterest = (interest: Interest) => {
-        if (selectedInterests.length >= maxSelections) return;
+    const handleAddTopic = (topic: Topic) => {
+        if (selectedTopics.length >= maxSelections) return;
 
-        const alreadySelected = selectedInterests.some(
-            (item) => item.id === interest.id
+        const alreadySelected = selectedTopics.some(
+            (item) => item.id === topic.id
         );
 
         if (!alreadySelected) {
-            setSelectedInterests([...selectedInterests, interest]);
+            setSelectedTopics([...selectedTopics, topic]);
         }
     };
 
-    const handleRemoveInterest = (interestId: number) => {
-        setSelectedInterests((prev) =>
-            prev.filter((item) => item.id !== interestId)
+    const handleRemoveTopic = (topicId: number) => {
+        setSelectedTopics((prev) =>
+            prev.filter((item) => item.id !== topicId)
         );
     };
 
@@ -100,7 +100,7 @@ export default function useUserInterests({ maxSelections = 15 }: UseUserInterest
 
     const handleClearSearch = () => {
         setSearchTerm("");
-        setExpandedCategories(Object.keys(interestCategories));
+        setExpandedCategories(Object.keys(topicCategories));
     };
 
     const handleAccordionChange = (category: string) => (
@@ -112,13 +112,13 @@ export default function useUserInterests({ maxSelections = 15 }: UseUserInterest
         );
     };
 
-    const submitInterests = () => {
-        const formattedInterests = selectedInterests.map((interest: Interest) => ({
-            id: interest.id,
-            category_id: interest.category_id,
+    const submitTopics = () => {
+        const formattedTopics = selectedTopics.map((topic: Topic) => ({
+            id: topic.id,
+            category_id: topic.category_id,
         }));
         setIsSubmitting(true);
-        submitUserInterests({ interests: formattedInterests })
+        submitUserTopics({ topics: formattedTopics })
             .then((res) => {
                 router.refresh();
             })
@@ -131,23 +131,23 @@ export default function useUserInterests({ maxSelections = 15 }: UseUserInterest
     };
 
     return {
-        loadingInterest,
-        selectedInterests,
-        setSelectedInterests,
+        loadingTopic,
+        selectedTopics,
+        setSelectedTopics,
         searchTerm,
         setSearchTerm,
         expandedCategories,
         setExpandedCategories,
-        allInterests,
+        allTopics,
         filteredCategories,
-        handleAddInterest,
-        handleRemoveInterest,
+        handleAddTopic,
+        handleRemoveTopic,
         handleSearchChange,
         handleClearSearch,
         handleAccordionChange,
         maxSelections,
         errors,
-        submitInterests,
+        submitTopics,
         isSubmitting,
     };
 }

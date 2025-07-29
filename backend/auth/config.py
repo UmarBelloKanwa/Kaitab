@@ -2,10 +2,8 @@ import os
 from dotenv import load_dotenv
 
 load_dotenv(".env")
-load_dotenv(".env.backend")
 
 ENV = os.getenv("APP_ENV", "development")
-load_dotenv(f".env.{ENV}")
 
 IS_PRODUCTION = ENV == "production"
 ALGORITHM = str(os.getenv("ALGORITHM"))

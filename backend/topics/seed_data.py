@@ -1,5 +1,5 @@
 from sqlmodel import Session, select
-from .models import Interest, Category
+from .models import Topic, Category
 from ..dependencies import get_session
 import os
 import json
@@ -10,12 +10,12 @@ with open(seed_data_path, "r") as f:
     categories_data = json.load(f)
 
 
-def seed_categories_and_interests():
+def seed_categories_and_topics():
     session_generator = get_session()
     session = next(session_generator)
 
     try:
-        for category_name, interest_list in categories_data.items():
+        for category_name, topic_list in categories_data.items():
             # Check if category exists
             category = session.exec(
                 select(Category).where(Category.name == category_name)
@@ -26,14 +26,14 @@ def seed_categories_and_interests():
                 session.commit()
                 session.refresh(category)
 
-            for interest_name in interest_list:
-                statement = select(Interest).where(
-                    Interest.name == interest_name, Interest.category_id == category.id
+            for topic_name in topic_list:
+                statement = select(Topic).where(
+                    Topic.name == topic_name, Topic.category_id == category.id
                 )
                 exists = session.exec(statement).first()
                 if not exists:
-                    interest = Interest(name=interest_name, category_id=category.id)
-                    session.add(interest)
+                    topic = Topic(name=topic_name, category_id=category.id)
+                    session.add(topic)
 
             session.commit()
     finally:

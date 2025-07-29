@@ -6,65 +6,95 @@ import {
     Chip,
     TextField,
     Box,
-    CircularProgress
+    CircularProgress,
+    Button,
+    Typography
 } from '@mui/material';
-import { getUserInterests } from "@/lib/features/user/user";
+import ReplayIcon from '@mui/icons-material/Replay';
+import IconButton from '@mui/material/IconButton';
+import { getUserTopics } from "@/lib/features/user/user";
 
 interface AddBookTopicProps {
-    onChange?: (topics: string[]) => void;
+    onChange?: (topics: SelectedTopic[]) => void;
 }
 
 interface GroupedTopic {
-    category: string;
+    id: string;
     name: string;
+    category: string;
+    categoryId: string;
+}
+
+interface SelectedTopic {
+    name: string;
+    topicId: string | null;
+    category: string;
+    categoryId: string | null;
+    isCustom: boolean;
 }
 
 const AddBookTopic: React.FC<AddBookTopicProps> = ({ onChange }) => {
     const [inputValue, setInputValue] = useState('');
-    const [selectedTopics, setSelectedTopics] = useState<string[]>([]);
+    const [selectedTopics, setSelectedTopics] = useState<SelectedTopic[]>([]);
     const [subjectOptions, setSubjectOptions] = useState<GroupedTopic[]>([]);
     const [loading, setLoading] = useState<boolean>(false);
+    const [error, setError] = useState<string | null>(null);
+
+    const fetchTopics = async () => {
+        setLoading(true);
+        setError(null);
+        try {
+            const res = await getUserTopics();
+            const allTopics: GroupedTopic[] = [];
+            for (const category in res.data) {
+                const categoryTopics = res.data[category];
+                categoryTopics.forEach((item: { id: string; name: string; categoryId: string }) => {
+                    allTopics.push({
+                        id: item.id,
+                        name: item.name,
+                        category,
+                        categoryId: item.categoryId,
+                    });
+                });
+            }
+            setSubjectOptions(allTopics);
+        } catch (err: any) {
+            setError(`Failed to fetch topics, ${err.message || "please try again"}`);
+        } finally {
+            setLoading(false);
+        }
+    };
 
     useEffect(() => {
-        setLoading(true);
-        getUserInterests()
-            .then((res) => {
-                const interests: GroupedTopic[] = [];
-                for (const category in res.data) {
-                    const topics = res.data[category];
-                    topics.forEach((item: { name: string }) => {
-                        interests.push({
-                            category,
-                            name: item.name,
-                        });
-                    });
-                }
-                setSubjectOptions(interests);
-            })
-            .catch((err) => {
-                console.error("Failed to fetch interests", err);
-            })
-            .finally(() => setLoading(false));
+        fetchTopics();
     }, []);
 
     const handleChange = (_event: SyntheticEvent, newValue: (string | GroupedTopic)[]) => {
-        const updated = newValue.map((val) => {
+        const updated: SelectedTopic[] = newValue.map((val) => {
             if (typeof val === 'string') {
-                // Handle custom added strings like: Add "New Topic"
-                if (val.startsWith('Add "')) {
-                    return val.replace(/^Add\s+"(.+)"$/, '$1');
-                }
-                return val;
+                const match = val.match(/^Add\s+"(.+)"$/);
+                const customName = match ? match[1] : val;
+                return {
+                    name: customName,
+                    topicId: null,
+                    category: 'Custom',
+                    categoryId: null,
+                    isCustom: true,
+                };
             } else {
-                return val.name;
+                return {
+                    name: val.name,
+                    topicId: val.id,
+                    category: val.category,
+                    categoryId: val.categoryId,
+                    isCustom: false,
+                };
             }
         });
 
         setSelectedTopics(updated);
-        console.log(updated);
         onChange?.(updated);
     };
-
 
     const filterOptions = (options: GroupedTopic[], state: { inputValue: string }) => {
         const filtered = options.filter((option) =>
@@ -77,8 +107,10 @@ const AddBookTopic: React.FC<AddBookTopicProps> = ({ onChange }) => {
 
         if (state.inputValue !== '' && !isExisting) {
             filtered.push({
+                id: '',
                 name: `Add "${state.inputValue}"`,
-                category: "Custom",
+                category: 'Custom',
+                categoryId: '',
             });
         }
 
@@ -87,6 +119,16 @@ const AddBookTopic: React.FC<AddBookTopicProps> = ({ onChange }) => {
 
     return (
         <Box>
+            {error && (
+                <Box mb={2}>
+                    <Typography color="error" variant="body2">
+                        {error}
+                    </Typography>
+                    <Button variant="outlined" size="small" onClick={fetchTopics}>
+                        Retry
+                    </Button>
+                </Box>
+            )}
             <Autocomplete
                 multiple
                 freeSolo
@@ -96,16 +138,22 @@ const AddBookTopic: React.FC<AddBookTopicProps> = ({ onChange }) => {
                 getOptionLabel={(option) =>
                     typeof option === 'string' ? option : option.name
                 }
-                value={selectedTopics.map((topic) => ({
-                    name: topic,
-                    category: subjectOptions.find(o => o.name === topic)?.category || "Custom"
-                }))}
+                value={selectedTopics.map((topic) =>
+                    topic.isCustom
+                        ? `Add "${topic.name}"`
+                        : {
+                            id: topic.topicId!,
+                            name: topic.name,
+                            category: topic.category,
+                            categoryId: topic.categoryId!,
+                        }
+                )}
                 inputValue={inputValue}
-                onInputChange={(_event, newInputValue) => setInputValue(newInputValue)}
+                onInputChange={(_, newInputValue) => setInputValue(newInputValue)}
                 onChange={handleChange}
                 filterOptions={filterOptions}
-                renderTags={(value: GroupedTopic[], getTagProps) =>
-                    value.map((option: GroupedTopic, index: number) => (
+                renderTags={(value: any[], getTagProps) =>
+                    selectedTopics.map((option, index) => (
                         <Chip
                             variant="outlined"
                             label={option.name}
@@ -114,11 +162,31 @@ const AddBookTopic: React.FC<AddBookTopicProps> = ({ onChange }) => {
                         />
                     ))
                 }
+
                 renderInput={(params) => (
                     <TextField
                         {...params}
                         placeholder="Type or select a topic"
                         variant="outlined"
+                        error={!!error}
+                        helperText={error ? error : "Select or add topics"}
+                        InputProps={{
+                            ...params.InputProps,
+                            endAdornment: (
+                                <>
+                                    {loading ? (
+                                        <CircularProgress color="inherit" size={20} />
+                                    ) : error ? (
+                                        <IconButton
+                                            onClick={fetchTopics}
+                                        >
+                                            <ReplayIcon fontSize="small" />
+                                        </IconButton>
+                                    ) : null}
+                                    {params.InputProps.endAdornment}
+                                </>
+                            ),
+                        }}
                     />
                 )}
             />

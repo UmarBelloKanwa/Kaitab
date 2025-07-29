@@ -125,7 +125,7 @@ export default function useUserInfoPage() {
             birthDate: formattedDOB
         })
             .then((res) => {
-                router.push("/user-interests");
+                router.push("/user-topics");
                 router.refresh();
             })
             .catch((err) => {

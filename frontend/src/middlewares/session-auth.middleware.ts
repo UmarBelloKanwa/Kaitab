@@ -69,13 +69,13 @@ export default async function authSessionMiddleware(req: NextRequest) {
                 return NextResponse.redirect(new URL(`/user-info`, req.url));
             }
         } else if (jwt.is_profile_completed == "yet") {
-            if (!pathname.startsWith(`/user-interests`)) {
-                return NextResponse.redirect(new URL(`/user-interests`, req.url));
+            if (!pathname.startsWith(`/user-topics`)) {
+                return NextResponse.redirect(new URL(`/user-topics`, req.url));
             }
         } else if (jwt.is_profile_completed == "true") {
             // If profile is completed
             if (pathname.startsWith(`/user-info`) || isAuth ||
-                pathname.startsWith(`/user-interests`)) {
+                pathname.startsWith(`/user-topics`)) {
                 return NextResponse.redirect(new URL(`/`, req.url));
             }
         }

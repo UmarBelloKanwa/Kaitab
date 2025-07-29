@@ -1,21 +1,34 @@
 import { api } from "@/lib/api";
 
-export const publishBook = (data: {
+interface SelectedTopic {
+    name: string;
+    topicId: string | null;       // null if custom
+    category: string;
+    categoryId: string | null;    // null if custom
+    isCustom: boolean;
+}
+
+interface FormData {
     mainPhoto: File | null;
     coverPhoto: File | null;
     pdfFile: File | null;
     author: string;
     name: string;
-    topic: string;
+    slug: string;
+    topics: SelectedTopic[];
     description: string;
-}) => {
+}
+
+
+export const publishBook = (data: FormData) => {
     const formData = new FormData();
 
     // Append text fields
     formData.append("book_name", data.name);
     formData.append("author", data.author);
     formData.append("description", data.description);
-    formData.append("topic", data.topic);
+    formData.append("slug", data.slug);
+    formData.append("topics", JSON.stringify(data.topics));
 
     // Append file fields (check for null)
     if (data.pdfFile) formData.append("file", data.pdfFile);

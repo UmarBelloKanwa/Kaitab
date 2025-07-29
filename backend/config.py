@@ -2,12 +2,10 @@ import os
 from dotenv import load_dotenv
 
 # Load base .env
-load_dotenv(".env", override=False)
+load_dotenv(".env")
 
 # Load environment-specific overrides, e.g., .env.development
 ENV = os.getenv("APP_ENV", "development")
-
-load_dotenv(f".env.{ENV}", override=False)
 
 # Extract DB connection components
 HOST = os.getenv("DB_HOST")

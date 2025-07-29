@@ -12,9 +12,7 @@ if DATABASE_URL is None:
 engine = create_engine(DATABASE_URL, client_encoding="utf8", poolclass=NullPool)
 
 supabase: Optional[Client] = (
-    create_client(SUPABASE_URL, SUPABASE_KEY)
-    if not IS_DEVELOPMENT and SUPABASE_URL and SUPABASE_KEY
-    else None
+    create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
 )
 
 if not IS_DEVELOPMENT and not supabase:
