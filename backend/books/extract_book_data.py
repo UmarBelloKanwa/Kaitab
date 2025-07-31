@@ -38,9 +38,6 @@ from adobe.pdfservices.operation.exception.exceptions import (
 )
 from requests.exceptions import Timeout, ConnectionError
 
-# Initialize the logger
-logging.basicConfig(level=logging.INFO)
-
 
 class ExtractDataFromPDF:
     def __init__(self):
@@ -48,6 +45,9 @@ class ExtractDataFromPDF:
         self.other_files: list[dict] = []
 
     async def process(self, file: UploadFile):
+        # Initialize logging
+        logging.basicConfig(level=logging.INFO)
+
         try:
             input_stream = await file.read()
 
@@ -132,6 +132,7 @@ class ExtractDataFromPDF:
             raise ValueError(
                 f"An unexpected error occurred while processing the PDF. {error_detail}"
             )
+            
 
 
 def extract_clean_error(e: Exception) -> str:

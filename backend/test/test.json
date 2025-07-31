@@ -1,0 +1,231 @@
+{
+    "metadata": {
+        "title": "PDF Book Parser",
+        "author": "John Doe",
+        "chaptersCount": 5,
+        "translationAvailable": [
+            "fr",
+            "es",
+            "de"
+        ],
+        "totalPages": 100,
+        "language": "en",
+        "direction": "ltr",
+        "description": "An intelligently structured book parser output designed for web rendering.",
+        "version": "1.1.0",
+        "estimatedReadingTime": "7 min",
+        "categories": [
+            "Parsing",
+            "PDF",
+            "Web Publishing"
+        ],
+        "tags": [
+            "pdf",
+            "parser",
+            "web",
+            "books",
+            "json"
+        ],
+        "keywords": [
+            "PDF Parser",
+            "Adobe Extract",
+            "Web Book Viewer"
+        ]
+    },
+    "chapters": [
+        {
+            "id": "chapter-1",
+            "title": "Chapter 1: Introduction (Short Chapter)",
+            "summary": "An overview of how PDF parsing is handled for structured output.",
+            "tags": [
+                "introduction",
+                "overview",
+                "how it works"
+            ],
+            "type": "short",
+            "commentable": true,
+            "pageNumber": 0,
+            "sections": [
+                {
+                    "id": "sec-1",
+                    "title": "Main Content",
+                    "commentable": true,
+                    "pageNumber": 0,
+                    "elements": [
+                        {
+                            "id": "text-1",
+                            "type": "text",
+                            "contentRole": "paragraph",
+                            "text": "This is a short chapter introducing the book. No additional sections are needed.",
+                            "style": {
+                                "fontSize": 16,
+                                "fontFamily": "Georgia",
+                                "color": "#444",
+                                "textAlign": "left",
+                                "lineHeight": "1.6em"
+                            }
+                        }
+                    ]
+                }
+            ]
+        },
+        {
+            "id": "chapter-2",
+            "title": "Chapter 2: Parsing Logic",
+            "summary": "Detailed explanation of the parsing logic used in the PDF parser.",
+            "tags": [
+                "parsing",
+                "logic",
+                "details"
+            ],
+            "type": "long",
+            "sections": [
+                {
+                    "id": "sec-1",
+                    "title": "Parsing Intro",
+                    "commentable": true,
+                    "pageNumber": 1,
+                    "elements": [
+                        {
+                            "id": "text-1",
+                            "type": "text",
+                            "contentRole": "heading",
+                            "text": "Welcome to the PDF Book Parser",
+                            "style": {
+                                "fontSize": 24,
+                                "fontWeight": "bold",
+                                "fontFamily": "Arial",
+                                "color": "#222",
+                                "textAlign": "center",
+                                "letterSpacing": "0.5px",
+                                "textDecoration": "underline"
+                            }
+                        },
+                        {
+                            "id": "text-2",
+                            "type": "text",
+                            "contentRole": "paragraph",
+                            "text": "This chapter introduces the structure and logic used to parse PDF documents into rich, web-displayable content.",
+                            "style": {
+                                "fontSize": 16,
+                                "fontFamily": "Georgia",
+                                "color": "#444",
+                                "textAlign": "justify",
+                                "lineHeight": "1.6em"
+                            }
+                        },
+                        {
+                            "id": "list-1",
+                            "type": "list",
+                            "ordered": false,
+                            "bulletType": "disc",
+                            "items": [
+                                "Load the PDF file",
+                                "Extract elements using Adobe Extract API",
+                                {
+                                    "text": "Normalize layout for display",
+                                    "subItems": [
+                                        "Clean styling",
+                                        "Group similar blocks"
+                                    ]
+                                },
+                                "Render as blog-style chapters"
+                            ],
+                            "style": {
+                                "fontSize": 15,
+                                "fontFamily": "Georgia",
+                                "color": "#333",
+                                "paddingLeft": "20px",
+                                "marginTop": "10px",
+                                "lineSpacing": "1.4em"
+                            }
+                        },
+                        {
+                            "id": "text-3",
+                            "type": "blockquote",
+                            "text": "Parsing is not about layout preservation, it's about content clarity.",
+                            "style": {
+                                "fontStyle": "italic",
+                                "color": "#666",
+                                "borderLeft": "4px solid #ddd",
+                                "paddingLeft": "10px",
+                                "backgroundColor": "#f9f9f9"
+                            }
+                        },
+                        {
+                            "id": "image-1",
+                            "type": "image",
+                            "src": "images/chapter1_image.png",
+                            "alt": "Overview diagram of the parser",
+                            "caption": "Figure 1: A visual representation of the parsing pipeline.",
+                            "style": {
+                                "width": "100%",
+                                "maxWidth": "600px",
+                                "height": "auto",
+                                "borderRadius": "8px",
+                                "border": "1px solid #ccc",
+                                "margin": "20px auto",
+                                "display": "block"
+                            }
+                        },
+                        {
+                            "id": "table-1",
+                            "type": "table",
+                            "headers": [
+                                "Step",
+                                "Description"
+                            ],
+                            "columnStyles": [
+                                {
+                                    "width": "80px",
+                                    "textAlign": "center"
+                                },
+                                {
+                                    "width": "auto",
+                                    "textAlign": "left"
+                                }
+                            ],
+                            "rows": [
+                                [
+                                    "1",
+                                    "Load PDF"
+                                ],
+                                [
+                                    "2",
+                                    "Extract Content"
+                                ],
+                                [
+                                    "3",
+                                    "Build JSON"
+                                ],
+                                [
+                                    "4",
+                                    "Render on Web"
+                                ]
+                            ],
+                            "style": {
+                                "fontSize": 14,
+                                "fontFamily": "Verdana",
+                                "borderColor": "#ccc",
+                                "cellPadding": "10px",
+                                "headerFontWeight": "bold",
+                                "rowStripeColor": "#f5f5f5"
+                            }
+                        },
+                        {
+                            "id": "text-4",
+                            "type": "footnote",
+                            "text": "Adobe Extract API intelligently detects layout but doesn't interpret semantics.",
+                            "referenceId": "fn-1",
+                            "style": {
+                                "fontSize": 12,
+                                "color": "#777",
+                                "fontStyle": "italic"
+                            }
+                        }
+                    ]
+                }
+            ]
+        }
+    ]
+}

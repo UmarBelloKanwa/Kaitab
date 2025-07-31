@@ -1,0 +1,156 @@
+{
+  "metadata": {
+    "title": "Artificial Intelligence",
+    "language": "en-US",
+    "totalChapters": 2,
+    "totalPages": 3,
+    "version": "2.0"
+  },
+  "chapters": [
+    {
+      "id": 1,
+      "title": "Chapter 1: Introduction to AI",
+      "pageNumber": 1,
+      "pagesCount": 1,
+      "sections": [
+        {
+          "id": "sec-1",
+          "title": "What is AI?",
+          "elements": [
+            {
+              "id": 1,
+              "type": "text",
+              "contentRole": "paragraph",
+              "text": "Artificial Intelligence (AI) refers to the simulation of human intelligence in machines that are programmed to think and learn like humans.",
+              "style": {
+                "fontSize": 12,
+                "fontFamily": "Arial",
+                "fontWeight": "normal",
+                "color": "#000000",
+                "textAlign": "center",
+                "letterSpacing": "0.5px",
+                "textDecoration": "underline",
+                "lineHeight": "1.5em"
+              }
+            },
+            {
+              "id": 2,
+              "type": "image",
+              "contentRole": "figure",
+              "src": "figures/ai_intro.png",
+              "style": {
+                "width": 200,
+                "height": 150,
+                "position": [
+                  50,
+                  100,
+                  250,
+                  250
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "id": "sec-2",
+          "title": "History of AI",
+          "elements": [
+            {
+              "id": 3,
+              "type": "text",
+              "contentRole": "paragraph",
+              "text": "The concept of AI dates back to ancient history, but modern AI began in the 1950s with the development of algorithms and computing power.",
+              "style": {
+                "fontSize": 12,
+                "fontFamily": "Arial",
+                "fontWeight": "normal",
+                "color": "#000000"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "title": "Chapter 2: AI Applications",
+      "pageNumber": 2,
+      "pagesCount": 2,
+      "sections": [
+        {
+          "id": "sec-1",
+          "title": "AI in Healthcare",
+          "elements": [
+            {
+              "id": 4,
+              "type": "text",
+              "contentRole": "paragraph",
+              "text": "AI is transforming healthcare by enabling faster diagnosis, personalized treatment plans, and predictive analytics.",
+              "style": {
+                "fontSize": 12,
+                "fontFamily": "Arial",
+                "fontWeight": "normal",
+                "color": "#000000"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sec-2",
+          "title": "AI in List",
+          "elements": [
+            {
+              "id": 5,
+              "type": "list",
+              "contentRole": "data",
+              "items": [
+                "AI in Finance: Fraud detection and algorithmic trading.",
+                "AI in Transportation: Autonomous vehicles and traffic management.",
+                "AI in Retail: Personalized shopping experiences and inventory management."
+              ],
+              "style": {
+                "fontSize": 12,
+                "fontFamily": "Arial",
+                "color": "#000000"
+              }
+            }
+          ]
+        },
+        {
+          "id": "sec-2",
+          "title": "AI in Table",
+          "elements": [
+            {
+              "id": 5,
+              "type": "table",
+              "contentRole": "data",
+              "headers": [
+                "Application",
+                "Description"
+              ],
+              "rows": [
+                [
+                  "Healthcare",
+                  "AI for diagnosis and treatment"
+                ],
+                [
+                  "Finance",
+                  "AI for fraud detection and trading"
+                ],
+                [
+                  "Transportation",
+                  "AI for autonomous vehicles"
+                ]
+              ],
+              "style": {
+                "border": "1px solid #000",
+                "cellPadding": 5,
+                "cellSpacing": 0
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

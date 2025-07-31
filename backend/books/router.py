@@ -69,7 +69,9 @@ class BookController:
             status_code=status.HTTP_200_OK,
         )
 
-    @book_router.get("{booknaame}", response_model=BookResponse)
+        return response
+
+    @book_router.get("/{bookname}", response_model=BookResponse)
     async def get_book_by_name_slug(self, bookname: str):
-        book = self.service.get_book_by_name_slug(bookname)
+        book = await self.service.get_book_by_name_slug(bookname)
         return book

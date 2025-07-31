@@ -127,5 +127,5 @@ async def unhandled_exception_handler(request: Request, exc: Exception):
 
 app.include_router(auth_router, prefix="/auth", tags=["auth"])
 app.include_router(user_router, prefix="/user", tags=["user", "profiles"])
-app.include_router(topic_router, prefix="/topic", tags=["topic"])
+app.include_router(topic_router, prefix="/topic", tags=["topic", "interest"])
 app.include_router(book_router, prefix="/book", tags=["book", "pages"])

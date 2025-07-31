@@ -5,11 +5,12 @@ from .models import Book
 from ..database import supabase
 from uuid import uuid4
 from fastapi import UploadFile
-from .extract_pdf_data import ExtractDataFromPDF
+from .extract_book_data import ExtractDataFromPDF
 from ..topics.models import Topic
 from typing import List
 from ..exceptions import BaseAppException
 from sqlalchemy.orm import selectinload
+from .clean_book_json_data import clean_book_json_data
 
 
 class BookService:
@@ -140,13 +141,15 @@ class BookService:
         # Query Topics objects by IDs
         statement = select(Topic).where(col(Topic.id).in_(existing_topic_ids))
         existing_topics: List[Topic] = list(self.session.exec(statement).all())
+        
+        clean_data: dict = clean_book_json_data(extracted_data.extracted_json)
 
         # Create and save the Book model
         book = Book(
             slug=book_data.slug,
             description=book_data.description,
             file_url=file_url,
-            content=extracted_data.extracted_json,
+            content=clean_data,
             cover_photo_url=cover_photo_url,
             main_photo_url=main_photo_url,
             name=book_data.book_name,
