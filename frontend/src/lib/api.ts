@@ -6,7 +6,7 @@ import { readLangCookie } from "@/lib/utils/readCookies";
 
 const isServer = typeof window === 'undefined';
 
-export async function createApi(cookieHeader?: string): Promise<AxiosInstance> {
+export function createApi(cookieHeader?: string): AxiosInstance {
     const headers: Record<string, string> = {
         'Content-Type': 'application/json',
     };
@@ -87,9 +87,4 @@ export async function createApi(cookieHeader?: string): Promise<AxiosInstance> {
     return instance;
 }
 
-const apiInstance: Promise<AxiosInstance> = createApi().then(instance => instance).catch(err => {
-    console.error('Failed to create API instance:', err);
-    throw err;
-}) as Promise<AxiosInstance>;
-
-export const api = await apiInstance;
+export const api = createApi();

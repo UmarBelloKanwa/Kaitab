@@ -16,7 +16,7 @@ export default async function BookLayout(props: { params: Params, children: Reac
 
     try {
         const cookieHeader = await getAllCookies();
-        const api = await createApi(cookieHeader);
+        const api = createApi(cookieHeader);
         const res = await api.get(`book/${bookname}`);
         const book: BookResponse = toCamel(res) as BookResponse;
 
