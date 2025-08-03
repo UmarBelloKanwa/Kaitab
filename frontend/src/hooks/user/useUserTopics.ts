@@ -119,7 +119,7 @@ export default function useUserTopics({ maxSelections = 15 }: UseUserTopicsProps
         }));
         setIsSubmitting(true);
         submitUserTopics({ topics: formattedTopics })
-            .then((res) => {
+            .then(() => {
                 router.refresh();
             })
             .catch((err) => {

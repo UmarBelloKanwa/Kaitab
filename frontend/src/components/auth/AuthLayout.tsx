@@ -27,7 +27,7 @@ export default function AuthLayout({ children }: { children: React.ReactNode; })
             >
                 <SelectLang />
                 <Box
-                    sx={(theme) => ({
+                    sx={(/*theme*/) => ({
                         flex: 1,
                         display: 'flex',
                         alignItems: 'center',

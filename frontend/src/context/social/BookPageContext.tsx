@@ -1,9 +1,9 @@
 'use client';
 
-import { createContext, useContext, useEffect } from 'react';
+import { createContext, useContext } from 'react';
 
 type AuthFlowContextType = {
-    book: any | null;
+    book: unknown | null;
 };
 
 const BookContext = createContext<AuthFlowContextType | undefined>(undefined);
@@ -13,7 +13,7 @@ export const BookProvider = ({
     book = null
 }: {
     children: React.ReactNode;
-    book: any | null;
+    book: unknown | null;
 }) => {
 
     return (

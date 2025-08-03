@@ -32,7 +32,7 @@ export default function useVerifyOtp() {
         }
     }
 
-    const submitOtp = async () => {
+    const submitOtp = React.useCallback(async () => {
         if (otpCode.length !== 6) {
             return;
         }
@@ -46,7 +46,7 @@ export default function useVerifyOtp() {
             }).finally(() => {
                 setIsSubmitting(false);
             });
-    }
+    }, [otpCode, router]);
 
     React.useEffect(() => { submitOtp() }, [submitOtp, otpCode]);
 

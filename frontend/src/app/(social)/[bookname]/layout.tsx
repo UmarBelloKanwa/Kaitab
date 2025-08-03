@@ -28,7 +28,7 @@ export default async function BookLayout({ params, children }: Props) {
                 {children}
             </BookProvider>
         );
-    } catch (error) {
+    } catch {
         return notFound();
     }
 }

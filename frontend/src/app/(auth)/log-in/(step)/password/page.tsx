@@ -76,7 +76,7 @@ export default function SigninPasswordPage() {
                                 paddingLeft: 1,
                                 paddingRight: 1
                             }} />
-                            <Chip component={NextLink} href="/log-in" label={authT("edit")} size="medium" sx={(theme) => ({
+                            <Chip component={NextLink} href="/log-in" label={authT("edit")} size="medium" sx={{
                                 borderRadius: 10,
                                 borderTopLeftRadius: 0,
                                 borderBottomLeftRadius: 0,
@@ -85,7 +85,7 @@ export default function SigninPasswordPage() {
                                 "&:hover": {
                                     bgcolor: "rgba(0, 0, 0, 0.1)"
                                 },
-                            })} />
+                            }} />
                         </Box>
                     </div>
 

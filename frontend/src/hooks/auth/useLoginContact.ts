@@ -18,8 +18,8 @@ export default function useLoginContact() {
     const phoneRegex = /^\+?\s*(?:\d\s*){10,15}\s*$/;
 
     const handleSetInputsData = (key: string, value: string) => {
-        let newErrors = { ...errors };
-        let newInputsData = { ...inputsData, [key]: value };
+        const newErrors = { ...errors };
+        const newInputsData = { ...inputsData, [key]: value };
 
         if (key === 'contact') {
             if (emailRegex.test(value)) {
@@ -47,7 +47,7 @@ export default function useLoginContact() {
             return;
         }
 
-        submitLoginContact(inputsData).then((res) => {
+        submitLoginContact(inputsData).then(() => {
             setErrors({ ...main, general: "" });
             router.push('/log-in/password');
             router.refresh();

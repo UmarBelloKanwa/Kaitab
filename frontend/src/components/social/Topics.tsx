@@ -3,13 +3,9 @@ import Box from "@mui/material/Box"
 import Typography from "@mui/material/Typography"
 import Chip from "@mui/material/Chip"
 import Link from "@mui/material/Link"
-import Avatar from "@mui/material/Avatar"
 import Button from "@mui/material/Button"
-import EditOutlinedIcon from "@mui/icons-material/EditOutlined"
 import CheckCircleIcon from "@mui/icons-material/CheckCircle"
-import Image from "next/image";
 import AccountCircle from "@mui/icons-material/AccountCircle";
-import Paper from "@mui/material/Paper";
 
 interface TopicSectionProps {
   title: string
@@ -50,7 +46,9 @@ interface WhoToFollowCardProps {
   isVerified: boolean
 }
 
-function WhoToFollowCard({ name, handle, avatarSrc, isVerified }: WhoToFollowCardProps) {
+function WhoToFollowCard(props: WhoToFollowCardProps) {
+  const { name, handle, isVerified
+  } = props;
   return (
     <Box sx={{ display: "flex", alignItems: "center", justifyContent: "space-between", mb: 0 }}>
       <Box sx={{ display: "flex", alignItems: "center", gap: 1.5 }}>

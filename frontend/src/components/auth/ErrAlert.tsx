@@ -11,7 +11,6 @@ const ErrAlert: React.FC<ErrAlertProps> = ({ children, sx, ...props }) => {
     return (
         <Alert
             severity="error"
-
             sx={{
                 width: '100%',
                 textAlign: 'left',
@@ -29,4 +28,4 @@ const ErrAlert: React.FC<ErrAlertProps> = ({ children, sx, ...props }) => {
     );
 };
 
-export default Alert;
+export default ErrAlert;

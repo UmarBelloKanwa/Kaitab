@@ -391,7 +391,7 @@ export const shape = {
   borderRadius: 8,
 };
 
-// @ts-expect-error
+// @ts-expect-error it need all elements, while I used ...
 const defaultShadows: Shadows = [
   'none',
   'var(--template-palette-baseShadow)',

@@ -23,7 +23,7 @@ export default function useResetNewPassword() {
     const [errors, setErrors] = React.useState({ ...main, general: '' });
     const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
+    //const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 
     // Password rules for validation box
     const passwordRules = [
@@ -60,7 +60,7 @@ export default function useResetNewPassword() {
 
     const submitData = () => {
         setIsSubmitting(true);
-        let newErrors = { ...main, general: '' };
+        const newErrors = { ...main, general: '' };
         let hasError = false;
 
         if (!passwordValid) {
@@ -84,7 +84,7 @@ export default function useResetNewPassword() {
             password: inputsData.password.trim(),
             confirm_password: inputsData.confirm.trim(),
         })
-            .then((response) => {
+            .then(() => {
                 setIsDone(true);
                 setErrors({ ...main, general: '' });
             })

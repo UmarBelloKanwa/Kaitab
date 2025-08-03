@@ -1,7 +1,7 @@
 "use client"
 
 import React, { useState, useMemo } from "react"
-import { Box, TextField, InputAdornment, Typography, CssBaseline } from "@mui/material"
+import { Box, TextField, InputAdornment, Typography } from "@mui/material"
 import { Search as SearchIcon } from "@mui/icons-material";
 import { List, ListItemButton, ListItemIcon, ListItemText, Collapse } from "@mui/material"
 import { ExpandLess, ExpandMore, ArticleOutlined as ArticleIcon } from "@mui/icons-material"

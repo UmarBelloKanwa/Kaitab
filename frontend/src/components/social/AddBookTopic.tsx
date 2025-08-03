@@ -58,8 +58,9 @@ const AddBookTopic: React.FC<AddBookTopicProps> = ({ onChange }) => {
                 });
             }
             setSubjectOptions(allTopics);
-        } catch (err: any) {
-            setError(`Failed to fetch topics, ${err.message || "please try again"}`);
+        } catch (err: unknown) {
+            const error = err as { message: string };
+            setError(`Failed to fetch topics, ${error?.message || "please try again"}`);
         } finally {
             setLoading(false);
         }
@@ -152,7 +153,7 @@ const AddBookTopic: React.FC<AddBookTopicProps> = ({ onChange }) => {
                 onInputChange={(_, newInputValue) => setInputValue(newInputValue)}
                 onChange={handleChange}
                 filterOptions={filterOptions}
-                renderTags={(value: any[], getTagProps) =>
+                renderTags={(value: unknown[], getTagProps) =>
                     selectedTopics.map((option, index) => (
                         <Chip
                             variant="outlined"

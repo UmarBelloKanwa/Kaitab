@@ -14,7 +14,7 @@ const OtpInput: React.FC<Props> = ({ onChange }) => {
 
   const sendResult = () => {
     const res = inputsRef.current.map((input) => input.value).join('');
-    onChange && onChange(res);
+    onChange(res);
   };
 
   const handleOnChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -26,10 +26,10 @@ const OtpInput: React.FC<Props> = ({ onChange }) => {
 
     if (value.length > 1) {
       e.target.value = value.charAt(0);
-      nextElementSibling && (nextElementSibling as HTMLInputElement).focus();
+      nextElementSibling ? (nextElementSibling as HTMLInputElement).focus() : null;
     } else {
       if (value.match('[0-9]{1}')) {
-        nextElementSibling && (nextElementSibling as HTMLInputElement).focus();
+        nextElementSibling ? (nextElementSibling as HTMLInputElement).focus() : null;
       } else {
         e.target.value = '';
       }
@@ -97,6 +97,7 @@ const OtpInput: React.FC<Props> = ({ onChange }) => {
             style: { textAlign: 'center' },
           }}
           type="tel"
+          // @ts-ignore
           inputRef={(el: HTMLInputElement) => (inputsRef.current[i] = el)}
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
           sx={{

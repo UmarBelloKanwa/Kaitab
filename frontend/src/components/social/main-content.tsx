@@ -4,7 +4,6 @@ import Box from "@mui/material/Box"
 import Typography from "@mui/material/Typography"
 import Tabs from "@mui/material/Tabs"
 import Tab from "@mui/material/Tab"
-import Avatar from "@mui/material/Avatar"
 import Paper from "@mui/material/Paper"
 import Link from "@mui/material/Link"
 import Button from "@mui/material/Button"
@@ -31,7 +30,7 @@ interface HighlightCardProps {
   }
 }
 
-function HighlightCard({ user, date, highlightText, linkCard }: HighlightCardProps) {
+function HighlightCard({ user, highlightText, linkCard }: HighlightCardProps) {
   return (
     <Paper variant="outlined" sx={{ p: 2, mb: 1, borderRadius: 3, borderColor: "divider" }}>
       <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>

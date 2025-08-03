@@ -4,11 +4,9 @@ import Box from "@mui/material/Box"
 import Typography from "@mui/material/Typography"
 import Tabs from "@mui/material/Tabs"
 import Tab from "@mui/material/Tab"
-import Avatar from "@mui/material/Avatar"
 import Link from "@mui/material/Link"
 import CheckCircleIcon from "@mui/icons-material/CheckCircle"
 import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown"
-import Image from "next/image"
 import AccountCircle from "@mui/icons-material/AccountCircle";
 
 interface CommunityHighlightItemProps {

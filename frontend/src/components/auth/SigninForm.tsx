@@ -3,18 +3,15 @@
 import * as React from 'react';
 import Box from '@mui/material/Box';
 import Button from '@mui/material/Button';
-import TextField from "./TextField";
 import Typography from '@mui/material/Typography';
 import PasswordField from './PasswordField';
-import InputAdornment from '@mui/material/InputAdornment';
 import Link from '@mui/material/Link';
 import AccountCircle from "@mui/icons-material/AccountCircle";
 import Chip from '@mui/material/Chip';
 import { Card, Stack } from './StyledContainers';
 
 export default function SigninForm() {
-    const [isPassword, setIsPassword] = React.useState(true);
-
+    const isPassword = true;
     return (
         <Stack sx={{ height: 'fit-content', m: '0 auto', }}>
             <Box

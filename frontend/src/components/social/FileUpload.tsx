@@ -24,7 +24,8 @@ const VisuallyHiddenInput = styled("input")({
     width: 1,
 })
 
-export default function PDFUploadCardMUI({ setPdfFile }: { setPdfFile: Function }) {
+
+export default function PDFUploadCardMUI({ setPdfFile }: { setPdfFile: (e: { target: { value: File | null } }) => void; }) {
     const [selectedFile, setSelectedFile] = useState<File | null>(null)
     const fileInputRef = useRef<HTMLInputElement>(null)
     const handleSetSelectedFile = (pdf: File | null) => {
@@ -35,7 +36,7 @@ export default function PDFUploadCardMUI({ setPdfFile }: { setPdfFile: Function 
         });
         setSelectedFile(pdf);
     }
-    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
         const file = event.target.files?.[0]
         if (file && file.type === "application/pdf") {
             handleSetSelectedFile(file)
@@ -46,6 +47,7 @@ export default function PDFUploadCardMUI({ setPdfFile }: { setPdfFile: Function 
             }
             alert("Please select a PDF file.")
         }
+
     }
 
     const handleRemoveFile = () => {
@@ -55,15 +57,15 @@ export default function PDFUploadCardMUI({ setPdfFile }: { setPdfFile: Function 
         }
     }
 
-    const handleUpload = () => {
-        if (selectedFile) {
-            console.log("Uploading file:", selectedFile.name)
-            alert(`File "${selectedFile.name}" is ready for upload!`)
-            // In a real application, you would send this file to a server.
-        } else {
-            alert("No PDF file selected.")
-        }
-    }
+    // const handleUpload = () => {
+    //     if (selectedFile) {
+    //         console.log("Uploading file:", selectedFile.name)
+    //         alert(`File "${selectedFile.name}" is ready for upload!`)
+    //         // In a real application, you would send this file to a server.
+    //     } else {
+    //         alert("No PDF file selected.")
+    //     }
+    // }
 
     return (
         <Box

@@ -3,12 +3,10 @@
 import {
     AppBar,
     Toolbar,
-    Typography,
     Button,
     TextField,
     InputAdornment,
     Box,
-    Avatar,
     useMediaQuery,
     useTheme,
     IconButton,
