@@ -1,14 +1,10 @@
-GOOGLE_AI_API_KEY = "REVOKED_GOOGLE_API_KEY"
-
 import pathlib
 import json
 from google import genai
 from google.genai import types
 import pymupdf4llm
 import uuid
-
-# from .schemas import StructuredBook
-# from .config import GOOGLE_AI_API_KEY
+from .config import GOOGLE_AI_API_KEY
 
 
 # Initialize the Google GenAI client
@@ -299,6 +295,6 @@ def merge_structured_parts(parts):
     return {"metadata": metadata, "chapters": final_chapters}
 
 
-# Example usage
-markdown_file = "adob.pdf"  # Replace with the path to your PDF file
-process_book_markdown(markdown_file)
+# # Example usage
+# markdown_file = "adob.pdf"  # Replace with the path to your PDF file
+# process_book_markdown(markdown_file)
