@@ -18,7 +18,7 @@ interface CommunityHighlightItemProps {
   }
   highlightsCount: number
   highlightText: string
-  highlightColor: "blue" | "yellow"
+  highlightColor: string
 }
 
 function CommunityHighlightItem({ user, highlightsCount, highlightText, highlightColor }: CommunityHighlightItemProps) {
