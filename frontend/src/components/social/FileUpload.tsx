@@ -25,7 +25,7 @@ const VisuallyHiddenInput = styled("input")({
 })
 
 
-export default function PDFUploadCardMUI({ setPdfFile }: { setPdfFile: (e: { target: { value: File | null } }) => void; }) {
+export default function PDFUploadCardMUI({ setPdfFile }: { setPdfFile: (e: { target: { value: File | unknown } }) => void; }) {
     const [selectedFile, setSelectedFile] = useState<File | null>(null)
     const fileInputRef = useRef<HTMLInputElement>(null)
     const handleSetSelectedFile = (pdf: File | null) => {
