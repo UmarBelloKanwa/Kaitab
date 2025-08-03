@@ -6,7 +6,7 @@ export async function GET() {
             return new Response("Health check failed", { status: 502 });
         }
         return new Response("Ping sent!");
-    } catch (err) {
+    } catch {
         return new Response("Ping error", { status: 500 });
     }
 }
