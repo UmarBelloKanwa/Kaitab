@@ -9,7 +9,8 @@ export async function decodeJwt(cookie: string | undefined) {
         const ALGORITHM = process.env.ALGORITHM!;
         const { payload } = await jwtVerify(cookie, JWT_SECRET_KEY, { algorithms: [ALGORITHM] });
         return JSON.parse(JSON.stringify(payload));
-    } catch {
+    } catch(err) {
+        console.log(err);
         return null;
     }
 }
