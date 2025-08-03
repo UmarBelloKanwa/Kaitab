@@ -5,7 +5,7 @@ const withNextIntl = createNextIntlPlugin();
 
 const config: NextConfig = {
     async rewrites() {
-        const apiTarget = process.env.NEXT_PUBLIC_API_BASE_URL || 'http://127.0.0.1:8000/api/py/';
+        const apiTarget = process.env.BACKEND_URL || 'http://127.0.0.1:8000/api/py/';
         return [
             {
                 source: '/api/py/:path*',

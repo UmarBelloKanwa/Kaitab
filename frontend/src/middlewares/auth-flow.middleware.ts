@@ -24,8 +24,8 @@ export default async function authFlowMiddleware(req: NextRequest) {
         return false;
     }
     // Only run JWT verification for sign-up routes
-    const authFlowPayload = req.headers.get('x-auth-flow-payload');
-    const authCookie = req.cookies.get('auth_flow')?.value;
+    let authFlowPayload = req.headers.get('x-auth-flow-payload');
+    let authCookie = req.cookies.get('auth_flow')?.value;
     let authFlow;
 
     if (!authCookie) {
