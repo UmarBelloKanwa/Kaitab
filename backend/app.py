@@ -49,6 +49,11 @@ app.add_middleware(
 )
 
 
+@app.get("/health", tags=["Health"])
+async def health_check():
+    return JSONResponse(status_code=200, content={"status": "ok"})
+
+
 # Custom error response structure
 def error_response(code: int, message: str, errors: list = []):
     return JSONResponse(
