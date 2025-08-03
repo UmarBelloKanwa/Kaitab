@@ -7,9 +7,7 @@ import { toCamel } from "@/lib/utils";
 import getAllCookies from "@/lib/utils/readCookies";
 
 type Props = {
-    params: {
-        bookname: string;
-    };
+    params: Promise<{ bookname: string }>;
     children: React.ReactNode;
 };
 
