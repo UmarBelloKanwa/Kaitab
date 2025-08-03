@@ -6,13 +6,13 @@ import { BookResponse } from "@/types/social";
 import { toCamel } from "@/lib/utils";
 import getAllCookies from "@/lib/utils/readCookies";
 
-type Props = {
-    params: Promise<{ bookname: string }>;
-    children: React.ReactNode;
-};
 
-export default async function BookLayout({ params, children }: Props) {
-    const { bookname } = await params;
+type Params = Promise<{ bookname: string }>
+
+export default async function BookLayout(props: { params: Params, children: React.ReactNode }) {
+    const params = await props.params;
+    const bookname = params.bookname;
+    const children = props.children;
 
     try {
         const cookieHeader = await getAllCookies();
