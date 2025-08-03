@@ -14,6 +14,7 @@ from .books.router import book_router
 from .topics.seed_data import seed_categories_and_topics
 from .topics.router import topic_router
 from .users.seed_data import seed_user_professions
+from .config import FRONTEND_URL, BACKEND_URL
 
 
 @asynccontextmanager
@@ -30,15 +31,13 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     lifespan=lifespan,
-    servers=[{"url": "http://localhost:8000", "description": "Backend API"}],
+    servers=[{"url": BACKEND_URL, "description": "Backend API"}],
     root_path="/api/py",
 )
 
 origins = [
-    "http://localhost:3000",
-    "https://localhost:3000",
-    "http://localhost",
-    "https://localhost",
+    BACKEND_URL,
+    FRONTEND_URL,
 ]
 
 app.add_middleware(
