@@ -1,7 +1,7 @@
 // app/api/cron/ping/route.ts
 export async function GET() {
     try {
-        const res = await fetch(`${process.env.BACKEND_URL}/health`);
+        const res = await fetch(`${process.env.BACKEND_URL}health`);
         if (!res.ok) {
             return new Response("Health check failed", { status: 502 });
         }
