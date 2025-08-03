@@ -270,7 +270,7 @@ export default function PublishBook() {
                     </Typography>
                     <FileUpload setPdfFile={(e: { target: { value: File } }) => {
                         handleInputChange("pdfFile")({
-                            target: { value: e.target.value } as any,
+                            target: { value: e.target.value } as React.ChangeEvent<HTMLInputElement>,
                         } as React.ChangeEvent<HTMLInputElement>);
                     }} />
                     {errors.pdfFile && (
