@@ -101,7 +101,7 @@ const OtpInput: React.FC<Props> = ({ onChange }) => {
             style: { textAlign: 'center' },
           }}
           type="tel"
-          inputRef={(el: HTMLInputElement) => (inputsRef.current[i] = el)}
+          inputRef={(el: HTMLInputElement) => { (inputsRef.current[i] = el) }}
           autoComplete={i === 0 ? 'one-time-code' : 'off'}
           sx={{
             height: 40,
