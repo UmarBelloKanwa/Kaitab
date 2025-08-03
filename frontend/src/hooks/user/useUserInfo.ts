@@ -35,8 +35,8 @@ export default function useUserInfoPage() {
         setLoadingOptions(true);
         getUserProfessions('')
             .then((data) => {
-                // @ts-ignore
-                setProfessionOptions(data);
+                const options = data ? data : []
+                setProfessionOptions(options);
             })
             .catch((err) => {
                 setErrors(err);

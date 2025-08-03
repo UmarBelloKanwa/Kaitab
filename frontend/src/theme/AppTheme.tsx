@@ -35,7 +35,7 @@ export default function AppTheme(props: AppThemeProps) {
       shape,
       components: {
         MuiCssBaseline: {
-          styleOverrides: (theme) => ({
+          styleOverrides: () => ({
             html: { height: '100%', margin: 0 },
             body: {
               ...darkScrollbar(),

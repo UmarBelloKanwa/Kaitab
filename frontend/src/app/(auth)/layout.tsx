@@ -3,7 +3,7 @@ import * as React from 'react';
 import decodeCookie from '@/lib/features/auth/decodeCookie';
 import { AuthFlowProvider } from '@context/auth/AuthFlowContext';
 import Layout from '@components/auth/AuthLayout';
-import type { Metadata, ResolvingMetadata } from 'next'
+// import type { Metadata, ResolvingMetadata } from 'next'
 
 // type Props = {
 //   params: { id: string }
