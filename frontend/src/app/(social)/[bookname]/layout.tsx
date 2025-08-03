@@ -7,13 +7,12 @@ import { toCamel } from "@/lib/utils";
 import getAllCookies from "@/lib/utils/readCookies";
 
 type Props = {
-    params: Promise<any>;
+    params: Promise<{ bookname: string }>;;
     children: React.ReactNode;
 };
 
 export default async function BookLayout({ params, children }: Props) {
-    const resolvedParams = await params;
-    const { bookname } = resolvedParams;
+    const { bookname } = await params;
 
     try {
         const cookieHeader = await getAllCookies();
