@@ -6,7 +6,7 @@ import { useTranslations } from 'next-intl';
 export default function useUserInfoPage() {
 
     const t = useTranslations('user.userInfo');
-
+    type ProfessionOption = { id: number; name: string };
     type UserInfo = {
         fullName: string
         birthDate: string,
@@ -27,15 +27,14 @@ export default function useUserInfoPage() {
     const [isSubmitting, setIsSubmitting] = React.useState(false);
 
     const [openProfessions, setOpenProfessions] = React.useState(false);
-    const [professionOptions, setProfessionOptions] = React.useState([]);
+    const [professionOptions, setProfessionOptions] = React.useState<ProfessionOption[]>([]);
     const [loadingOptions, setLoadingOptions] = React.useState(false);
 
     const handleOpenProfessions = () => {
         setOpenProfessions(true);
         setLoadingOptions(true);
         getUserProfessions('')
-            .then((data) => {
-                const options = data ? data : [];
+            .then((options: ProfessionOption[]) => {
                 setProfessionOptions(options);
             })
             .catch((err) => {
