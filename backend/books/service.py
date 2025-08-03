@@ -10,7 +10,7 @@ from ..topics.models import Topic
 from typing import List
 from ..exceptions import BaseAppException
 from sqlalchemy.orm import selectinload
-from .clean_book_json_data import clean_book_json_data
+from .book_to_json import clean_book_json_data
 
 
 class BookService:

@@ -1,0 +1,279 @@
+{
+  "metadata": {
+    "title": "About PDF Extract API",
+    "language": "en",
+    "totalChapters": 1,
+    "totalPages": 3,
+    "version": "1.0"
+  },
+  "chapters": [
+    {
+      "id": 1,
+      "title": "Chapter 1",
+      "pageNumber": 1,
+      "pagesCount": 3,
+      "sections": [
+        {
+          "id": "sec-1",
+          "title": "About PDF Extract API",
+          "elements": [
+            {
+              "type": "head",
+              "contentRole": "h1",
+              "style": {},
+              "id": 1
+            },
+            {
+              "type": "head",
+              "contentRole": "h2",
+              "style": {},
+              "id": 2
+            },
+            {
+              "type": "text",
+              "contentRole": "paragraph",
+              "style": {},
+              "id": 3
+            },
+            {
+              "type": "image",
+              "contentRole": "figure",
+              "src": "images/page_1_Picture_0.png",
+              "alt": "Extracted image from page 1",
+              "style": {
+                "position": "absolute",
+                "left": "39.28px",
+                "right": "39.28px",
+                "bottom": "313.92px",
+                "zIndex": 0
+              },
+              "id": 4
+            },
+            {
+              "type": "text",
+              "contentRole": "paragraph",
+              "style": {},
+              "id": 5
+            },
+            {
+              "type": "text",
+              "contentRole": "paragraph",
+              "style": {},
+              "id": 6
+            },
+            {
+              "type": "text",
+              "contentRole": "paragraph",
+              "style": {},
+              "id": 7
+            },
+            {
+              "type": "image",
+              "contentRole": "figure",
+              "src": "images/page_1_Picture_1.png",
+              "alt": "Extracted image from page 1",
+              "style": {
+                "position": "absolute",
+                "left": "310.28px",
+                "right": "310.28px",
+                "bottom": "485.28px",
+                "zIndex": 0
+              },
+              "id": 8
+            }
+          ]
+        },
+        {
+          "id": "sec-2",
+          "title": "List of key components",
+          "elements": [
+            {
+              "type": "head",
+              "contentRole": "h2",
+              "style": {},
+              "id": 9
+            },
+            {
+              "type": "text",
+              "contentRole": "paragraph",
+              "style": {},
+              "id": 10
+            },
+            {
+              "type": "list",
+              "contentRole": "list",
+              "items": [
+                "Elements: Ordered list of semantic elements (like headings, paragraphs, tables, figures) found in the\ndocument, on the basis of position in the structure tree of the document. The output does not include\nheaders or footers. In addition, headings that repeat across pages are reported for the first occurrence\nonly.",
+                "Bounds: Bounding box enclosing the content items forming this element. Not reported for elements\nwhich don\t have any content items (like empty table cells).",
+                "Font: Font description for the font associated with the first character. Only reported for text elements.",
+                "TextSize: Text size (in points) of the last character. Only reported for text elements.",
+                "Attributes: Includes additional properties like line height and text alignment.",
+                "Path: The Path describes the location of elements in the structure tree including the element type and\nthe instance number. Element types are based on the ISO standard [1], a summary is included for convenience.",
+                "Text: Text for the element in UTF-8 format, only reported for text elements. When inline elements are\nreported separately from parent block element, then this value has references to those inline ele\nments.",
+                "Figures: Identified as a Figure in the Path attribute, saved as a PNG in the figures folder with the filename identified in the filePaths attribute.",
+                "Tables: Identified as a Table in the Path attribute, saved as a .CSV, .XLSX, and .PNG in the tables folder\nwith the filename identified in the filePaths attribute.",
+                "FilePaths: List of file paths to additional output files (images and spreadsheets)",
+                "Pages: A list of properties for each page of the PDF including page number, width, height, and rotation.",
+                "Reading Order: The reading order of content within columns, across page breaks, and inclusive of\nasides is represented by the order of the elements in the Elements array. In the normal mode, exceptions can occur for elements extracted from their container (eg. A reference link in the middle of a\nparagraph). However, the order is preserved in Styling mode where all Elements and their Kids are\nrepresented in the natural reading order."
+              ],
+              "style": {},
+              "id": 11
+            },
+            {
+              "type": "text",
+              "contentRole": "aside",
+              "style": {},
+              "id": 12
+            },
+            {
+              "type": "text",
+              "contentRole": "aside",
+              "style": {},
+              "id": 13
+            },
+            {
+              "type": "text",
+              "contentRole": "footnote",
+              "style": {},
+              "id": 14
+            }
+          ]
+        },
+        {
+          "id": "sec-3",
+          "title": "SUMMARY OF ELEMENT TYPES",
+          "elements": [
+            {
+              "type": "table",
+              "contentRole": "section",
+              "rows": [
+                [
+                  "SUMMARY OF ELEMENT TYPES",
+                  "Col2",
+                  "Col3"
+                ],
+                [
+                  "CATEGORY",
+                  "ELEMENT TYPE",
+                  "DESCRIPTION"
+                ],
+                [
+                  "Aside",
+                  "Aside",
+                  "Content which is not part of regular content fow of the document"
+                ],
+                [
+                  "Figure",
+                  "Figure",
+                  "Non-refowable constructs like graphs, images, fowcharts"
+                ],
+                [
+                  "Footnote",
+                  "Footnote",
+                  "Footnote"
+                ],
+                [
+                  "Headings`",
+                  "H",
+                  "Beginning of heading"
+                ],
+                [
+                  "Headings`",
+                  "H1",
+                  "Heading Level 1"
+                ],
+                [
+                  "Headings`",
+                  "H2",
+                  "Heading Level 2"
+                ],
+                [
+                  "Headings`",
+                  "etc",
+                  "Heading Level X"
+                ],
+                [
+                  "List",
+                  "L",
+                  "Beginning of list"
+                ],
+                [
+                  "List",
+                  "Li",
+                  "List Item"
+                ],
+                [
+                  "List",
+                  "Lbi",
+                  "List Item label"
+                ],
+                [
+                  "List",
+                  "Lbody",
+                  "List Item body"
+                ],
+                [
+                  "Paragraph",
+                  "P",
+                  "Paragraph"
+                ],
+                [
+                  "Paragraph",
+                  "ParagraphSpan",
+                  "Denotes part of a paragraph. Reported when paragraph is broken<br>(generally due to page break or column break)"
+                ],
+                [
+                  "Reference",
+                  "Reference",
+                  "Link"
+                ],
+                [
+                  "Section",
+                  "Sect",
+                  "Logical section of the document"
+                ],
+                [
+                  "StyleSpan",
+                  "StyleSpan",
+                  "Denotes diference in styling of text relative to the parent container"
+                ],
+                [
+                  "Sub",
+                  "Sub",
+                  "Single line of a multiline paragraph (e.g. addresses). Such paras are created<br>in html using <br> inside <p> tags"
+                ],
+                [
+                  "Table",
+                  "Table",
+                  "Beginning of table"
+                ],
+                [
+                  "Table",
+                  "TD",
+                  "Table cell"
+                ],
+                [
+                  "Table",
+                  "TH",
+                  "Table header cell"
+                ],
+                [
+                  "Table",
+                  "TR",
+                  "Table row"
+                ],
+                [
+                  "Title",
+                  "Title",
+                  "Title of the document. Tis is the most prominent heading which can<br>defne the whole document."
+                ]
+              ],
+              "style": {},
+              "id": 15
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
