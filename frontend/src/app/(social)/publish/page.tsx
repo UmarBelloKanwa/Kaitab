@@ -161,7 +161,12 @@ export default function PublishBook() {
             [field]: event.target.value,
         }));
     };
-
+    const setPdf = (file: File) => {
+        setFormData((prev) => ({
+            ...prev,
+            pdfFile: file,
+        }));
+    }
     const [origin, setOrigin] = useState<string>("here.com");
     React.useEffect(() => {
         if (typeof window !== "undefined") {
@@ -268,11 +273,7 @@ export default function PublishBook() {
                     >
                         Upload book
                     </Typography>
-                    <FileUpload setPdfFile={(e: { target: { value: File } }) => {
-                        handleInputChange("pdfFile")({
-                            target: { value: e.target.value } as React.ChangeEvent<HTMLInputElement>,
-                        } as React.ChangeEvent<HTMLInputElement>);
-                    }} />
+                    <FileUpload setPdfFile={setPdf} />
                     {errors.pdfFile && (
                         <Typography variant="caption" color="error">
                             {errors.pdfFile}
