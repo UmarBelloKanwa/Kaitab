@@ -19,7 +19,7 @@ import useUserInfoPage from '@hooks/user/useUserInfo';
 import Alert from '@components/auth/ErrAlert';
 import CircularProgress from '@mui/material/CircularProgress';
 
-export default function userInfo() {
+export default function UserInfo() {
     const {
         errors,
         userInfo,

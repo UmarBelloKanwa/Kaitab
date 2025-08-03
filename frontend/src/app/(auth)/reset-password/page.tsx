@@ -25,7 +25,7 @@ export default function RequestResetPasswordPage() {
 
     React.useEffect(() => {
         router.prefetch("/reset-password/verify-otp");
-    }, []);
+    }, [router]);
 
     const reqResetPassword = () => {
         if (!contact?.value) {

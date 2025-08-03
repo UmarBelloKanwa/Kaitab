@@ -9,7 +9,7 @@ export async function decodeJwt(cookie: string | undefined) {
         const ALGORITHM = process.env.ALGORITHM!;
         const { payload } = await jwtVerify(cookie, JWT_SECRET_KEY, { algorithms: [ALGORITHM] });
         return JSON.parse(JSON.stringify(payload));
-    } catch (err) {
+    } catch {
         return null;
     }
 }
@@ -24,8 +24,8 @@ export default async function authFlowMiddleware(req: NextRequest) {
         return false;
     }
     // Only run JWT verification for sign-up routes
-    let authFlowPayload = req.headers.get('x-auth-flow-payload');
-    let authCookie = req.cookies.get('auth_flow')?.value;
+    const authFlowPayload = req.headers.get('x-auth-flow-payload');
+    const authCookie = req.cookies.get('auth_flow')?.value;
     let authFlow;
 
     if (!authCookie) {

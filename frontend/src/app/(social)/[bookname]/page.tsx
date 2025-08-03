@@ -1,29 +1,18 @@
 "use client"
 
 import * as React from "react"
-import Image from "next/image"
-import Link from "next/link"
-import MenuItem from "@mui/material/MenuItem";
-import Menu from "@mui/material/Menu";
-import IconButton from "@mui/material/IconButton";
 import Chip from "@mui/material/Chip";
 import Paper from "@mui/material/Paper";
 import Box from "@mui/material/Box";
 import Tabs from "@mui/material/Tabs";
 import Tab from "@mui/material/Tab";
-import Button from "@mui/material/Button";
 import Typography from "@mui/material/Typography";
-import CheckCircleIcon from "@mui/icons-material/CheckCircle"
 import NotificationsIcon from "@mui/icons-material/Notifications"
-import KeyboardArrowDownIcon from "@mui/icons-material/KeyboardArrowDown"
-import SearchIcon from "@mui/icons-material/Search"
 import Container from '@mui/material/Container';
-import Avatar from '@mui/material/Avatar';
 import AccountCircle from '@mui/icons-material/AccountCircle';
 import Grid from "@mui/material/Grid";
 import TableOfContents from "@components/social/TableOfContent";
 import MainContent from "@components/social/Chapter";
-import Divider from '@mui/material/Divider';
 
 export default function BookPage() {
     const [value, setValue] = React.useState(0);
@@ -32,7 +21,6 @@ export default function BookPage() {
         setValue(newValue)
     }
 
-    const small = (v: string) => (<Typography variant="caption"> {v} </Typography>)
 
     return (
         <Container maxWidth={false} disableGutters sx={{ mt: 1, width: "100%" }}>

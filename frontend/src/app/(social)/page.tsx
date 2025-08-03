@@ -2,15 +2,8 @@
 
 import {
     Box,
-    Container,
     Grid,
-    Typography,
 } from "@mui/material"
-import Button from '@mui/material/Button';
-import AccountIcon from "@mui/icons-material/AccountCircle";
-import AskInput from "@/components/ask/QuestionInput";
-import Link from "@mui/material/Link";
-import CategoriesList from "@/components/social/CategoriesList";
 import Topics from "@components/social/Topics";
 import Description from "@components/social/Description";
 import MainContent from "@components/social/main-content";

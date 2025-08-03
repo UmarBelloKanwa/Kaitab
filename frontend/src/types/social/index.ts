@@ -7,7 +7,7 @@ export interface BookResponse {
     slug: string;
     publicId: string; // UUID as string
     author: string;
-    content: Record<string, any>;
+    content: Record<string, unknown>; // Assuming content is a JSON object
     fileUrl: string;
     coverPhotoUrl: string;
     mainPhotoUrl: string;

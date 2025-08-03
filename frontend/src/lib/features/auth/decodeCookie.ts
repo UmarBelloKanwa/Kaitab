@@ -12,7 +12,7 @@ export default async function decodeCookie(name: string = "auth_flow") {
   try {
     const { payload } = await jwtVerify(cookie, JWT_SECRET_KEY, { algorithms: [ALGORITHM] });
     return JSON.parse(JSON.stringify(payload)); // your session object
-  } catch (err) {
+  } catch {
     return null;
   }
 }

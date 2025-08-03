@@ -25,8 +25,9 @@ export default function useVerifyOtp() {
                 await resendSignupOtp();
                 setOtpCode('');
                 setErrors({ otp: '', general: '' });
-            } catch (errors: any) {
-                setErrors(errors);
+            } catch (errors: unknown) {
+                const err = errors as { otp: string; general: string };
+                setErrors(err);
             }
         }
     }
@@ -37,7 +38,7 @@ export default function useVerifyOtp() {
         }
         setIsSubmitting(true);
         verifySignupOtp({ otp_code: otpCode })
-            .then((res) => {
+            .then(() => {
                 router.push('/user-info');
                 router.refresh();
             }).catch((err) => {
@@ -47,7 +48,7 @@ export default function useVerifyOtp() {
             });
     }
 
-    React.useEffect(() => { submitOtp() }, [otpCode]);
+    React.useEffect(() => { submitOtp() }, [submitOtp, otpCode]);
 
     return {
         user: { contact },

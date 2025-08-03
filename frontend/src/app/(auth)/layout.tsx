@@ -5,15 +5,15 @@ import { AuthFlowProvider } from '@context/auth/AuthFlowContext';
 import Layout from '@components/auth/AuthLayout';
 import type { Metadata, ResolvingMetadata } from 'next'
 
-type Props = {
-  params: { id: string }
-  searchParams: { [key: string]: string | string[] | undefined }
-}
+// type Props = {
+//   params: { id: string }
+//   searchParams: { [key: string]: string | string[] | undefined }
+// }
 
 export async function generateMetadata(
-  { params, searchParams }: Props,
-  parent: ResolvingMetadata
-): Promise<Metadata> {
+  // { params, searchParams }: Props,
+  // parent: ResolvingMetadata
+) /*: Promise<Metadata>*/ {
 
   // Generate metadata based on the current route and search parameters
   return {

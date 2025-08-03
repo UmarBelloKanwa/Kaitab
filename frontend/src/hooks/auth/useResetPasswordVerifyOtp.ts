@@ -6,7 +6,7 @@ import { resendResetPasswordOtp, verifyResetPasswordOtp } from '@/lib/features/a
 import { useRouter } from 'next/navigation';
 
 export default function useResetPasswordVerifyOtp() {
-   
+
 
     const { contact } = useContact();
     const router = useRouter();
@@ -24,8 +24,9 @@ export default function useResetPasswordVerifyOtp() {
                 await resendResetPasswordOtp();
                 setOtpCode('');
                 setErrors({ otp: '', general: '' });
-            } catch (errors: any) {
-                setErrors(errors);
+            } catch (errors: unknown) {
+                const err = errors as { otp: string; general: string };
+                setErrors(err);
             }
         }
     }
@@ -36,7 +37,7 @@ export default function useResetPasswordVerifyOtp() {
         }
         setIsSubmitting(true);
         verifyResetPasswordOtp({ otp_code: otpCode })
-            .then((res) => {
+            .then(() => {
                 router.push('/reset-password/set-password');
                 router.refresh();
             }).catch((err) => {
@@ -46,7 +47,7 @@ export default function useResetPasswordVerifyOtp() {
             });
     }
 
-    React.useEffect(() => { submitOtp() }, [otpCode]);
+    React.useEffect(() => { submitOtp() }, [submitOtp, otpCode]);
 
     return {
         user: { contact },

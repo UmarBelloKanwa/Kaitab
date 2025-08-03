@@ -10,7 +10,6 @@ import { Card, Stack } from '@components/auth/StyledContainers';
 import useVerifyOtp from '@hooks/auth/useVerifyOtp';
 import FormControl from '@mui/material/FormControl';
 import FormHelperText from '@mui/material/FormHelperText';
-import { useTranslations } from 'next-intl';
 
 export default function VerifyOtpPage() {
     const { user, handleOtpChange, errors, handleResendOtp, isSubmitting, submitOtp, authT,

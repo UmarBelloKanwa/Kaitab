@@ -1,6 +1,6 @@
 import { api } from '@/lib/api';
 
-export const getUserProfessions = async (q: string) => await api.get(`user/professions`);
+export const getUserProfessions = async (q: string) => await api.get(`user/professions${q ? `?q=${q}` : ''}`);
 
 export const submitUserInfo = async (data: {
     fullName: string,

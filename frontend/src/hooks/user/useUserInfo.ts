@@ -35,7 +35,8 @@ export default function useUserInfoPage() {
         setLoadingOptions(true);
         getUserProfessions('')
             .then((data) => {
-                setProfessionOptions(data?.length ? data : []);
+                // @ts-expect-error
+                setProfessionOptions(data);
             })
             .catch((err) => {
                 setErrors(err);
@@ -124,7 +125,7 @@ export default function useUserInfoPage() {
             ...userInfo,
             birthDate: formattedDOB
         })
-            .then((res) => {
+            .then(() => {
                 router.push("/user-topics");
                 router.refresh();
             })

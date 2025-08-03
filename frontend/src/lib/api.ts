@@ -87,7 +87,9 @@ export async function createApi(cookieHeader?: string): Promise<AxiosInstance> {
     return instance;
 }
 
-export const api = createApi().then(instance => instance).catch(err => {
+const apiInstance: Promise<AxiosInstance> = createApi().then(instance => instance).catch(err => {
     console.error('Failed to create API instance:', err);
     throw err;
-});
+}) as Promise<AxiosInstance>;
+
+export const api = await apiInstance;

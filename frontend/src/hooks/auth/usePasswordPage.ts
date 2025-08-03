@@ -20,14 +20,14 @@ export default function usePasswordPage() {
     });
     React.useEffect(() => {
         router.prefetch("/sign-up/verify-otp");
-    }, []);
+    }, [router]);
 
     const [errors, setErrors] = React.useState({ ...main, general: '' });
 
     const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 
     const handleSetInputsData = (key: string, value: string) => {
-        let newInputsData = { ...inputsData, [key]: value };
+        const newInputsData = { ...inputsData, [key]: value };
         setInputsData(newInputsData);
     };
     const [isSubmitting, setIsSubmitting] = React.useState(false);
@@ -54,7 +54,7 @@ export default function usePasswordPage() {
         signup({
             password: inputsData.password.trim(),
         })
-            .then((response) => {
+            .then(() => {
                 setErrors({ ...main, general: '' });
                 router.push('/sign-up/verify-otp');
                 router.refresh();
