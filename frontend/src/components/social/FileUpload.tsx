@@ -25,16 +25,18 @@ const VisuallyHiddenInput = styled("input")({
 })
 
 
-export default function PDFUploadCardMUI({ setPdfFile }: { setPdfFile: (e: { target: { value: File | unknown } }) => void; }) {
+export default function PDFUploadCardMUI({ setPdfFile }: { setPdfFile: (e: { target: { value: File } }) => void; }) {
     const [selectedFile, setSelectedFile] = useState<File | null>(null)
     const fileInputRef = useRef<HTMLInputElement>(null)
     const handleSetSelectedFile = (pdf: File | null) => {
-        setPdfFile({
-            target: {
-                value: pdf
-            }
-        });
-        setSelectedFile(pdf);
+        if (pdf) {
+            setPdfFile({
+                target: {
+                    value: pdf
+                }
+            });
+            setSelectedFile(pdf);
+        }
     }
     const handleFileChange = (event: React.ChangeEvent<HTMLInputElement>): void => {
         const file = event.target.files?.[0]
