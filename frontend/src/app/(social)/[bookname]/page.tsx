@@ -84,7 +84,7 @@ export default function BookPage() {
                             </Typography>
                         </Box>
 
-                        <Typography variant="caption" sx={{ color: "grey.400", mb: 0.7 }}> Philosophy </Typography>
+                        <Typography variant="caption" sx={{ color: "grey.400", mb: 0.7 }}> Personal development | Psychology </Typography>
                         <Typography variant="caption" sx={{ color: "grey.400", mb: 1 }}>
                             <Chip
                                 component="span"
@@ -164,9 +164,15 @@ export default function BookPage() {
                                     overflowY: "hidden",
                                 }}
                             >
-                                {`All the world is changing around technology and you may contribute a line of code. What will yours be?
+                                {`In 2012, James Clear began publishing articles on habits and human behavior. Over the years, his writing reached millions, leading to speaking opportunities with Fortune 500 companies, NFL teams, and universities. Despite this success, he did not start out as an expert.
 
-Subscribe for startup advice, founder stories, and a look inside Y Combinator.`}
+His story began with a severe injury in high school—a baseball bat to the face that left him in a medically induced coma. Recovery was long and slow. Upon returning to school, he was not the strongest, fastest, or most skilled. But he started small. Each day was a slow build: physical rehab, academic recovery, and the gradual formation of better routines.
+
+Eventually, small habits stacked up. He made it to the college baseball team, earned academic honors, and won awards. It was not the result of a single transformation, but of hundreds of small improvements.
+
+This book is about those small changes. Tiny routines, performed consistently, lead to significant life shifts. These are "atomic habits"—small and powerful.
+
+The central idea: real change comes from the compound effect of hundreds of small decisions—doing two push-ups a day, waking up five minutes earlier, or holding a single short phone call. Too often, people convince themselves that massive success requires massive action, but small habits, repeated over time, are what shape lives.`}
                             </Typography>
                         </Paper>
 

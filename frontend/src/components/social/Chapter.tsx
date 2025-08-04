@@ -10,9 +10,10 @@ import BookmarkBorderOutlinedIcon from "@mui/icons-material/BookmarkBorderOutlin
 import ShareOutlinedIcon from "@mui/icons-material/ShareOutlined"
 import CheckCircleIcon from "@mui/icons-material/CheckCircle"
 import Image from "next/image"
-import AccountCircle from "@mui/icons-material/AccountCircle";
+import AccountCircle from "@mui/icons-material/AccountCircle"
 
 interface HighlightCardProps {
+    title: string
     user: {
         name: string
         handle: string
@@ -26,29 +27,45 @@ interface HighlightCardProps {
         title: string
         url: string
     }
+    comments?: string[]
 }
 
 function HighlightCard(props: HighlightCardProps) {
-    const { user, highlightText, linkCard } = props;
+    const { title, user, date, highlightText, linkCard, comments = [] } = props
+
     return (
         <Paper variant="outlined" sx={{ p: 2, mb: 2, borderRadius: 3, borderColor: "divider" }}>
+            {/* User + Meta */}
             <Box sx={{ display: "flex", alignItems: "center", mb: 1.5 }}>
                 <AccountCircle fontSize="large" sx={{ mr: 1 }} />
-                <Typography variant="body2" sx={{ fontWeight: 500, display: "flex", alignItems: "center" }}>
-                    {"James Clear"}{" "}
-                    {user.isVerified && <CheckCircleIcon sx={{ fontSize: "0.8rem", color: "primary.main", ml: 0.5 }} />}
-                    <Typography component="span" variant="body2" color="text.secondary" sx={{ ml: 0.5 }}>
-                        {/*date*/}
+                <Box>
+                    <Typography variant="body2" sx={{ fontWeight: 500, display: "flex", alignItems: "center" }}>
+                        {user.name}
+                        {user.isVerified && (
+                            <CheckCircleIcon sx={{ fontSize: "0.8rem", color: "primary.main", ml: 0.5 }} />
+                        )}
                     </Typography>
-                </Typography>
+                    <Typography component="span" variant="caption" color="text.secondary">
+                        {date}
+                    </Typography>
+                </Box>
             </Box>
-            <Typography variant="body1" sx={{ mb: linkCard ? 2 : 0 }}>
+
+            {/* Post Title */}
+            <Typography variant="h6" sx={{ fontWeight: 600, mb: 1 }}>
+                {title}
+            </Typography>
+
+            {/* Highlight Text */}
+            <Typography variant="body1" sx={{ whiteSpace: "pre-line", mb: linkCard ? 2 : 0, textAlign: "justify" }}>
                 {highlightText}
             </Typography>
+
+            {/* Optional Link Card */}
             {linkCard && (
                 <Paper
                     variant="outlined"
-                    sx={{ display: "flex", borderRadius: "8px", overflow: "hidden", borderColor: "divider" }}
+                    sx={{ display: "flex", borderRadius: "8px", overflow: "hidden", borderColor: "divider", mt: 2 }}
                 >
                     <Box sx={{ width: 100, height: 100, flexShrink: 0 }}>
                         <Image
@@ -76,7 +93,18 @@ function HighlightCard(props: HighlightCardProps) {
                     </Box>
                 </Paper>
             )}
-            <Box sx={{ display: "flex", justifyContent: "space-around", mt: 2, borderTop: 1, borderColor: "divider", pt: 1 }}>
+
+            {/* Buttons */}
+            <Box
+                sx={{
+                    display: "flex",
+                    justifyContent: "space-around",
+                    mt: 2,
+                    borderTop: 1,
+                    borderColor: "divider",
+                    pt: 1,
+                }}
+            >
                 <Button startIcon={<LightbulbOutlinedIcon />} sx={{ color: "text.secondary", textTransform: "none" }}>
                     Insightful
                 </Button>
@@ -87,46 +115,68 @@ function HighlightCard(props: HighlightCardProps) {
                     Share
                 </Button>
             </Box>
+
+            {/* Comments */}
+            {comments.length > 0 && (
+                <Box sx={{ mt: 2, borderTop: 1, pt: 1 }}>
+                    <Typography variant="subtitle2" sx={{ mb: 1 }}>
+                        Comments
+                    </Typography>
+                    {comments.map((comment, index) => (
+                        <Typography key={index} variant="body2" sx={{ mb: 0.5 }}>
+                            - {comment}
+                        </Typography>
+                    ))}
+                </Box>
+            )}
         </Paper>
     )
 }
 
 export default function MainContent() {
-
-    const highlights = [
+    const highlights: HighlightCardProps[] = [
         {
+            title: "Small Habits Make Big Differences",
             user: {
-                name: "Bobby Powers",
-                handle: "@bobby",
-                avatar: "/placeholder.svg?height=32&width=32",
-                isVerified: false,
+                name: "Atomic Habits",
+                handle: "@jamesclear",
+                avatar: "/placeholder.svg",
+                isVerified: true,
             },
-            date: "Jul 17, 2025",
+            date: "Aug 4, 2025",
             highlightText:
-                "As the usage transitioned from desktop web to mobile, Apple basically just said, You can't have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: - send targeted content - understand your readers topicsAs the usage transitioned from desktop web to mobile, Apple basically just said, You can’t have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: \n- send targeted content\n - understand your readers topics",
-            linkCard: undefined, // No link card for this one
+                `James Clear explains that habits are the compound interest of self-improvement. Just like your money multiplies when you invest it, small actions—repeated consistently—multiply over time to create powerful change.
+
+       He uses this quote to illustrate the point:
+“Habits are the compound interest of self-improvement.”
+At first, results are invisible. You go to the gym once—no change. Eat a salad—no visible impact. But over weeks and months, these small actions stack up, and the results become undeniable.
+
+Clear writes:
+“You should be far more concerned with your current trajectory than with your current results.”
+
+He emphasizes that your current habits are shaping your future, whether you notice it or not.
+       `
         },
         {
+            title: "Focus on Identity, Not Goals",
             user: {
-                name: "Bobby Powers",
-                handle: "@bobby",
-                avatar: "/placeholder.svg?height=32&width=32",
-                isVerified: false,
+                name: "Atomic Habits",
+                handle: "@jamesclear",
+                avatar: "/placeholder.svg",
+                isVerified: true,
             },
-            date: "Jul 17, 2025",
+            date: "Aug 3, 2025",
             highlightText:
-                "As the usage transitioned from desktop web to mobile, Apple basically just said, You can't have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: - send targeted content - understand your readers topicsAs the usage transitioned from desktop web to mobile, Apple basically just said, You can’t have a platform within a platform and you can’t have apps that use your stuff Email segmentation means splitting your subscriber list into smaller groups and sending them the most relevant content.This has many upsides: \n- send targeted content\n - understand your readers topics",
-            linkCard: undefined, // No link card for this one
+                "The most effective way to change your habits is to focus not on what you want to achieve, but on who you wish to become.",
+
         },
     ]
 
     return (
-        <Box sx={{ flexGrow: 1, p: 1, pt: 0, mx: "auto", }}>
-            <Box>
-                {highlights.map((highlight, index) => (
-                    <HighlightCard key={index} {...highlight} />
-                ))}
-            </Box>
+        <Box sx={{ flexGrow: 1, p: 1, pt: 0, mx: "auto" }}>
+            {highlights.map((highlight, index) => (
+                <HighlightCard key={index} {...highlight} />
+            ))}
         </Box>
     )
 }
