@@ -13,19 +13,6 @@ notification_router = APIRouter()
 class NotificationRouter:
     service: NotificationService = Depends(get_db_session)
 
-    # WebSocket Endpoint
-    @notification_router.websocket("/ws/notifications")
-    async def notifications_ws(self, websocket: WebSocket):
-        user_id: str = self.service.current_user.sub
-
-        await websocket.accept()
-        connections[user_id] = websocket
-        try:
-            while True:
-                await websocket.receive_text()  # Keep alive
-        except Exception:
-            connections.pop(user_id, None)
-
     # REST Endpoints
     @notification_router.get("/notifications", response_model=List[NotificationOut])
     async def get_notifications(self):
@@ -49,3 +36,19 @@ class NotificationRouter:
         # Mark all notifications as read
         await self.service.mark_all_as_read()
         return {"success": True}
+
+
+# WebSocket route outside the CBV
+@notification_router.websocket("/ws/notifications")
+async def notifications_ws(
+    websocket: WebSocket, service: NotificationService = Depends(get_db_session)
+):
+    user_id: str = service.current_user.sub
+
+    await websocket.accept()
+    connections[user_id] = websocket
+    try:
+        while True:
+            await websocket.receive_text()
+    except Exception:
+        connections.pop(user_id, None)
