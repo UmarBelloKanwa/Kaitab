@@ -11,6 +11,7 @@ from .exceptions import BaseAppException
 from .auth.router import auth_router
 from .users.router import user_router
 from .books.router import book_router
+from .notifications.router import notification_router
 from .topics.seed_data import seed_categories_and_topics
 from .topics.router import topic_router
 from .users.seed_data import seed_user_professions
@@ -133,3 +134,4 @@ app.include_router(auth_router, prefix="/auth", tags=["auth"])
 app.include_router(user_router, prefix="/user", tags=["user", "profiles"])
 app.include_router(topic_router, prefix="/topic", tags=["topic", "interest"])
 app.include_router(book_router, prefix="/book", tags=["book", "pages"])
+app.include_router(book_router, prefix="/notification", tags=["notifications"])

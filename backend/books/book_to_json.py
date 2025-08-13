@@ -1,169 +1,25 @@
-import pathlib
-import json
+from .schemas import book_response_schema
+from .config import GOOGLE_AI_API_KEY
 from google import genai
 from google.genai import types
-import pymupdf4llm
-import uuid
-from .config import GOOGLE_AI_API_KEY
-
+import pymupdf4llm, uuid, concurrent.futures, json
 
 # Initialize the Google GenAI client
 client = genai.Client(api_key=GOOGLE_AI_API_KEY)
 
-book_response_schema = {
-    "required": [
-        "metadata",
-        "chapters",
-    ],
-    "properties": {
-        "metadata": {
-            "type": "OBJECT",
-            "properties": {
-                "title": {"type": "STRING"},
-                "language": {"type": "STRING"},
-                "totalChapters": {"type": "INTEGER"},
-                "totalPages": {"type": "INTEGER"},
-                "version": {"type": "STRING"},
-            },
-            "required": [
-                "title",
-                "language",
-                "totalChapters",
-                "totalPages",
-                "version",
-            ],
-        },
-        "chapters": {
-            "type": "ARRAY",
-            "items": {
-                "type": "OBJECT",
-                "properties": {
-                    "id": {"type": "INTEGER"},
-                    "title": {"type": "STRING"},
-                    "pageNumber": {"type": "INTEGER"},
-                    "pagesCount": {"type": "INTEGER"},
-                    "sections": {
-                        "type": "ARRAY",
-                        "items": {
-                            "type": "OBJECT",
-                            "properties": {
-                                "id": {"type": "STRING"},
-                                "title": {"type": "STRING"},
-                                "elements": {
-                                    "type": "ARRAY",
-                                    "items": {
-                                        "type": "OBJECT",
-                                        "properties": {
-                                            "type": {
-                                                "type": "STRING",
-                                                "enum": [
-                                                    "head",
-                                                    "text",
-                                                    "table",
-                                                    "list",
-                                                    "image",
-                                                ],
-                                            },
-                                            "text": {"type": "STRING"},
-                                            "contentRole": {
-                                                "type": "STRING",
-                                                "enum": [
-                                                    "paragraph",
-                                                    "aside",
-                                                    "figure",
-                                                    "footnote",
-                                                    "h1",
-                                                    "h2",
-                                                    "h3",
-                                                    "h4",
-                                                    "h5",
-                                                    "h6",
-                                                    "list",
-                                                    "section",
-                                                ],
-                                            },
-                                            "rows": {
-                                                "type": "ARRAY",
-                                                "items": {
-                                                    "type": "ARRAY",
-                                                    "items": {"type": "STRING"},
-                                                },
-                                            },
-                                            "items": {
-                                                "type": "ARRAY",
-                                                "items": {"type": "STRING"},
-                                            },
-                                            "src": {"type": "STRING"},
-                                            "alt": {"type": "STRING"},
-                                            "style": {
-                                                "type": "OBJECT",
-                                                "properties": {
-                                                    "width": {"type": "STRING"},
-                                                    "height": {"type": "STRING"},
-                                                    "color": {"type": "STRING"},
-                                                    "fontSize": {"type": "STRING"},
-                                                    "fontWeight": {"type": "STRING"},
-                                                    "fontStyle": {"type": "STRING"},
-                                                    "textDecoration": {
-                                                        "type": "STRING"
-                                                    },
-                                                    "textAlign": {"type": "STRING"},
-                                                    "lineHeight": {"type": "STRING"},
-                                                    "margin": {"type": "STRING"},
-                                                    "padding": {"type": "STRING"},
-                                                    "border": {"type": "STRING"},
-                                                    "display": {"type": "STRING"},
-                                                    "position": {"type": "STRING"},
-                                                    "top": {"type": "STRING"},
-                                                    "left": {"type": "STRING"},
-                                                    "right": {"type": "STRING"},
-                                                    "bottom": {"type": "STRING"},
-                                                    "zIndex": {"type": "NUMBER"},
-                                                },
-                                            },
-                                        },
-                                        "required": ["type", "contentRole", "style"],
-                                    },
-                                },
-                            },
-                            "required": ["id", "title", "elements"],
-                        },
-                    },
-                },
-                "required": [
-                    "id",
-                    "title",
-                    "pageNumber",
-                    "pagesCount",
-                    "sections",
-                ],
-            },
-        },
-    },
-    "type": "OBJECT",
-}
-
 
 def clean_book_json_data(chunk_data):
     # Sends book Markdown content to Google GenAI and returns a structured JSON response.
+
     prompt = (
-        "The following is structured information extracted from a PDF file, including per-page metadata, text, tables, and images. "
-        "Please analyze it and return a structured JSON representing the book content in the format provided below.\n\n"
-        "Special instructions:\n"
-        "- For each image:\n"
-        "  - Convert `bbox` (bounding box) to a CSS-style `style` dictionary:\n"
-        "    - `left` = bbox[0] → style.left (in px)\n"
-        "    - `top` = bbox[1] → style.top (in px)\n"
-        "    - `width` = bbox[2] - bbox[0] → style.width (in px)\n"
-        "    - `height` = bbox[3] - bbox[1] → style.height (in px)\n"
-        '    - Set style.position = "absolute"\n'
-        '  - Set `type` = "image"\n'
-        '  - Set `contentRole` = "figure"\n'
-        '  - Set `alt` = "Extracted image from page {page_number}"\n'
-        '  - Set `src` = "images/page_{page_number}_Picture_{image_number}.png"\n\n'
-        "Organize the following book content into a structured JSON:\n\n"
-        "Now here is the extracted book content:\n\n"
-        f"{json.dumps(chunk_data, indent=2)}\n"
+        "The following is structured information extracted from a PDF book file, including per-page metadata, text, tables, and images. "
+        "Each element includes its own style properties.\n\n"
+        "Please analyze this content and organize it into a well-structured JSON format representing the book's content. "
+        "For any element with 'type': 'text', ALWAYS include the complete textual content in the 'text' property — never leave it empty or omit it.\n"
+        "Tables, lists, and images as separate element types with their respective properties intact.\n"
+        "Make sure to preserve the style properties for all text, tables, and images.\n\n"
+        "Here is the extracted book content:\n\n"
+        f"{json.dumps(chunk_data, separators=(',', ':'), indent=2)}\n"
     )
 
     response = client.models.generate_content(
@@ -171,96 +27,138 @@ def clean_book_json_data(chunk_data):
         contents=prompt,
         config=types.GenerateContentConfig(
             response_mime_type="application/json",
-            response_schema=book_response_schema,
+            response_schema=types.Schema(**book_response_schema),
         ),
     )
 
     try:
-        return response.text
+        if not response.text:
+            print(f"⚠️ Gemini JSON parse error: No respone.text")
+            return None
+
+        return json.loads(response.text)
     except Exception as e:
-        print(f"Error parsing response: {e}")
+        print(f"⚠️ Gemini JSON parse error: {e}")
         return None
 
 
-def process_book_markdown(file_path):
+def process_chunk(idx, markdown_chunk, section_id, chapter_num):
+    print(f"📘 Processing Chapter {chapter_num} (section_id: {section_id})...")
+
+    # Send to Gemini
+    structured_json = clean_book_json_data(markdown_chunk)
+
+    if not structured_json:
+        print(f"❌ Skipping chunk {idx + 1} due to empty response.")
+        return None
+
+    return structured_json
+
+
+def normalize_for_json(obj):
+    """Recursively convert PyMuPDF Rects and other non-serializable objects to JSON-safe values."""
+    if isinstance(obj, dict):
+        return {k: normalize_for_json(v) for k, v in obj.items()}
+    elif isinstance(obj, list):
+        return [normalize_for_json(v) for v in obj]
+    elif hasattr(obj, "is_rect") or obj.__class__.__name__ == "Rect":
+        # Convert Rect to list of floats
+        return [float(obj.x0), float(obj.y0), float(obj.x1), float(obj.y1)]
+    else:
+        return obj
+
+
+def book_to_json(file_path, tmp_dir):
     # Extract Markdown content from the PDF
     document = pymupdf4llm.to_markdown(
         doc=file_path,
         write_images=True,
         page_chunks=True,  # Output is list of dicts with 'markdown' key
-        image_path="images",
+        image_path=tmp_dir,
         image_format="png",
         dpi=300,
         force_text=True,
     )
 
+    # Add CSS-like style to each image/table using bbox
+    for page in document:
+        if isinstance(page, dict):
+            for image in page.get("images", []):
+                if "bbox" in image:
+                    image.update(
+                        bbox_to_style(image["bbox"])
+                    )  # <== This unpacks style keys directly into image
+            for table in page.get("tables", []):
+                if "bbox" in table:
+                    table.update(bbox_to_style(table["bbox"]))
+
+    document = normalize_for_json(document)
+
     # Generate overlapping chunks
-    markdown_chunks = sliding_markdown_chunks(document, window_size=3, stride=2)
+    markdown_chunks = sliding_markdown_chunks(document, char_limit=25000, overlap=1)
 
     partial_jsons = []
+    with concurrent.futures.ThreadPoolExecutor(max_workers=7) as executor:
+        # Submit all tasks
+        futures = [
+            executor.submit(process_chunk, idx, markdown_chunk, section_id, chapter_num)
+            for idx, (markdown_chunk, section_id, chapter_num) in enumerate(
+                markdown_chunks
+            )
+        ]
 
-    for idx, (markdown_chunk, section_id, chapter_num) in enumerate(markdown_chunks):
-        print(f"📘 Processing Chapter {chapter_num} (section_id: {section_id})...")
+        # Process completed futures as they finish
+        for future in concurrent.futures.as_completed(futures):
+            result = future.result()
+            if result is not None:
+                partial_jsons.append(result)
 
-        # Send to Gemini
-        structured_json = clean_book_json_data(markdown_chunk)
-
-        if not structured_json:
-            print(f"❌ Skipping chunk {idx + 1} due to empty response.")
-            continue
-
-        # Store the parsed JSON object in memory
-        try:
-            parsed = json.loads(structured_json)
-            partial_jsons.append(parsed)
-        except Exception as e:
-            print(f"⚠️ Failed to parse JSON for chunk {idx + 1}: {e}")
-            continue
-
-        # 🧩 Merge all structured chunks into a final book object
-        print("🔗 Merging structured JSON parts...")
-
+    # Merge all structured chunks into a final book object
+    print("🔗 Merging structured JSON parts...")
     merged_book = merge_structured_parts(partial_jsons)
 
-    # 💾 Save the final merged structured JSON
-    final_output_path = "final_structured_book.json"
-    pathlib.Path(final_output_path).write_text(
-        json.dumps(merged_book, indent=2), encoding="utf-8"
-    )
-    print(f"📘 Final structured book saved to: {final_output_path}")
+    return merged_book
 
 
-def sliding_markdown_chunks(
-    llama_docs,
-    window_size=3,
-    stride=2,
-    char_limit=25000,  # character-based approximation for token limits
-):
+def sliding_markdown_chunks(pages, char_limit=25000, overlap=2):
     chunks = []
-    total_pages = len(llama_docs)
+    current = []
+    current_size = 0
+    chapter_num = 1
 
-    for i in range(0, total_pages, stride):
-        window_docs = llama_docs[i : i + window_size]
-        if not window_docs:
-            continue
+    for page in pages:
+        page_str = json.dumps(page, separators=(",", ":"))
+        page_size = len(page_str)
 
-        # Combine window content
-        combined = window_docs
+        # Start new chunk if adding this page would exceed limit
+        if current and current_size + page_size > char_limit:
+            section_id = str(uuid.uuid4())
+            chunks.append(
+                (
+                    f"# Chapter {chapter_num}\n<!-- section_id: {section_id} -->\n{json.dumps(current, separators=(',', ':'))}",
+                    section_id,
+                    chapter_num,
+                )
+            )
+            chapter_num += 1
+            current = current[-overlap:]  # keep overlap pages
+            current_size = sum(
+                len(json.dumps(p, separators=(",", ":"))) for p in current
+            )
 
-        # Cut if too long
-        if len(combined) > char_limit:
-            combined = combined[:char_limit].rsplit("\n", 1)[0]  # avoid mid-line cut
+        current.append(page)
+        current_size += page_size
 
-        # Estimate chapter number from first doc
-        chapter_number = (i // window_size) + 1
-
-        # Add heading and section ID
+    # Last chunk
+    if current:
         section_id = str(uuid.uuid4())
-        markdown_chunk = f"# Chapter {chapter_number}\n\n<!-- section_id: {section_id} -->\n\n{combined}"
-        chunks.append((markdown_chunk, section_id, chapter_number))
-
-        if i + window_size >= total_pages:
-            break
+        chunks.append(
+            (
+                json.dumps(current, separators=(",", ":")),
+                section_id,
+                chapter_num,
+            )
+        )
 
     return chunks
 
@@ -295,6 +193,20 @@ def merge_structured_parts(parts):
     return {"metadata": metadata, "chapters": final_chapters}
 
 
-# # Example usage
-# markdown_file = "adob.pdf"  # Replace with the path to your PDF file
-# process_book_markdown(markdown_file)
+def bbox_to_style(bbox):
+    left = bbox[0]
+    top = bbox[1]
+    right = bbox[2]
+    bottom = bbox[3]
+    width = right - left
+    height = bottom - top
+
+    return {
+        "position": "absolute",
+        "left": f"{left:.2f}px",
+        "top": f"{top:.2f}px",
+        "right": f"{right:.2f}px",
+        "bottom": f"{bottom:.2f}px",
+        "width": f"{width:.2f}px",
+        "height": f"{height:.2f}px",
+    }

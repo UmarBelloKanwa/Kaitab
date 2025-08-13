@@ -1,31 +1,9 @@
 from pydantic import BaseModel, Field, field_validator
-from fastapi import UploadFile
-from typing import Optional, List, Union, Dict, Literal
+from typing import Optional, List, Union, Dict
+from .constants import RESERVED_SLUGS
 from uuid import UUID
 from datetime import datetime
 from enum import Enum
-import os
-
-RESERVED_SLUGS = {
-    "auth",
-    "public",
-    "admin",
-    "api",
-    "log-in",
-    "sign-up",
-    "reset-password",
-    "publish",
-    "profile",
-    "settings",
-    "dashboard",
-    "user-info",
-    "user-topics",
-    "/",
-    "/about",
-    "/contact-us",
-    "/privacy-policy",
-    "/terms-of-service",
-}
 
 
 class SelectedTopic(BaseModel):
@@ -37,6 +15,12 @@ class SelectedTopic(BaseModel):
 
     class Config:
         validate_by_name = True
+
+
+class UploadedFiles(BaseModel):
+    pdf_file: bytes
+    cover_photo: bytes
+    main_photo: bytes
 
 
 class BookUploadData(BaseModel):
@@ -51,9 +35,15 @@ class BookUploadData(BaseModel):
     description: str = Field(..., min_length=10, max_length=1000)
     author: str = Field(..., min_length=3, max_length=100)
     topics: List[SelectedTopic] = Field(...)
-    file: UploadFile = Field(...)
-    cover_photo: UploadFile = Field(...)
-    main_photo: UploadFile = Field(...)
+    file_name: str = Field(pattern=r".*\.pdf$")
+    cover_photo_name: str = Field(
+        pattern=r".*\.(jpg|jpeg|png|webp)$",
+        description="File name must end with .jpg, .jpeg, .png, or .webp",
+    )
+    main_photo_name: str = Field(
+        pattern=r".*\.(jpg|jpeg|png|webp)$",
+        description="File name must end with .jpg, .jpeg, .png, or .webp",
+    )
 
     @field_validator("slug")
     def validate_slug(cls, v):
@@ -63,21 +53,11 @@ class BookUploadData(BaseModel):
             raise ValueError(f"The slug '{v}' is reserved and cannot be used.")
         return v
 
-    @field_validator("file")
-    def validate_file(cls, upload_file: UploadFile) -> UploadFile:
-        filename = upload_file.filename or ""
-        ext = os.path.splitext(filename)[-1].lower()
-        if ext != ".pdf":
-            raise ValueError("Uploaded file must be a PDF (.pdf).")
-        return upload_file
-
-    @field_validator("cover_photo", "main_photo")
-    def validate_images(cls, upload_file: UploadFile) -> UploadFile:
-        filename = upload_file.filename or ""
-        ext = os.path.splitext(filename)[-1].lower()
-        if ext not in [".jpg", ".jpeg", ".png", ".webp"]:
-            raise ValueError("Image must be in jpg, jpeg, png, or webp format.")
-        return upload_file
+    @field_validator("file_name", "cover_photo_name", "main_photo_name")
+    def must_have_name(cls, v):
+        if not v:
+            raise ValueError("File must have a name")
+        return v
 
 
 class TopicResponse(BaseModel):
@@ -152,6 +132,7 @@ class Table(Element):
 class ListEl(Element):
     items: list = Field(default_factory=list)
 
+
 class Figure(Element):
     src: str
 
@@ -160,6 +141,7 @@ class Section(BaseModel):
     id: int
     title: str
     elements: List[Union[Text, Table, ListEl, Figure]]
+
 
 class Chapter(BaseModel):
     id: int
@@ -180,3 +162,166 @@ class BookMetadata(BaseModel):
 class StructuredBook(BaseModel):
     metadata: BookMetadata
     chapters: List[Chapter]
+
+
+book_response_schema = {
+    "required": [
+        "metadata",
+        "chapters",
+    ],
+    "properties": {
+        "metadata": {
+            "type": "OBJECT",
+            "properties": {
+                "title": {"type": "STRING"},
+                "language": {"type": "STRING"},
+                "totalChapters": {"type": "INTEGER"},
+                "totalPages": {"type": "INTEGER"},
+                "version": {"type": "STRING"},
+            },
+            "required": [
+                "title",
+                "language",
+                "totalChapters",
+                "totalPages",
+                "version",
+            ],
+        },
+        "chapters": {
+            "type": "ARRAY",
+            "items": {
+                "type": "OBJECT",
+                "properties": {
+                    "id": {"type": "INTEGER"},
+                    "title": {"type": "STRING"},
+                    "pageNumber": {"type": "INTEGER"},
+                    "pagesCount": {"type": "INTEGER"},
+                    "sections": {
+                        "type": "ARRAY",
+                        "items": {
+                            "type": "OBJECT",
+                            "properties": {
+                                "id": {"type": "STRING"},
+                                "title": {"type": "STRING"},
+                                "elements": {
+                                    "type": "ARRAY",
+                                    "items": {
+                                        "type": "OBJECT",
+                                        "properties": {
+                                            "type": {
+                                                "type": "STRING",
+                                                "enum": [
+                                                    "head",
+                                                    "text",
+                                                    "table",
+                                                    "list",
+                                                    "image",
+                                                ],
+                                            },
+                                            "text": {
+                                                "type": "STRING",
+                                                "minLength": 1,  # forces non-empty strings
+                                            },
+                                            "contentRole": {
+                                                "type": "STRING",
+                                                "enum": [
+                                                    "paragraph",
+                                                    "aside",
+                                                    "figure",
+                                                    "footnote",
+                                                    "h1",
+                                                    "h2",
+                                                    "h3",
+                                                    "h4",
+                                                    "h5",
+                                                    "h6",
+                                                    "list",
+                                                    "section",
+                                                ],
+                                            },
+                                            "rows": {
+                                                "type": "ARRAY",
+                                                "items": {
+                                                    "type": "ARRAY",
+                                                    "items": {"type": "STRING"},
+                                                },
+                                            },
+                                            "items": {
+                                                "type": "ARRAY",
+                                                "items": {"type": "STRING"},
+                                            },
+                                            "src": {"type": "STRING"},
+                                            "alt": {"type": "STRING"},
+                                            "style": {
+                                                "type": "OBJECT",
+                                                "properties": {
+                                                    "width": {"type": "STRING"},
+                                                    "height": {"type": "STRING"},
+                                                    "color": {"type": "STRING"},
+                                                    "fontSize": {"type": "STRING"},
+                                                    "fontWeight": {"type": "STRING"},
+                                                    "fontStyle": {"type": "STRING"},
+                                                    "textDecoration": {
+                                                        "type": "STRING"
+                                                    },
+                                                    "textAlign": {"type": "STRING"},
+                                                    "lineHeight": {"type": "STRING"},
+                                                    "margin": {"type": "STRING"},
+                                                    "padding": {"type": "STRING"},
+                                                    "border": {"type": "STRING"},
+                                                    "display": {"type": "STRING"},
+                                                    "position": {"type": "STRING"},
+                                                    "top": {"type": "STRING"},
+                                                    "left": {"type": "STRING"},
+                                                    "right": {"type": "STRING"},
+                                                    "bottom": {"type": "STRING"},
+                                                    "zIndex": {"type": "NUMBER"},
+                                                },
+                                                "required": [
+                                                    "width",
+                                                    "height",
+                                                    "color",
+                                                    "fontSize",
+                                                    "fontWeight",
+                                                    "fontStyle",
+                                                    "textDecoration",
+                                                    "textAlign",
+                                                    "lineHeight",
+                                                    "margin",
+                                                    "padding",
+                                                    "border",
+                                                    "display",
+                                                    "position",
+                                                    "top",
+                                                    "left",
+                                                    "right",
+                                                    "bottom",
+                                                    "zIndex",
+                                                ],
+                                            },
+                                        },
+                                        "required": [
+                                            "type",
+                                            "contentRole",
+                                            "style",
+                                            "text",
+                                        ],
+                                    },
+                                },
+                            },
+                            "required": ["id", "title", "elements"],
+                        },
+                    },
+                },
+                "required": [
+                    "id",
+                    "title",
+                    "pageNumber",
+                    "pagesCount",
+                    "sections",
+                ],
+            },
+        },
+    },
+    "type": "OBJECT",
+}

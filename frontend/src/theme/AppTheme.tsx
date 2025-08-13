@@ -42,6 +42,7 @@ export default function AppTheme(props: AppThemeProps) {
               width: '100vw',
               height: '100%',
               margin: 0,
+              //background: "linear-gradient(135deg, #667eea 0%, #764ba2 100%)",
               overflowX: 'hidden',
               WebkitFontSmoothing: 'antialiased',
               MozOsxFontSmoothing: 'grayscale',

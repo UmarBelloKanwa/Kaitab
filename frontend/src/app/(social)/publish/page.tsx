@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React from "react";
 import {
     Typography,
     Container,
@@ -11,172 +11,33 @@ import {
 } from "@mui/material";
 import CameraAlt from "@mui/icons-material/CameraAlt";
 import FileUpload from "@components/social/FileUpload";
-import { publishBook } from "@/lib/features/social/social";
 import Alert from "@components/auth/ErrAlert";
 import AddBookTopic from "@components/social/AddBookTopic";
+import usePublishPage from "@hooks/social/usePublishBook";
+import { SelectedTopic } from "@/types/social";
+import ProcessingToast from "@components/social/BookOnProcessToast";
 
-interface SelectedTopic {
-    name: string;
-    topicId: string | null;       // null if custom
-    category: string;
-    categoryId: string | null;    // null if custom
-    isCustom: boolean;
-}
-
-interface FormData {
-    mainPhoto: File | null;
-    coverPhoto: File | null;
-    pdfFile: File | null;
-    author: string;
-    name: string;
-    slug: string;
-    topics: SelectedTopic[];
-    description: string;
-}
-
-const RESERVED_SLUGS = [
-    "auth", "public", "admin", "api", "log-in", "sign-up",
-    "reset-password", "publish", "profile", "settings",
-    "dashboard", "user-info", "user-topics", '/', '/about', '/contact-us', '/privacy-policy',
-    '/terms-of-service',
-];
 
 export default function PublishBook() {
-    const [formData, setFormData] = useState<FormData>({
-        mainPhoto: null as File | null,
-        coverPhoto: null as File | null,
-        pdfFile: null as File | null,
-        author: "",
-        name: "",
-        slug: "",
-        topics: [],
-        description: "",
-    });
+    const {
+        coverPreview, handleImageChange,
+        mainPreview, errors, setPdf,
+        handleInputChange, formData,
+        setFormData, isFormValid,
+        isSubmitting, createBook, origin,
+        showToast, closeToast
+    } = usePublishPage();
 
-    const [errors, setErrors] = useState({
-        pdfFile: "",
-        author: "",
-        name: "",
-        topics: "",
-        slug: "",
-        description: "",
-        general: "",
-    });
-
-    const [coverPreview, setCoverPreview] = useState<string | null>(null);
-    const [mainPreview, setMainPreview] = useState<string | null>(null);
-    const [isSubmitting, setIsSubmitting] = useState(false);
-
-    const createBook = (e: React.MouseEvent<HTMLButtonElement>) => {
-        e.preventDefault();
-        if (!isFormValid()) { return }
-
-        setIsSubmitting(true);
-
-        publishBook(formData)
-            .then(() => {
-                setErrors({
-                    pdfFile: "",
-                    author: "",
-                    name: "",
-                    slug: "",
-                    topics: "",
-                    description: "",
-                    general: "",
-                });
-                // Success: redirect or clear form here
-            })
-            .catch((err) => {
-                const imageErrors: string[] = [];
-
-                if (err.main_photo) imageErrors.push(`Main photo: ${err.main_photo}`);
-                if (err.cover_photo) imageErrors.push(`Cover photo: ${err.cover_photo}`);
-
-                const newErrors = {
-                    pdfFile: err.file || "",
-                    author: err.author || "",
-                    name: err.book_name || "",
-                    topics: err.topics || "",
-                    slug: err.slug || "",
-                    description: err.description || "",
-                    general:
-                        imageErrors.length > 0
-                            ? imageErrors.join(", ")
-                            : err.message || err.general,
-                };
-                setErrors(newErrors);
-                console.log(err);
-            })
-            .finally(() => setIsSubmitting(false));
-    };
-
-    const handleImageChange = (field: "coverPhoto" | "mainPhoto") => (
-        e: React.ChangeEvent<HTMLInputElement>
-    ) => {
-        const file = e.target.files?.[0];
-        if (file) {
-            const previewURL = URL.createObjectURL(file);
-            setFormData((prev) => ({ ...prev, [field]: file }));
-
-            if (field === "coverPhoto") {
-                setCoverPreview(previewURL);
-            } else {
-                setMainPreview(previewURL);
-            }
-        }
-    };
-    const isFormValid = () => {
-        return (
-            formData.name.trim() !== "" &&
-            formData.slug !== null &&
-            formData.author.trim() !== "" &&
-            formData.description.trim() !== "" &&
-            formData.topics.length > 0 &&
-            formData.coverPhoto !== null &&
-            formData.mainPhoto !== null &&
-            formData.pdfFile !== null
-            // Object.values(errors).every((val) => val === "")
-        );
-    };
-
-    const handleInputChange = (field: keyof typeof formData) => (
-        event: React.ChangeEvent<HTMLInputElement>
-    ) => {
-        if (field === "slug") {
-            const value = event.target.value;
-            const slugRegex = /^[a-zA-Z0-9._]+$/;
-
-            if (value.length < 5 || value.length > 50) {
-                setErrors(prev => ({ ...prev, slug: "Slug must be 5–50 characters long." }));
-            } else if (!slugRegex.test(value)) {
-                setErrors(prev => ({ ...prev, slug: "Only letters, numbers, dots, and underscores are allowed." }));
-            } else if (RESERVED_SLUGS.includes(value.toLowerCase())) {
-                setErrors(prev => ({ ...prev, slug: `"${value}" is reserved and cannot be used.` }));
-            } else {
-                setErrors(prev => ({ ...prev, slug: "" }));
-            }
-        }
-        setFormData((prev) => ({
-            ...prev,
-            [field]: event.target.value,
-        }));
-    };
-    const setPdf = (file: File) => {
-        setFormData((prev) => ({
-            ...prev,
-            pdfFile: file,
-        }));
-    }
-    const [origin, setOrigin] = useState<string>("here.com");
-    React.useEffect(() => {
-        if (typeof window !== "undefined") {
-            setOrigin(window.location.origin);
-        }
-    }, []);
     return (
         <Container>
-            <h1>Publish Book</h1>
-            <Box maxWidth="sm" sx={{ m: "auto", mb: 5, width: "100%" }}>
+            < h1 > Publish Book</h1>
+            <Box maxWidth="sm" sx={{
+                m: "auto", mb: 5, width: "100%",
+                position: "relative",
+                top: 1,
+                height: "100%",
+                overflow: "hidden",
+            }}>
                 {/* Cover Photo Upload */}
                 <Box
                     sx={{
@@ -382,7 +243,17 @@ export default function PublishBook() {
                         {isSubmitting ? "Publishing..." : "Publish"}
                     </Button>
                 </Box>
+                <ProcessingToast
+                    isVisible={showToast}
+                    onClose={closeToast}
+                    title={formData.name}
+                    author={formData.author}
+                    description={formData.description}
+                    fileName={formData.pdfFile?.name}
+                    estimatedTime="2-3 minutes"
+                    slug={`${origin}/${formData.slug}`}
+                />
             </Box>
-        </Container>
+        </ Container>
     );
 }

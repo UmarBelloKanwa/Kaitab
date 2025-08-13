@@ -26,7 +26,13 @@ export function createApi(cookieHeader?: string): AxiosInstance {
 
     // Response interceptor
     instance.interceptors.response.use(
-        (response) => response.data || response,
+        (response) => {
+            // If streaming, return full response to access response.data (the stream)
+            if (response.config.responseType === 'stream') {
+                return response;
+            }
+            return response.data || response;
+        },
         async (error) => {
             const originalRequest = error.config;
             const isAuthEndpoint = originalRequest.url?.includes('/auth/');

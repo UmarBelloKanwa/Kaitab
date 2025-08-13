@@ -7,8 +7,6 @@ import {
     TextField,
     Box,
     CircularProgress,
-    Button,
-    Typography
 } from '@mui/material';
 import ReplayIcon from '@mui/icons-material/Replay';
 import IconButton from '@mui/material/IconButton';
@@ -120,16 +118,6 @@ const AddBookTopic: React.FC<AddBookTopicProps> = ({ onChange }) => {
 
     return (
         <Box>
-            {error && (
-                <Box mb={2}>
-                    <Typography color="error" variant="body2">
-                        {error}
-                    </Typography>
-                    <Button variant="outlined" size="small" onClick={fetchTopics}>
-                        Retry
-                    </Button>
-                </Box>
-            )}
             <Autocomplete
                 multiple
                 freeSolo

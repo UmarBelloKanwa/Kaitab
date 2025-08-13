@@ -1,26 +1,8 @@
 import { api } from "@/lib/api";
-
-interface SelectedTopic {
-    name: string;
-    topicId: string | null;       // null if custom
-    category: string;
-    categoryId: string | null;    // null if custom
-    isCustom: boolean;
-}
-
-interface FormData {
-    mainPhoto: File | null;
-    coverPhoto: File | null;
-    pdfFile: File | null;
-    author: string;
-    name: string;
-    slug: string;
-    topics: SelectedTopic[];
-    description: string;
-}
+import { UserFormData } from "@/types/social";
 
 
-export const publishBook = (data: FormData) => {
+export const publishBook = (data: UserFormData) => {
     const formData = new FormData();
 
     // Append text fields
@@ -36,6 +18,8 @@ export const publishBook = (data: FormData) => {
     if (data.mainPhoto) formData.append("main_photo", data.mainPhoto);
 
     return api.post("book/publish-book", formData, {
+        // responseType: "stream",
+        // adapter: 'fetch',
         headers: {
             "Content-Type": "multipart/form-data",
         },

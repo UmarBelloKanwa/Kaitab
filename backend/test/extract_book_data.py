@@ -151,3 +151,163 @@ import pathlib
 #     force_text=True,
 # )
 # print(md_text)
+
+
+
+# -------------------------
+# Improved Gemini call
+# # -------------------------
+# def clean_book_json_data(chunk_data):
+#     prompt = (
+#         "The following is structured information extracted from a PDF file. "
+#         "Please organize it into JSON according to the provided schema, keeping style data. "
+#         "Here is the content:\n\n"
+#         f"{json.dumps(chunk_data, separators=(',', ':'))}"
+#     )
+
+#     response = client.models.generate_content(
+#         model="gemini-2.5-flash",
+#         contents=prompt,
+#         config=types.GenerateContentConfig(
+#             response_mime_type="application/json",
+#             response_schema=book_response_schema,
+#         ),
+#     )
+#     try:
+#         return json.loads(response.text)
+#     except Exception as e:
+#         print(f"⚠️ Gemini JSON parse error: {e}")
+#         return None
+
+
+# # -------------------------
+# # Chunking with real char size
+# # -------------------------
+# def sliding_markdown_chunks(pages, char_limit=25000, overlap=2):
+#     chunks = []
+#     current = []
+#     current_size = 0
+#     chapter_num = 1
+
+#     for page in pages:
+#         page_str = json.dumps(page, separators=(",", ":"))
+#         page_size = len(page_str)
+
+#         # Start new chunk if adding this page would exceed limit
+#         if current and current_size + page_size > char_limit:
+#             section_id = str(uuid.uuid4())
+#             chunks.append(
+#                 (
+#                     f"# Chapter {chapter_num}\n<!-- section_id: {section_id} -->\n{json.dumps(current, separators=(',', ':'))}",
+#                     section_id,
+#                     chapter_num,
+#                 )
+#             )
+#             chapter_num += 1
+#             current = current[-overlap:]  # keep overlap pages
+#             current_size = sum(
+#                 len(json.dumps(p, separators=(",", ":"))) for p in current
+#             )
+
+#         current.append(page)
+#         current_size += page_size
+
+#     # Last chunk
+#     if current:
+#         section_id = str(uuid.uuid4())
+#         chunks.append(
+#             (
+#                 json.dumps(current, separators=(",", ":")), 
+#                 section_id,
+#                 chapter_num,
+#             )
+#         )
+
+#     return chunks
+
+
+# # -------------------------
+# # Merge parts (same as before)
+# # -------------------------
+# def merge_structured_parts(parts):
+#     final_chapters = []
+#     section_counter = 1
+#     element_counter = 1
+#     chapter_counter = 1
+
+#     for part in parts:
+#         if not part:  # skip None results
+#             continue
+#         part_chapters = part.get("chapters", [])
+#         for chapter in part_chapters:
+#             chapter["id"] = chapter_counter
+#             chapter_counter += 1
+#             for section in chapter.get("sections", []):
+#                 section["id"] = f"sec-{section_counter}"
+#                 section_counter += 1
+#                 for element in section.get("elements", []):
+#                     element["id"] = element_counter
+#                     element_counter += 1
+#             final_chapters.append(chapter)
+
+#     metadata = parts[0].get("metadata", {}) if parts else {}
+#     metadata["totalChapters"] = len(final_chapters)
+#     metadata["totalPages"] = sum(c.get("pagesCount", 1) for c in final_chapters)
+
+#     return {"metadata": metadata, "chapters": final_chapters}
+
+
+# # -------------------------
+# # Parallel book processing
+# # -------------------------
+
+
+# def normalize_for_json(obj):
+#     """Recursively convert PyMuPDF Rects and other non-serializable objects to JSON-safe values."""
+#     if isinstance(obj, dict):
+#         return {k: normalize_for_json(v) for k, v in obj.items()}
+#     elif isinstance(obj, list):
+#         return [normalize_for_json(v) for v in obj]
+#     elif hasattr(obj, "is_rect") or obj.__class__.__name__ == "Rect":
+#         # Convert Rect to list of floats
+#         return [float(obj.x0), float(obj.y0), float(obj.x1), float(obj.y1)]
+#     else:
+#         return obj
+
+
+# def book_to_json(file_path, tmp_dir):
+#     document = pymupdf4llm.to_markdown(
+#         doc=file_path,
+#         write_images=True,
+#         page_chunks=True,
+#         image_path=tmp_dir,
+#         image_format="png",
+#         dpi=300,
+#         force_text=True,
+#     )
+
+#     document = normalize_for_json(document)
+
+#     chunks = sliding_markdown_chunks(document, char_limit=25000, overlap=1)
+#     print(f"📄 Total chunks to process: {len(chunks)}")
+
+#     partial_jsons = []
+#     with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+#         futures = {
+#             executor.submit(clean_book_json_data, chunk[0]): chunk for chunk in chunks
+#         }
+#         for future in concurrent.futures.as_completed(futures):
+#             result = future.result()
+#             partial_jsons.append(result)
+
+#     merged_book = merge_structured_parts(partial_jsons)
+#     return merged_book
+
+
+# # -------------------------
+# # Run the process
+# # -------------------------
+# if __name__ == "__main__":
+#     book_json = book_to_json("adob.pdf", "images")
+#     with open("final_structured_book.json", "w", encoding="utf8") as f:
+#         json.dump(book_json, f, ensure_ascii=False, indent=2) these codes are now faster than before 
