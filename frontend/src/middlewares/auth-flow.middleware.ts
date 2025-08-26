@@ -9,7 +9,7 @@ export async function decodeJwt(cookie: string | undefined) {
         const ALGORITHM = process.env.ALGORITHM!;
         const { payload } = await jwtVerify(cookie, JWT_SECRET_KEY, { algorithms: [ALGORITHM] });
         return JSON.parse(JSON.stringify(payload));
-    } catch(err) {
+    } catch (err) {
         console.log(err);
         return null;
     }
@@ -79,7 +79,10 @@ export default async function authFlowMiddleware(req: NextRequest) {
             !authFlow || authFlow?.flow_type !== authConst.FLOW_TYPE.RESET_PASSWORD ||
             (route == authConst.RESET_PASSWORD_OTP && authFlow.step != authConst.RESET_PASSWORD_STEPS.OTP) ||
             (route == authConst.RESET_PASSWORD_RESET && authFlow.step != authConst.RESET_PASSWORD_STEPS.NEW_PASSWORD)
-        ))
+        )) ||
+
+        // If user log in without verifying OTP
+        (route != authConst.CREATE_ACCOUNT_OTP && authFlow.step == authConst.SIGNUP_STEPS.OTP)
     ) {
         return NextResponse.redirect(new URL(url, req.url));
     }

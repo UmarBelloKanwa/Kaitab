@@ -30,14 +30,18 @@ export default function PublishBook() {
 
     return (
         <Container>
-            < h1 > Publish Book</h1>
+            <h1 style={{ marginBottom: 1 }}> Upload Book </h1>
             <Box maxWidth="sm" sx={{
                 m: "auto", mb: 5, width: "100%",
                 position: "relative",
-                top: 1,
+                top: 0,
                 height: "100%",
                 overflow: "hidden",
             }}>
+                <Typography>
+                    Transform your book into a Robook - an intelligent book that understands, interacts, and solves problems.
+                </Typography> <br />
+
                 {/* Cover Photo Upload */}
                 <Box
                     sx={{
@@ -145,12 +149,12 @@ export default function PublishBook() {
                 {/* Title Name Input */}
                 <Box sx={{ mb: 1 }}>
                     <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-                        Name
+                        Book name
                     </Typography>
                     <TextField
                         fullWidth
                         value={formData.name}
-                        placeholder="Book name"
+                        placeholder="Robook name"
                         onChange={handleInputChange("name")}
                         helperText={errors.name || "Enter the name of the book"}
                         error={Boolean(errors.name)}
@@ -189,14 +193,14 @@ export default function PublishBook() {
                 {/* Page name Input */}
                 <Box sx={{ mb: 1, mt: 3 }}>
                     <Typography variant="body2" sx={{ color: "text.secondary", mb: 1 }}>
-                        Book URL name
+                        Book URL name (Robook)
                     </Typography>
                     <TextField
                         fullWidth
                         placeholder="Book name"
                         value={formData.slug}
                         onChange={handleInputChange("slug")}
-                        helperText={errors.slug || `Create a unique name so people can easily find your Book at ${origin}/yourbook.`}
+                        helperText={errors.slug || `Create a unique name so people can easily find your Robook at ${origin}/yourbook.`}
                         error={Boolean(errors.slug)}
                         sx={{ mb: 2 }}
                     />

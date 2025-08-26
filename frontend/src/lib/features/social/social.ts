@@ -26,3 +26,11 @@ export const publishBook = (data: UserFormData) => {
         timeout: 0, // disable timeout
     });
 };
+
+export const getStreamNotifications = () => {
+    return api.get("notification/stream", {
+        responseType: "stream",
+        adapter: 'fetch',
+        timeout: 0, // disable timeout
+    });
+};

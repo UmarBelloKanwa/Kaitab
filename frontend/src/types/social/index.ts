@@ -51,7 +51,7 @@ export interface Notification {
     title: string;
     message: string;
     payload?: NotificationPayloadItem[];
-    time: string;   // ISO datetime string
+    created_at: string;   // ISO datetime string
     read: boolean;
     avatar?: string; // URL or path to avatar
 }

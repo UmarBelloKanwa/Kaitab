@@ -32,7 +32,9 @@ export default function useLoginPassword() {
         }
         setIsSubmitting(true);
         login({ password })
-            .then(() => { router.refresh() })
+            .then(() => {
+                router.refresh();
+            })
             .catch((err) => { setErrors(err) })
             .finally(() => setIsSubmitting(false));
     }

@@ -69,7 +69,7 @@ export default function usePublishPage() {
     const [coverPreview, setCoverPreview] = useState<string | null>(null);
     const [mainPreview, setMainPreview] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
-    const [showToast, setShowToast] = useState(true);
+    const [showToast, setShowToast] = useState(false);
 
     const isFormValid = () => {
         return (

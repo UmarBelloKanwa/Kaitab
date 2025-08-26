@@ -1,63 +1,75 @@
 import useSWR from "swr";
-import axios from "axios";
-import { useEffect } from "react";
+import { api } from "@/lib/api";
+import React, { useEffect } from "react";
 import { Notification } from "@/types/social";
 
 const fetcher = async (url: string) => {
     try {
-        const res = await axios.get(url);
-        return res.data;
+        const data = await api.get(url);
+        return data;
     } catch (err) {
-        console.error("Error fetching notifications:", err);
+        console.log("Error fetching notifications:", err);
         throw err; // let SWR handle the error state
     }
 };
 
-export function useNotifications() {
-    const { data, mutate, error, isLoading } = useSWR<Notification[]>("/api/notifications", fetcher, {
+export default function useNotifications() {
+    const apiUrl: string = 'notification';
+    // @ts-ignore
+    const { data, mutate, error, isLoading } = useSWR<Notification[]>(`/${apiUrl}/user-notifications`, fetcher, {
         refreshInterval: 0, // no polling
         revalidateOnFocus: false, // avoid unnecessary fetches on tab change
     });
 
-    // WebSocket for real-time updates
-    useEffect(() => {
-        const ws = new WebSocket("wss://your-server.com/notifications");
+    const [errors, setErrors] = React.useState(error);
 
-        ws.onmessage = (event) => {
+    // SSE for real-time updates
+    useEffect(() => {
+        const url = "api/py/notification/stream";
+        const eventSource = new EventSource(url, { withCredentials: true });
+
+        eventSource.onmessage = (event) => {
             try {
                 const newNotification: Notification = JSON.parse(event.data);
                 mutate((current) => current ? [newNotification, ...current] : [newNotification], false);
             } catch (err) {
-                console.error("Error parsing WebSocket data:", err);
+                setErrors(JSON.stringify(err));
+                console.log("Error parsing SSE data:", err);
             }
         };
 
-        ws.onerror = (err) => {
-            console.error("WebSocket error:", err);
+        eventSource.onerror = (err) => {
+            setErrors(JSON.stringify(err));
+            console.log("SSE connection error:", err);
+            eventSource.close(); // optional: auto-close on error
         };
 
         return () => {
-            ws.close();
+            eventSource.close();
         };
     }, [mutate]);
 
+
     // Mark single notification as read
     const markAsRead = async (id: number) => {
+        if (!id) return;
         try {
-            await axios.post(`/api/notifications/${id}/read`);
+            await api.post(`/${apiUrl}/read/${id}`);
             mutate();
         } catch (err) {
-            console.error(`Error marking notification ${id} as read:`, err);
+            setErrors(JSON.stringify(err));
+            console.log(`Error marking notification ${id} as read:`, err);
         }
     };
 
     // Mark all notifications as read
     const markAllAsRead = async () => {
         try {
-            await axios.post(`/api/notifications/read-all`);
+            await api.post(`/${apiUrl}/read-all`);
             mutate();
         } catch (err) {
-            console.error("Error marking all notifications as read:", err);
+            setErrors(JSON.stringify(err));
+            console.log("Error marking all notifications as read:", err);
         }
     };
 
@@ -66,7 +78,7 @@ export function useNotifications() {
         unreadCount: (data || []).filter(n => !n.read).length,
         markAsRead,
         markAllAsRead,
-        error,
+        errors,
         isLoading
     };
 }

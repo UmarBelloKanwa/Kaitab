@@ -11,37 +11,33 @@ import {
     Box,
     Avatar
 } from "@mui/material";
-
 import { useRouter } from "next/navigation";
+import useNotifications from "@/hooks/social/useNotifications";
+import { formatDistanceToNow, parseISO } from "date-fns";
 
-interface Notification {
-    id: number;
-    title: string;
-    message: string;
-    time: string;
-    read: boolean;
-    avatar: string;
-}
 
 interface Props {
-    notifications: Notification[];
-    unreadCount: number;
     notificationAnchor: HTMLDivElement | null;
     handleNotificationClose: () => void;
-    markAsRead: (id: number) => void;
-    markAllAsRead: () => void;
 }
 
 export default function NotificationBox({
-    notifications,
-    unreadCount,
     notificationAnchor,
-    handleNotificationClose,
-    markAsRead,
-    markAllAsRead
+    handleNotificationClose
 }: Props) {
     const router = useRouter();
     const isNotificationOpen = Boolean(notificationAnchor);
+
+    // ✅ Get data & actions from hook
+    const {
+        notifications,
+        unreadCount,
+        markAsRead,
+        markAllAsRead,
+        isLoading,
+        errors
+    } = useNotifications();
+
     const [hoverOverBox, setHoverOverBox] = React.useState(false);
     const [scrolling, setScrolling] = React.useState(false);
     const scrollTimeout = React.useRef<NodeJS.Timeout | null>(null);
@@ -49,8 +45,16 @@ export default function NotificationBox({
     const handleScroll = () => {
         setScrolling(true);
         if (scrollTimeout.current) clearTimeout(scrollTimeout.current);
-        scrollTimeout.current = setTimeout(() => setScrolling(false), 800); // hide after 0.8s
+        scrollTimeout.current = setTimeout(() => setScrolling(false), 800);
     };
+
+
+    // "5 minutes ago"
+    const toTimeAgo = (date: string) => {
+        const createdAt = parseISO(date);
+        return formatDistanceToNow(createdAt, { addSuffix: true });
+    }
+
     return (
         <Popover
             open={isNotificationOpen}
@@ -73,89 +77,120 @@ export default function NotificationBox({
                 <Box sx={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
                     <Typography variant="h6">Notifications</Typography>
                     {unreadCount > 0 && (
-                        <Button size="small" onClick={markAllAsRead}>
+                        <Button size="small" onClick={async () => await markAllAsRead()}>
                             Mark all as read
                         </Button>
                     )}
                 </Box>
             </Box>
 
-            <List
-                sx={{
-                    p: 0, maxHeight: 470,
-                    overflowY: hoverOverBox ? "auto" : "hidden",
-                    scrollbarWidth: "thin", // Firefox
-                    "&::-webkit-scrollbar": {
-                        width: scrolling ? "6px" : "0px", // Chrome/Edge/Safari
-                        transition: "width 0.3s ease"
-                    },
-                    "&::-webkit-scrollbar-thumb": {
-                        backgroundColor: "rgba(0,0,0,0.3)",
-                        borderRadius: "3px"
-                    }
-                }}
-                onMouseEnter={() => setHoverOverBox(true)}
-                onMouseLeave={() => {
-                    setHoverOverBox(false);
-                    setScrolling(false);
-                }}
-                onScroll={handleScroll}
-            >
-                {notifications.map((notification, index) => (
-                    <Box key={notification.id}>
-                        <ListItem
-                            sx={{
-                                backgroundColor: notification.read ? "transparent" : "action.hover",
-                                cursor: "pointer",
-                                "&:hover": { backgroundColor: "action.selected" },
-                            }}
-                            onClick={() => markAsRead(notification.id)}
-                        >
-                            <ListItemAvatar>
-                                <Avatar src={notification.avatar} />
-                            </ListItemAvatar>
-                            <ListItemText
+            {isLoading ? (
+                <Typography sx={{ p: 2, textAlign: "center" }}>Loading...</Typography>
+            ) : errors ? (
+                <Typography sx={{ p: 2, textAlign: "center", color: "error.main" }}>
+                    Failed to load notifications: {errors}
+                </Typography>
+            ) : (
+                <List
+                    sx={{
+                        p: 0,
+                        maxHeight: 470,
+                        overflowY: hoverOverBox ? "auto" : "hidden",
+                        scrollbarWidth: "thin",
+                        "&::-webkit-scrollbar": {
+                            width: scrolling ? "6px" : "0px",
+                            transition: "width 0.3s ease"
+                        },
+                        "&::-webkit-scrollbar-thumb": {
+                            backgroundColor: "rgba(0,0,0,0.3)",
+                            borderRadius: "3px"
+                        }
+                    }}
+                    onMouseEnter={() => setHoverOverBox(true)}
+                    onMouseLeave={() => {
+                        setHoverOverBox(false);
+                        setScrolling(false);
+                    }}
+                    onScroll={handleScroll}
+                >
+                    {notifications.map((notification, index) => (
+                        <Box key={index} >
+                            <ListItem
+                                sx={{
+                                    backgroundColor: notification.read ? "transparent" : "action.hover",
+                                    cursor: "pointer",
+                                    "&:hover": { backgroundColor: "action.selected" },
+                                }}
+                                onClick={async () => await markAsRead(notification.id)}
+                            >
+                                <ListItemAvatar>
+                                    <Avatar src={notification.avatar} />
+                                </ListItemAvatar>
+                                <ListItemText
+                                    primary={notification.title}
+                                    secondary={
+                                        <>
+                                            <Typography component="span" variant="body2" color="text.secondary" display="block">
+                                                {notification.payload && Array.isArray(notification.payload)
+                                                    ? notification.payload.map((item, i) => {
+                                                        if (item.type === "text") {
+                                                            return <span key={i}>{item.value}</span>;
+                                                        }
+                                                        if (item.type === "link") {
+                                                            return (
+                                                                <a
+                                                                    key={i}
+                                                                    href={item.url}
+                                                                    style={{ color: "#1976d2", textDecoration: "none", margin: "0 5px" }}
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation(); // prevent triggering markAsRead
+                                                                    }}
+                                                                >
+                                                                    {item.text}
+                                                                </a>
+                                                            );
+                                                        }
+                                                        return null;
+                                                    })
+                                                    : notification.message}
+                                            </Typography>
 
-                                primary={notification.title}
-                                secondary={
-                                    <>
-                                        <Typography component="span" variant="body2" color="text.secondary" display="block">
-                                            {notification.message}
-                                        </Typography>
-                                        <Typography component="span" variant="caption" color="text.secondary" display="block">
-                                            {notification.time}
-                                        </Typography>
-                                    </>
-                                }
-                            />
-                            {!notification.read && (
-                                <Box
-                                    sx={{
-                                        width: 8,
-                                        height: 8,
-                                        borderRadius: "50%",
-                                        backgroundColor: "primary.main",
-                                        ml: 1,
-                                    }}
+                                            <Typography component="span" variant="caption" color="text.secondary" display="block">
+                                                {toTimeAgo(notification.created_at)}
+                                            </Typography>
+                                        </>
+                                    }
                                 />
-                            )}
-                        </ListItem>
-                        {index < notifications.length - 1 && <Divider />}
+                                {!notification.read && (
+                                    <Box
+                                        sx={{
+                                            width: 8,
+                                            height: 8,
+                                            borderRadius: "50%",
+                                            backgroundColor: "primary.main",
+                                            ml: 1,
+                                        }}
+                                    />
+                                )}
+                            </ListItem>
+                            {index < notifications.length - 1 && <Divider />}
+                        </Box>
+                    ))}
+                    <Box sx={{ m: 1, textAlign: "center" }}>
+                        <Button
+                            color="secondary"
+                            fullWidth
+                            onClick={() => {
+                                handleNotificationClose();
+                                router.push("/notifications");
+                            }}
+                        >
+                            View All Notifications
+                        </Button>
                     </Box>
-                ))}
-                <Box sx={{ m: 1, textAlign: "center" }}>
-                    <Button
-                        color="secondary"
-                        fullWidth
-                        onClick={() => {
-                            handleNotificationClose();
-                            router.push("/notifications");
-                        }}
-                    >
-                        View All Notifications
-                    </Button>
-                </Box>
-            </List>
+                </List>
+            )
+            }
         </Popover >
     );
 }
