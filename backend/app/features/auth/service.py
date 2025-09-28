@@ -226,6 +226,10 @@ class AuthService:
         self.session.commit()
         self.session.refresh(user)
 
+        # Delete the existing OTP now that it's verified
+        self.session.delete(existing_otp)
+        self.session.commit()  # commit deletion
+
         access_token = utils.create_access_token(
             subject=user.public_id, is_profile_completed="false"
         )
@@ -271,7 +275,7 @@ class AuthService:
             )
 
         if not user.is_verified:
-            user= self.send_signup_otp()
+            user = self.send_signup_otp()
             jwt = utils.create_auth_flow_token(
                 payload={
                     "flow_type": FlowType.SIGNUP,
@@ -459,6 +463,10 @@ class AuthService:
         user.is_verified = True
         self.session.commit()
         self.session.refresh(user)
+
+        # Delete the existing OTP now that it's verified
+        self.session.delete(existing_otp)
+        self.session.commit()  # commit deletion
 
         jwt_token = utils.create_auth_flow_token(
             payload={

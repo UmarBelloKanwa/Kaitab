@@ -1,7 +1,7 @@
 from pydantic import BaseModel
 from datetime import datetime
 from typing import Optional, List, Union
-
+from .constants import NotificationAction
 
 class NotificationReadResponse(BaseModel):
     success: bool
@@ -33,3 +33,12 @@ class NotificationRead(BaseModel):
 
     class Config:
         from_attributes = True
+
+
+class WSNotification(BaseModel):
+    id: str
+
+class WSNotificationMsg(BaseModel):
+    action: NotificationAction
+    data: WSNotification | None
+

@@ -1,9 +1,8 @@
 from sqlmodel import SQLModel, Field, Column, Boolean
+from fastapi import WebSocket
 from sqlalchemy.dialects.postgresql import JSONB
 from datetime import datetime
 from typing import Optional, List, Dict, Any
-import asyncio
-from collections import defaultdict
 
 
 class Notification(SQLModel, table=True):
@@ -26,6 +25,4 @@ class Notification(SQLModel, table=True):
 #     {"type": "text", "value": " is ready."}
 # ]
 
-
-# In-memory queue for notifications (simple version)
-user_queues = defaultdict(asyncio.Queue)
+active_connections: dict[str, WebSocket] = {}

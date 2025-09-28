@@ -201,7 +201,6 @@ class BookService:
             ],
         )
         print("Background task of publishing book done and notifictation")
-        
 
     # except BaseAppException:
     #     pass

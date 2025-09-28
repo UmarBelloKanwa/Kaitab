@@ -14,6 +14,7 @@ class OtpBase(SQLModel):
             
     @property
     def is_expired(self) -> bool:
+        print("Last Sent", self.last_sent_at)
         return (datetime.utcnow() - self.last_sent_at) > timedelta(minutes=3)
     
     @property

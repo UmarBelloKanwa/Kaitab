@@ -1,9 +1,14 @@
-from fastapi import APIRouter, Depends, Request, HTTPException, status
-from fastapi.responses import StreamingResponse
+from fastapi import (
+    APIRouter,
+    Depends,
+    HTTPException,
+    status,
+    WebSocket,
+)
 from fastapi_utils.cbv import cbv
 from typing import List
 from .service import NotificationService
-from .dependencies import get_db_session
+from .dependencies import get_db_session, get_ws_db_session
 from .schemas import NotificationRead, NotificationReadResponse
 
 notification_router = APIRouter()
@@ -12,30 +17,6 @@ notification_router = APIRouter()
 @cbv(notification_router)
 class NotificationRouter:
     service: NotificationService = Depends(get_db_session)
-
-    @notification_router.get("/stream")
-    async def notifications_ws(self, request: Request):
-        print("Stream notification come")
-        # user_id = self.service.current_user.sub
-
-        # async def event_generator():
-        #     while True:
-        #         if await request.is_disconnected():
-        #             break
-
-        #         data = await notification_queue.get()
-        #         if data["user_id"] == user_id:  # Send only user-specific notifications
-        #             yield f"{json.dumps(data)}\n\n"
-
-        return StreamingResponse(
-            self.service.stream_notification(request),
-            media_type="text/event-stream",
-            headers={
-                "Cache-Control": "no-cache",
-                "Connection": "keep-alive",
-                "Transfer-Encoding": "chunked",
-            },
-        )
 
     # REST Endpoints
     @notification_router.get(
@@ -62,3 +43,14 @@ class NotificationRouter:
         # Mark all notifications as read
         await self.service.mark_all_as_read()
         return {"success": True}
+
+
+@notification_router.websocket("/ws/notifications")
+async def websocket_endpoint(
+    websocket: WebSocket, service: NotificationService = Depends(get_ws_db_session)
+):
+    # await websocket.accept()
+    # await websocket.send_text("Connected OK")
+    # await websocket.close()
+    await service.notification_socket(websocket)
+    

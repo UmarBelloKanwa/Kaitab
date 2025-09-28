@@ -1,9 +1,10 @@
-from fastapi import Request
-from .models import Notification, user_queues
+from fastapi import WebSocket, WebSocketDisconnect
+from .models import Notification, active_connections
 from ..auth.schemas import CurrentUser, UserCookies
 from sqlmodel import Session, select, col
-import json, asyncio
-
+from .schemas import WSNotificationMsg
+from .constants import NotificationAction
+from fastapi.encoders import jsonable_encoder
 
 class NotificationService:
     def __init__(
@@ -13,20 +14,34 @@ class NotificationService:
         self.current_user = current_user
         self.cookies = cookies
 
-    async def stream_notification(self, request: Request):
-        user_id = self.current_user.sub
-        queue = user_queues[user_id]
+    async def notification_socket(self, websocket: WebSocket):
+        user_id: str = self.current_user.sub
 
-        while True:
-            if await request.is_disconnected():
-                break
-            data = await queue.get()
-            print("before", data)
-            if data["user_id"] == user_id:  # Send only user-specific notifications
-                print("after", data)
-                yield f"data: {json.dumps(data)}\n\n"
-                await asyncio.sleep(0.1)
+        await websocket.accept()
+        active_connections[user_id] = websocket
 
+        try:
+            while True:
+                message: dict = await websocket.receive_json()
+                msg: WSNotificationMsg = WSNotificationMsg(**message)
+
+                if msg.data:
+                    if msg.action == NotificationAction.MARK_READ:
+                        await self.mark_as_read(msg.data.id)
+
+                    elif msg.action == NotificationAction.DELETE:
+                        await self.delete_notification(msg.data.id)
+
+                elif msg.action == NotificationAction.MARK_ALL_AS_READ:
+                    await self.mark_all_as_read()
+
+                elif msg.action == NotificationAction.DELETE_ALL:
+                    await self.delete_all_notifications()
+
+        except WebSocketDisconnect:
+            active_connections.pop(user_id, None)
+
+    # Independent, send Notification call outside
     async def create_notification(
         self,
         title: str,
@@ -44,12 +59,18 @@ class NotificationService:
         self.session.refresh(notification)
 
         notification_dict: dict = notification.model_dump()
+        websocket = active_connections.get(self.current_user.sub)
+        if websocket:
+            try:
+                safe_notification = jsonable_encoder(notification_dict)  # converts datetime → str
+                await websocket.send_json(safe_notification)
+            except Exception as e:
+                print(f"Error sending notification: {e}")
 
-        await user_queues[notification.user_id].put(notification_dict)
         print("notification dic after added to nottification_queue", notification_dict)
-
         return notification
 
+    # CRUD, unindependent, call by websocket
     async def get_notifications(self):
         statement = select(Notification).where(
             Notification.user_id == self.current_user.sub
@@ -67,7 +88,7 @@ class NotificationService:
         notification = result.one_or_none()
 
         if not notification:
-            raise ValueError("Notification not found")
+            return
 
         notification.read = True
         self.session.add(notification)
@@ -91,3 +112,36 @@ class NotificationService:
         self.session.commit()
 
         return {"status": "success", "message": "All notifications marked as read"}
+
+    async def delete_notification(self, notification_id: str):
+        statement = (
+            select(Notification)
+            .where(Notification.user_id == self.current_user.sub)
+            .where(Notification.id == notification_id)
+        )
+        result = self.session.exec(statement)
+        notification = result.one_or_none()
+
+        if not notification:
+            return
+
+        self.session.delete(notification)
+        self.session.commit()
+
+        return {"status": "success", "message": "Notification deleted"}
+
+    async def delete_all_notifications(self):
+        statement = select(Notification).where(
+            Notification.user_id == self.current_user.sub
+        )
+        results = self.session.exec(statement).all()
+
+        if not results:
+            return {"status": "success", "message": "No notifications to delete"}
+
+        for notif in results:
+            self.session.delete(notif)
+
+        self.session.commit()
+
+        return {"status": "success", "message": "All notifications deleted"}
