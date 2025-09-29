@@ -1,11 +1,26 @@
-from fastapi import BackgroundTasks, UploadFile
-from sqlmodel import Session, select, col
+from fastapi import BackgroundTasks, UploadFile, HTTPException
+from sqlmodel import Session, select, col, func
 from app.features.auth.schemas import CurrentUser, UserCookies
-from .schemas import BookUploadData, UploadedFiles, SelectedTopic
-from .models import Book
+from .schemas import (
+    BookUploadData,
+    UploadedFiles,
+    SelectedTopic,
+    BookCommentCreate,
+    BookChapterCommentCreate,
+    ReactionCreate,
+)
+from .models import (
+    Book,
+    BookChapter,
+    BookComment,
+    BookChapterComment,
+    BookChapterReaction,
+    BookFollower,
+)
 from app.core.database import supabase
 from uuid import uuid4
 from app.features.topics.models import Topic
+from ..users.models import User
 from typing import List
 from app.core.exceptions import BaseAppException
 from sqlalchemy.orm import selectinload
@@ -22,7 +37,7 @@ class BookService:
         db_session: Session,
         current_user: CurrentUser,
         cookies: UserCookies,
-    ) -> None:
+    ):
         self.session = db_session
         self.current_user = current_user
         self.cookies = cookies
@@ -147,7 +162,7 @@ class BookService:
             slug=book_data.slug,
             description=book_data.description,
             file_url=file_url,
-            content=book_json,
+            chapters=[],  # Will add chapters later
             cover_photo_url=cover_photo_url,
             main_photo_url=main_photo_url,
             name=book_data.book_name,
@@ -160,6 +175,13 @@ class BookService:
             book.custom_topics.append(
                 {"name": t.name, "category": t.category, "is_custom": True}
             )
+
+        for chapter in book_json.get("chapters", []):
+            if book and book.id:
+                new_chapter = BookChapter(
+                    title=chapter.get("title", "Untitled Chapter"), content=chapter
+                )
+                book.chapters.append(new_chapter)
 
         self.session.add(book)
         self.session.commit()
@@ -186,12 +208,12 @@ class BookService:
         book_url = f"{base_url}{book_data.slug}"
 
         await self.notification_service.create_notification(
-            title="Robook",
-            message=f"Your intelligence book is now ready, you can access it /{book_data.slug}",
+            title=book_data.book_name,
+            message=f"Your intelligence Robook is now ready, you can access it /{book_data.slug}",
             payload=[
                 {
                     "type": "text",
-                    "value": "Your intelligence book is now ready, you can access it",
+                    "value": "Your intelligence Robook is now ready, you can access it",
                 },
                 {
                     "type": "link",
@@ -201,13 +223,6 @@ class BookService:
             ],
         )
         print("Background task of publishing book done and notifictation")
-
-    # except BaseAppException:
-    #     pass
-    # except ValueError:
-    #     pass
-    # except Exception:
-    #     pass
 
     async def check_then_publish(
         self,
@@ -302,3 +317,284 @@ class BookService:
         book_dict.pop("id", None)
 
         return json.dumps(book_dict, default=str)
+
+    async def follow_book(self, book_id: int):
+        # check if already following
+        existing = self.session.exec(
+            select(BookFollower).where(
+                BookFollower.book_id == book_id,
+                BookFollower.user_id == self.current_user.sub,
+            )
+        ).first()
+
+        if existing:
+            return existing  # already following
+
+        follow = BookFollower(book_id=book_id, user_id=self.current_user.sub)
+        self.session.add(follow)
+        self.session.commit()
+        self.session.refresh(follow)
+        return follow
+
+    async def unfollow_book(self, book_id: int):
+        statement = select(BookFollower).where(
+            BookFollower.book_id == book_id,
+            BookFollower.user_id == self.current_user.sub,
+        )
+        follow = self.session.exec(statement).first()
+
+        if not follow:
+            raise ValueError("Not following this book")
+
+        self.session.delete(follow)
+        self.session.commit()
+        return {"status": "unfollowed"}
+
+    async def get_followers(self, book_id: int):
+        statement = select(BookFollower).where(BookFollower.book_id == book_id)
+        followers = self.session.exec(statement).all()
+        return [{"user_id": f.user_id, "created_at": f.created_at} for f in followers]
+
+    async def post_book_comment(self, comment: BookCommentCreate):
+        # Use public id for incoming req
+        statement = select(Book).where(Book.public_id == comment.book_public_id)
+        book = self.session.exec(statement).first()
+
+        if not book:
+            raise ValueError("Book not found")
+
+        # Use book id for relationship
+        new_comment = BookComment(
+            user_id=self.current_user.sub,
+            comment_text=comment.comment_text,
+            book_id=book.id,
+        )
+
+        self.session.add(new_comment)
+        self.session.commit()
+        self.session.refresh(new_comment)
+
+        if book.user_id == self.current_user.sub:
+            print("The author of the book is commented")
+            return new_comment
+
+        await self.notification_service.create_notification(
+            user_id=book.user_id,
+            title=book.name,
+            message=f"You have a new comment on your Robook /{book.slug}",
+            payload=[
+                {
+                    "type": "text",
+                    "value": "You have a new comment on your Robook",
+                },
+                {
+                    "type": "link",
+                    "text": book.slug,
+                    "url": f"{FRONTEND_URL}{book.slug}",
+                },
+            ],
+        )
+
+        return new_comment
+
+    async def remove_book_comment(self, comment_id: int):
+        # Find the comment
+        statement = select(BookComment).where(BookComment.id == comment_id)
+        comment = self.session.exec(statement).first()
+
+        if not comment:
+            raise ValueError("Comment not found")
+
+        # Check permissions: only comment owner or book author can delete
+        book = self.session.get(Book, comment.book_id)
+        if not book:
+            raise ValueError("Book not found")
+
+        if (
+            comment.user_id != self.current_user.sub
+            and book.user_id != self.current_user.sub
+        ):
+            raise PermissionError("You are not allowed to delete this comment")
+
+        # Remove it
+        self.session.delete(comment)
+        self.session.commit()
+
+        return {"message": "Comment deleted successfully"}
+
+    async def list_book_comments(self, book_id: int):
+        statement = select(BookComment).where(BookComment.book_id == book_id)
+        results = self.session.exec(statement).all()
+
+        comments = []
+        for comment in results:
+            comments.append(
+                {
+                    "id": comment.id,
+                    "public_id": str(comment.public_id),
+                    "user": {
+                        "id": comment.user.id if comment.user else None,
+                        "name": comment.user.full_name if comment.user else "Unknown",
+                    },
+                    "comment_text": comment.comment_text,
+                    "created_at": comment.created_at.isoformat(),
+                }
+            )
+        return comments
+
+    async def post_chapter_comment(self, comment: BookChapterCommentCreate):
+        statement = select(BookChapter).where(
+            BookChapter.public_id == comment.chapter_public_id
+        )
+        chapter = self.session.exec(statement).first()
+
+        if not chapter or not chapter.id:
+            raise ValueError("Chapter not found")
+
+        new_comment = BookChapterComment(
+            user_id=self.current_user.sub,
+            comment_text=comment.comment_text,
+            chapter_id=chapter.id,
+        )
+
+        self.session.add(new_comment)
+        self.session.commit()
+        self.session.refresh(new_comment)
+
+        if chapter.book.user_id == self.current_user.sub:
+            return new_comment
+
+        chapter_url = f"{chapter.book.slug}/{chapter.public_id}"
+
+        await self.notification_service.create_notification(
+            user_id=chapter.book.user_id,
+            title=chapter.book.name,
+            message=f"You have a new comment on your Robook Chapter /{chapter_url}",
+            payload=[
+                {
+                    "type": "text",
+                    "value": "You have a new comment on your Robook",
+                },
+                {
+                    "type": "link",
+                    "text": chapter.title,
+                    "url": f"{FRONTEND_URL}{chapter_url}",
+                },
+            ],
+        )
+
+        return new_comment
+
+    async def remove_chapter_comment(self, comment_id: int):
+        # 1. Fetch the comment
+        statement = select(BookChapterComment).where(
+            BookChapterComment.id == comment_id
+        )
+        comment = self.session.exec(statement).first()
+
+        if not comment:
+            raise HTTPException(status_code=404, detail="Comment not found")
+
+        # 2. Ensure only author of the comment OR the book owner can delete
+        chapter = self.session.exec(
+            select(BookChapter).where(BookChapter.id == comment.chapter_id)
+        ).first()
+
+        if not chapter:
+            raise HTTPException(status_code=404, detail="Chapter not found")
+
+        if (
+            comment.user_id != self.current_user.sub
+            and chapter.book.user_id != self.current_user.sub
+        ):
+            raise HTTPException(
+                status_code=403, detail="Not allowed to delete this comment"
+            )
+
+        # 3. Delete and commit
+        self.session.delete(comment)
+        self.session.commit()
+        return {"message": "Comment removed successfully"}
+
+    async def list_chapter_comments(self, chapter_id: int):
+        statement = select(BookChapterComment).where(BookChapterComment.chapter_id == chapter_id)
+        results = self.session.exec(statement).all()
+
+        comments = [
+            {
+                "id": c.id,
+                "public_id": str(c.public_id),
+                "user": {
+                    "id": c.user.id,
+                    "name": c.user.full_name,
+                },
+                "comment_text": c.comment_text,
+                "created_at": c.created_at.isoformat(),
+            }
+            for c in results
+        ]
+        
+        return comments
+
+    async def add_or_update_reaction(self, reaction: ReactionCreate):
+        user_id = self.current_user.sub
+        # 1. Check if chapter exists
+        chapter = self.session.exec(
+            select(BookChapter).where(BookChapter.id == reaction.chapter_id)
+        ).first()
+        if not chapter:
+            raise ValueError("Chapter not found")
+
+        # 2. Check if user already reacted
+        existing_reaction = self.session.exec(
+            select(BookChapterReaction).where(
+                BookChapterReaction.chapter_id == reaction.chapter_id,
+                BookChapterReaction.user_id == user_id,
+            )
+        ).first()
+
+        if existing_reaction:
+            # update reaction type if different
+            if existing_reaction.reaction_type != reaction.type:
+                existing_reaction.reaction_type = reaction.type
+                self.session.add(existing_reaction)
+        else:
+            # create new reaction
+            new_reaction = BookChapterReaction(
+                chapter_id=reaction.chapter_id,
+                user_id=user_id,
+                reaction_type=reaction.type,
+            )
+            self.session.add(new_reaction)
+
+        # 3. Commit and refresh
+        self.session.commit()
+        self.session.refresh(chapter)
+
+        return chapter
+
+    async def remove_reaction(self, chapter_id: int):
+        reaction = self.session.exec(
+            select(BookChapterReaction).where(
+                BookChapterReaction.chapter_id == chapter_id,
+                BookChapterReaction.user_id == self.current_user.sub,
+            )
+        ).first()
+
+        if reaction:
+            self.session.delete(reaction)
+            self.session.commit()
+            return True
+        return False
+
+    async def list_reactions(self, chapter_id: int):
+        # aggregate counts
+        results = self.session.exec(
+            select(BookChapterReaction.reaction_type, func.count())
+            .where(BookChapterReaction.chapter_id == chapter_id)
+            .group_by(BookChapterReaction.reaction_type)
+        ).all()
+
+        # convert to dict
+        counts = {rtype: count for rtype, count in results}
+        return counts

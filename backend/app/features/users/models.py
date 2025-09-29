@@ -1,9 +1,13 @@
 from sqlmodel import SQLModel, Field, Relationship
-from typing import Optional, List
-from datetime import datetime, date, timedelta
+from typing import Optional, List, TYPE_CHECKING
+from datetime import datetime, date
 from ..topics.models import Topic, UserTopicLink
 from ..auth.constants import IsProfileCompleted
 import uuid
+
+
+if TYPE_CHECKING:
+    from ..books.models import BookComment, BookChapterComment
 
 
 class UserProfessionLink(SQLModel, table=True):
@@ -38,7 +42,10 @@ class User(SQLModel, table=True):
     professions: List["Profession"] = Relationship(
         back_populates="users", link_model=UserProfessionLink
     )
+
     topics: List[Topic] = Relationship(back_populates="users", link_model=UserTopicLink)
+    comments: List["BookComment"] = Relationship(back_populates="user")
+    chapter_comments: List["BookChapterComment"] = Relationship(back_populates="user")
 
     @property
     def contact_type(self) -> str:

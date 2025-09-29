@@ -1,3 +1,4 @@
+import enum
 
 RESERVED_SLUGS = {
     "auth",
@@ -20,3 +21,9 @@ RESERVED_SLUGS = {
     "/terms-of-service",
 }
 
+
+class ReactionType(str, enum.Enum):
+    LIKE = "like"
+    LOVE = "love"
+    INSIGHTFUL = "insightful"
+    CONFUSED = "confused"

@@ -4,6 +4,7 @@ from .constants import RESERVED_SLUGS
 from uuid import UUID
 from datetime import datetime
 from enum import Enum
+from .constants import ReactionType
 
 
 class SelectedTopic(BaseModel):
@@ -87,81 +88,81 @@ class BookResponse(BaseModel):
         from_attributes = True
 
 
-class ElementType(str, Enum):
-    TEXT = "text"
-    IMAGE = "image"
-    TABLE = "table"
-    LIST = "list"
+# class ElementType(str, Enum):
+#     TEXT = "text"
+#     IMAGE = "image"
+#     TABLE = "table"
+#     LIST = "list"
 
 
-class ContentRole(str, Enum):
-    aside = "aside"
-    figure = "figure"
-    footnote = "footnote"
-    h1 = "h1"
-    h2 = "h2"
-    h3 = "h3"
-    h4 = "h4"
-    h5 = "h5"
-    h6 = "h6"
-    list = "list"
-    paragraph = "p"
-    reference = "link"
-    section = "section"
-    style_span = "styleSpan"
-    sub = "sub"
-    table = "table"
+# class ContentRole(str, Enum):
+#     aside = "aside"
+#     figure = "figure"
+#     footnote = "footnote"
+#     h1 = "h1"
+#     h2 = "h2"
+#     h3 = "h3"
+#     h4 = "h4"
+#     h5 = "h5"
+#     h6 = "h6"
+#     list = "list"
+#     paragraph = "p"
+#     reference = "link"
+#     section = "section"
+#     style_span = "styleSpan"
+#     sub = "sub"
+#     table = "table"
 
 
-class Element(BaseModel):
-    id: int
-    type: ElementType
-    contentRole: ContentRole
-    style: dict = Field(default_factory=dict)
+# class Element(BaseModel):
+#     id: int
+#     type: ElementType
+#     contentRole: ContentRole
+#     style: dict = Field(default_factory=dict)
 
 
-class Text(Element):
-    text: str
+# class Text(Element):
+#     text: str
 
 
-class Table(Element):
-    headers: List[str] = Field(default_factory=list)
-    rows: List[List[str]] = Field(default_factory=list)
+# class Table(Element):
+#     headers: List[str] = Field(default_factory=list)
+#     rows: List[List[str]] = Field(default_factory=list)
 
 
-class ListEl(Element):
-    items: list = Field(default_factory=list)
+# class ListEl(Element):
+#     items: list = Field(default_factory=list)
 
 
-class Figure(Element):
-    src: str
+# class Figure(Element):
+#     src: str
 
 
-class Section(BaseModel):
-    id: int
-    title: str
-    elements: List[Union[Text, Table, ListEl, Figure]]
+# class Section(BaseModel):
+#     id: int
+#     title: str
+#     elements: List[Union[Text, Table, ListEl, Figure]]
 
 
-class Chapter(BaseModel):
-    id: int
-    title: str
-    page_number: int
-    pages_count: int
-    sections: List[Section]  # Each section has a title and content
+# class Chapter(BaseModel):
+#     id: int
+#     title: str
+#     page_number: int
+#     pages_count: int
+#     sections: List[Section]  # Each section has a title and content
 
 
-class BookMetadata(BaseModel):
-    title: str
-    language: str
-    totalChapters: int
-    totalPages: int
-    version: str  # Use str if version is "2.0" not 2.0
+# class BookMetadata(BaseModel):
+#     title: str
+#     language: str
+#     totalChapters: int
+#     totalPages: int
+#     version: str  # Use str if version is "2.0" not 2.0
 
 
-class StructuredBook(BaseModel):
-    metadata: BookMetadata
-    chapters: List[Chapter]
+# class StructuredBook(BaseModel):
+#     metadata: BookMetadata
+#     chapters: List[Chapter]
 
 
 book_response_schema = {
@@ -325,3 +326,17 @@ book_response_schema = {
     },
     "type": "OBJECT",
 }
+
+
+class BookCommentCreate(BaseModel):
+    book_public_id: UUID
+    # user_id: str from cookie/session
+    comment_text: str
+
+class BookChapterCommentCreate(BookCommentCreate):
+    chapter_public_id: UUID
+
+class ReactionCreate(BaseModel):
+    chapter_id: int
+    user_id: str
+    type: ReactionType

@@ -1,7 +1,12 @@
 from fastapi import APIRouter, Depends, UploadFile, File, Form, status, BackgroundTasks
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
-from .schemas import BookResponse
+from .schemas import (
+    BookResponse,
+    BookCommentCreate,
+    BookChapterCommentCreate,
+    ReactionCreate,
+)
 from .service import BookService
 from .dependencies import get_db_session
 
@@ -49,3 +54,58 @@ class BookController:
     async def get_book_by_name_slug(self, bookname: str):
         book = await self.service.get_book_by_name_slug(bookname)
         return book
+
+    @book_router.post("follow/{book_id}")
+    async def follow_book(self, book_id: int):
+        follow = await self.service.follow_book(book_id)
+        return {"status": "success", "follow": follow}
+
+    @book_router.delete("unfollow/{book_id}")
+    async def unfollow_book(self, book_id: int):
+        result = await self.service.unfollow_book(book_id)
+        return {"status": "success", **result}
+
+    @book_router.get("/{book_id}/followers")
+    async def get_followers(self, book_id: int):
+        followers = await self.service.get_followers(book_id)
+        return {"followers": followers, "count": len(followers)}
+
+    @book_router.post("/book-comment", status_code=status.HTTP_201_CREATED)
+    async def post_book_comment(self, comment: BookCommentCreate):
+        new_comment = await self.service.post_book_comment(comment)
+        return new_comment
+
+    @book_router.delete("/book-comments/{comment_id}")
+    async def book_comment(self, comment_id: int):
+        return await self.service.remove_book_comment(comment_id)
+
+    @book_router.get("/{book_id}/comments")
+    async def list_book_comments(self, book_id: int):
+        comments = await self.service.list_book_comments(book_id)
+        return {"comments": comments, "count": len(comments)}
+
+    @book_router.post("/chapter-comment", status_code=status.HTTP_201_CREATED)
+    async def post_chapter_comment(self, comment: BookChapterCommentCreate):
+        new_comment = await self.service.post_chapter_comment(comment)
+        return new_comment
+
+    @book_router.delete("/chapters/comments/{comment_id}")
+    async def delete_chapter_comment(self, comment_id: int):
+        return await self.service.remove_chapter_comment(comment_id)
+
+    @book_router.get("/{chapter_id}/comments")
+    async def list_chapter_comments(self, chapter_id: int):
+        comments = await self.service.list_chapter_comments(chapter_id)
+        return {"comments": comments, "count": len(comments)}
+
+    @book_router.post("/chapter-reaction")
+    async def add_update_reaction(self, reaction: ReactionCreate):
+        return await self.service.add_or_update_reaction(reaction)
+
+    @book_router.delete("/remove-reactions")
+    async def remove_reaction(self, chapter_id: int):
+        return await self.service.remove_reaction(chapter_id)
+
+    @book_router.get("/chapters/{chapter_id}/reactions")
+    async def list_reactions(self, chapter_id: int):
+        return await self.service.list_reactions(chapter_id)

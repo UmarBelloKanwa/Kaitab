@@ -6,6 +6,7 @@ from .schemas import WSNotificationMsg
 from .constants import NotificationAction
 from fastapi.encoders import jsonable_encoder
 
+
 class NotificationService:
     def __init__(
         self, db_session: Session, current_user: CurrentUser, cookies: UserCookies
@@ -47,9 +48,11 @@ class NotificationService:
         title: str,
         message: str,
         payload: list[dict] | None = None,
+        user_id: str | None = None,
     ):
+        user_id = user_id or self.current_user.sub
         notification = Notification(
-            user_id=self.current_user.sub, title=title, message=message, read=False
+            user_id=user_id, title=title, message=message, read=False
         )
         if payload:
             notification.payload = payload
@@ -62,7 +65,9 @@ class NotificationService:
         websocket = active_connections.get(self.current_user.sub)
         if websocket:
             try:
-                safe_notification = jsonable_encoder(notification_dict)  # converts datetime → str
+                safe_notification = jsonable_encoder(
+                    notification_dict
+                )  # converts datetime → str
                 await websocket.send_json(safe_notification)
             except Exception as e:
                 print(f"Error sending notification: {e}")
