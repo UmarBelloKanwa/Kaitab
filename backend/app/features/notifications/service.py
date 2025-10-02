@@ -5,6 +5,7 @@ from sqlmodel import Session, select, col
 from .schemas import WSNotificationMsg
 from .constants import NotificationAction
 from fastapi.encoders import jsonable_encoder
+import uuid
 
 
 class NotificationService:
@@ -16,10 +17,10 @@ class NotificationService:
         self.cookies = cookies
 
     async def notification_socket(self, websocket: WebSocket):
-        user_id: str = self.current_user.sub
+        user_public_id: uuid.UUID = self.current_user.sub
 
         await websocket.accept()
-        active_connections[user_id] = websocket
+        active_connections[user_public_id] = websocket
 
         try:
             while True:
@@ -40,7 +41,7 @@ class NotificationService:
                     await self.delete_all_notifications()
 
         except WebSocketDisconnect:
-            active_connections.pop(user_id, None)
+            active_connections.pop(user_public_id, None)
 
     # Independent, send Notification call outside
     async def create_notification(
@@ -48,11 +49,11 @@ class NotificationService:
         title: str,
         message: str,
         payload: list[dict] | None = None,
-        user_id: str | None = None,
+        user_public_id: uuid.UUID | None = None,
     ):
-        user_id = user_id or self.current_user.sub
+        user_public_id = user_public_id or self.current_user.sub
         notification = Notification(
-            user_id=user_id, title=title, message=message, read=False
+            user_public_id=user_public_id, title=title, message=message, read=False
         )
         if payload:
             notification.payload = payload
@@ -78,7 +79,7 @@ class NotificationService:
     # CRUD, unindependent, call by websocket
     async def get_notifications(self):
         statement = select(Notification).where(
-            Notification.user_id == self.current_user.sub
+            Notification.user_public_id == self.current_user.sub
         )
         notifications = self.session.exec(statement).all()
         return notifications
@@ -86,7 +87,7 @@ class NotificationService:
     async def mark_as_read(self, notification_id: str):
         statement = (
             select(Notification)
-            .where(Notification.user_id == self.current_user.sub)
+            .where(Notification.user_public_id == self.current_user.sub)
             .where(Notification.id == notification_id)
         )
         result = self.session.exec(statement)
@@ -105,7 +106,7 @@ class NotificationService:
     async def mark_all_as_read(self):
         statement = (
             select(Notification)
-            .where(Notification.user_id == self.current_user.sub)
+            .where(Notification.user_public_id == self.current_user.sub)
             .where(col(Notification.read).is_(False))
         )
         results = self.session.exec(statement).all()
@@ -121,7 +122,7 @@ class NotificationService:
     async def delete_notification(self, notification_id: str):
         statement = (
             select(Notification)
-            .where(Notification.user_id == self.current_user.sub)
+            .where(Notification.user_public_id == self.current_user.sub)
             .where(Notification.id == notification_id)
         )
         result = self.session.exec(statement)
@@ -137,7 +138,7 @@ class NotificationService:
 
     async def delete_all_notifications(self):
         statement = select(Notification).where(
-            Notification.user_id == self.current_user.sub
+            Notification.user_public_id == self.current_user.sub
         )
         results = self.session.exec(statement).all()
 

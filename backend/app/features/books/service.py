@@ -18,9 +18,8 @@ from .models import (
     BookFollower,
 )
 from app.core.database import supabase
-from uuid import uuid4
+from uuid import uuid4, UUID
 from app.features.topics.models import Topic
-from ..users.models import User
 from typing import List
 from app.core.exceptions import BaseAppException
 from sqlalchemy.orm import selectinload
@@ -105,9 +104,9 @@ class BookService:
         )
 
         book_extension = book_data.file_name.split(".")[-1]
-        user_id = self.current_user.sub
-        book_id = f"{uuid4()}.{book_extension}"
-        storage_path = f"{user_id}/{book_id}"
+        user_public_id = self.current_user.sub
+        book_public_id = f"{uuid4()}.{book_extension}"
+        storage_path = f"{user_public_id}/{book_public_id}"
 
         filename = book_data.file_name
 
@@ -168,7 +167,7 @@ class BookService:
             name=book_data.book_name,
             topics=existing_topics,
             author=book_data.author,
-            user_id=self.current_user.sub,
+            user_public_id=self.current_user.sub,
         )
         # Add custom topics to the book
         for t in custom_topics:
@@ -176,14 +175,19 @@ class BookService:
                 {"name": t.name, "category": t.category, "is_custom": True}
             )
 
+        # 🔑 Flush so book.id is available
+        self.session.add(book)
+        self.session.flush()
+
         for chapter in book_json.get("chapters", []):
             if book and book.id:
                 new_chapter = BookChapter(
-                    title=chapter.get("title", "Untitled Chapter"), content=chapter
+                    title=chapter.get("title", "Untitled Chapter"),
+                    content=chapter,
+                    book_public_id=book.public_id,
                 )
-                book.chapters.append(new_chapter)
+                self.session.add(new_chapter)
 
-        self.session.add(book)
         self.session.commit()
         self.session.refresh(book)
 
@@ -318,28 +322,30 @@ class BookService:
 
         return json.dumps(book_dict, default=str)
 
-    async def follow_book(self, book_id: int):
+    async def follow_book(self, book_public_id: UUID):
         # check if already following
         existing = self.session.exec(
             select(BookFollower).where(
-                BookFollower.book_id == book_id,
-                BookFollower.user_id == self.current_user.sub,
+                BookFollower.book_public_id == book_public_id,
+                BookFollower.user_public_id == self.current_user.sub,
             )
         ).first()
 
         if existing:
             return existing  # already following
 
-        follow = BookFollower(book_id=book_id, user_id=self.current_user.sub)
+        follow = BookFollower(
+            book_public_id=book_public_id, user_public_id=self.current_user.sub
+        )
         self.session.add(follow)
         self.session.commit()
         self.session.refresh(follow)
         return follow
 
-    async def unfollow_book(self, book_id: int):
+    async def unfollow_book(self, book_public_id: UUID):
         statement = select(BookFollower).where(
-            BookFollower.book_id == book_id,
-            BookFollower.user_id == self.current_user.sub,
+            BookFollower.book_public_id == book_public_id,
+            BookFollower.user_public_id == self.current_user.sub,
         )
         follow = self.session.exec(statement).first()
 
@@ -350,10 +356,15 @@ class BookService:
         self.session.commit()
         return {"status": "unfollowed"}
 
-    async def get_followers(self, book_id: int):
-        statement = select(BookFollower).where(BookFollower.book_id == book_id)
+    async def get_followers(self, book_public_id: UUID):
+        statement = select(BookFollower).where(
+            BookFollower.book_public_id == book_public_id
+        )
         followers = self.session.exec(statement).all()
-        return [{"user_id": f.user_id, "created_at": f.created_at} for f in followers]
+        return [
+            {"user_public_id": f.user_public_id, "created_at": f.created_at}
+            for f in followers
+        ]
 
     async def post_book_comment(self, comment: BookCommentCreate):
         # Use public id for incoming req
@@ -365,21 +376,21 @@ class BookService:
 
         # Use book id for relationship
         new_comment = BookComment(
-            user_id=self.current_user.sub,
+            user_public_id=self.current_user.sub,
             comment_text=comment.comment_text,
-            book_id=book.id,
+            book_public_id=book.public_id,
         )
 
         self.session.add(new_comment)
         self.session.commit()
         self.session.refresh(new_comment)
 
-        if book.user_id == self.current_user.sub:
+        if book.user_public_id == self.current_user.sub:
             print("The author of the book is commented")
             return new_comment
 
         await self.notification_service.create_notification(
-            user_id=book.user_id,
+            user_public_id=book.user_public_id,
             title=book.name,
             message=f"You have a new comment on your Robook /{book.slug}",
             payload=[
@@ -397,22 +408,22 @@ class BookService:
 
         return new_comment
 
-    async def remove_book_comment(self, comment_id: int):
+    async def remove_book_comment(self, comment_public_id: UUID):
         # Find the comment
-        statement = select(BookComment).where(BookComment.id == comment_id)
+        statement = select(BookComment).where(BookComment.id == comment_public_id)
         comment = self.session.exec(statement).first()
 
         if not comment:
             raise ValueError("Comment not found")
 
         # Check permissions: only comment owner or book author can delete
-        book = self.session.get(Book, comment.book_id)
+        book = self.session.get(Book, comment.book_public_id)
         if not book:
             raise ValueError("Book not found")
 
         if (
-            comment.user_id != self.current_user.sub
-            and book.user_id != self.current_user.sub
+            comment.user_public_id != self.current_user.sub
+            and book.user_public_id != self.current_user.sub
         ):
             raise PermissionError("You are not allowed to delete this comment")
 
@@ -422,8 +433,10 @@ class BookService:
 
         return {"message": "Comment deleted successfully"}
 
-    async def list_book_comments(self, book_id: int):
-        statement = select(BookComment).where(BookComment.book_id == book_id)
+    async def list_book_comments(self, book_public_id: UUID):
+        statement = select(BookComment).where(
+            BookComment.book_public_id == book_public_id
+        )
         results = self.session.exec(statement).all()
 
         comments = []
@@ -448,26 +461,26 @@ class BookService:
         )
         chapter = self.session.exec(statement).first()
 
-        if not chapter or not chapter.id:
+        if not chapter:
             raise ValueError("Chapter not found")
 
         new_comment = BookChapterComment(
-            user_id=self.current_user.sub,
+            user_public_id=self.current_user.sub,
             comment_text=comment.comment_text,
-            chapter_id=chapter.id,
+            chapter_public_id=chapter.public_id,
         )
 
         self.session.add(new_comment)
         self.session.commit()
         self.session.refresh(new_comment)
 
-        if chapter.book.user_id == self.current_user.sub:
+        if chapter.book.user_public_id == self.current_user.sub:
             return new_comment
 
         chapter_url = f"{chapter.book.slug}/{chapter.public_id}"
 
         await self.notification_service.create_notification(
-            user_id=chapter.book.user_id,
+            user_public_id=chapter.book.user_public_id,
             title=chapter.book.name,
             message=f"You have a new comment on your Robook Chapter /{chapter_url}",
             payload=[
@@ -485,10 +498,10 @@ class BookService:
 
         return new_comment
 
-    async def remove_chapter_comment(self, comment_id: int):
+    async def remove_chapter_comment(self, comment_public_id: UUID):
         # 1. Fetch the comment
         statement = select(BookChapterComment).where(
-            BookChapterComment.id == comment_id
+            BookChapterComment.public_id == comment_public_id
         )
         comment = self.session.exec(statement).first()
 
@@ -497,15 +510,15 @@ class BookService:
 
         # 2. Ensure only author of the comment OR the book owner can delete
         chapter = self.session.exec(
-            select(BookChapter).where(BookChapter.id == comment.chapter_id)
+            select(BookChapter).where(BookChapter.id == comment.chapter_public_id)
         ).first()
 
         if not chapter:
             raise HTTPException(status_code=404, detail="Chapter not found")
 
         if (
-            comment.user_id != self.current_user.sub
-            and chapter.book.user_id != self.current_user.sub
+            comment.user_public_id != self.current_user.sub
+            and chapter.book.user_public_id != self.current_user.sub
         ):
             raise HTTPException(
                 status_code=403, detail="Not allowed to delete this comment"
@@ -516,8 +529,10 @@ class BookService:
         self.session.commit()
         return {"message": "Comment removed successfully"}
 
-    async def list_chapter_comments(self, chapter_id: int):
-        statement = select(BookChapterComment).where(BookChapterComment.chapter_id == chapter_id)
+    async def list_chapter_comments(self, chapter_public_id: UUID):
+        statement = select(BookChapterComment).where(
+            BookChapterComment.chapter_public_id == chapter_public_id
+        )
         results = self.session.exec(statement).all()
 
         comments = [
@@ -533,14 +548,14 @@ class BookService:
             }
             for c in results
         ]
-        
+
         return comments
 
     async def add_or_update_reaction(self, reaction: ReactionCreate):
-        user_id = self.current_user.sub
+        user_public_id = self.current_user.sub
         # 1. Check if chapter exists
         chapter = self.session.exec(
-            select(BookChapter).where(BookChapter.id == reaction.chapter_id)
+            select(BookChapter).where(BookChapter.id == reaction.chapter_public_id)
         ).first()
         if not chapter:
             raise ValueError("Chapter not found")
@@ -548,8 +563,8 @@ class BookService:
         # 2. Check if user already reacted
         existing_reaction = self.session.exec(
             select(BookChapterReaction).where(
-                BookChapterReaction.chapter_id == reaction.chapter_id,
-                BookChapterReaction.user_id == user_id,
+                BookChapterReaction.chapter_public_id == reaction.chapter_public_id,
+                BookChapterReaction.user_public_id == user_public_id,
             )
         ).first()
 
@@ -561,8 +576,8 @@ class BookService:
         else:
             # create new reaction
             new_reaction = BookChapterReaction(
-                chapter_id=reaction.chapter_id,
-                user_id=user_id,
+                chapter_public_id=reaction.chapter_public_id,
+                user_public_id=user_public_id,
                 reaction_type=reaction.type,
             )
             self.session.add(new_reaction)
@@ -573,11 +588,11 @@ class BookService:
 
         return chapter
 
-    async def remove_reaction(self, chapter_id: int):
+    async def remove_reaction(self, chapter_public_id: UUID):
         reaction = self.session.exec(
             select(BookChapterReaction).where(
-                BookChapterReaction.chapter_id == chapter_id,
-                BookChapterReaction.user_id == self.current_user.sub,
+                BookChapterReaction.chapter_public_id == chapter_public_id,
+                BookChapterReaction.user_public_id == self.current_user.sub,
             )
         ).first()
 
@@ -587,11 +602,11 @@ class BookService:
             return True
         return False
 
-    async def list_reactions(self, chapter_id: int):
+    async def list_reactions(self, chapter_public_id: UUID):
         # aggregate counts
         results = self.session.exec(
             select(BookChapterReaction.reaction_type, func.count())
-            .where(BookChapterReaction.chapter_id == chapter_id)
+            .where(BookChapterReaction.chapter_public_id == chapter_public_id)
             .group_by(BookChapterReaction.reaction_type)
         ).all()
 

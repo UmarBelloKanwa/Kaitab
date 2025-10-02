@@ -9,6 +9,7 @@ from .schemas import (
 )
 from .service import BookService
 from .dependencies import get_db_session
+import uuid
 
 
 book_router = APIRouter()
@@ -55,19 +56,19 @@ class BookController:
         book = await self.service.get_book_by_name_slug(bookname)
         return book
 
-    @book_router.post("follow/{book_id}")
-    async def follow_book(self, book_id: int):
-        follow = await self.service.follow_book(book_id)
+    @book_router.post("/follow/{book_public_id}")
+    async def follow_book(self, book_public_id: uuid.UUID):
+        follow = await self.service.follow_book(book_public_id)
         return {"status": "success", "follow": follow}
 
-    @book_router.delete("unfollow/{book_id}")
-    async def unfollow_book(self, book_id: int):
-        result = await self.service.unfollow_book(book_id)
+    @book_router.delete("/unfollow/{book_public_id}")
+    async def unfollow_book(self, book_public_id: uuid.UUID):
+        result = await self.service.unfollow_book(book_public_id)
         return {"status": "success", **result}
 
-    @book_router.get("/{book_id}/followers")
-    async def get_followers(self, book_id: int):
-        followers = await self.service.get_followers(book_id)
+    @book_router.get("/{book_public_id}/followers")
+    async def get_followers(self, book_public_id: uuid.UUID):
+        followers = await self.service.get_followers(book_public_id)
         return {"followers": followers, "count": len(followers)}
 
     @book_router.post("/book-comment", status_code=status.HTTP_201_CREATED)
@@ -75,13 +76,13 @@ class BookController:
         new_comment = await self.service.post_book_comment(comment)
         return new_comment
 
-    @book_router.delete("/book-comments/{comment_id}")
-    async def book_comment(self, comment_id: int):
-        return await self.service.remove_book_comment(comment_id)
+    @book_router.delete("/book-comments/{comment_public_id}")
+    async def book_comment(self, comment_public_id: uuid.UUID):
+        return await self.service.remove_book_comment(comment_public_id)
 
-    @book_router.get("/{book_id}/comments")
-    async def list_book_comments(self, book_id: int):
-        comments = await self.service.list_book_comments(book_id)
+    @book_router.get("/{book_public_id}/comments")
+    async def list_book_comments(self, book_public_id: uuid.UUID):
+        comments = await self.service.list_book_comments(book_public_id)
         return {"comments": comments, "count": len(comments)}
 
     @book_router.post("/chapter-comment", status_code=status.HTTP_201_CREATED)
@@ -89,13 +90,13 @@ class BookController:
         new_comment = await self.service.post_chapter_comment(comment)
         return new_comment
 
-    @book_router.delete("/chapters/comments/{comment_id}")
-    async def delete_chapter_comment(self, comment_id: int):
-        return await self.service.remove_chapter_comment(comment_id)
+    @book_router.delete("/chapters/comments/{comment_public_id}")
+    async def delete_chapter_comment(self, comment_public_id: uuid.UUID):
+        return await self.service.remove_chapter_comment(comment_public_id)
 
-    @book_router.get("/{chapter_id}/comments")
-    async def list_chapter_comments(self, chapter_id: int):
-        comments = await self.service.list_chapter_comments(chapter_id)
+    @book_router.get("/{chapter_public_id}/comments")
+    async def list_chapter_comments(self, chapter_public_id: uuid.UUID):
+        comments = await self.service.list_chapter_comments(chapter_public_id)
         return {"comments": comments, "count": len(comments)}
 
     @book_router.post("/chapter-reaction")
@@ -103,9 +104,9 @@ class BookController:
         return await self.service.add_or_update_reaction(reaction)
 
     @book_router.delete("/remove-reactions")
-    async def remove_reaction(self, chapter_id: int):
-        return await self.service.remove_reaction(chapter_id)
+    async def remove_reaction(self, chapter_public_id: uuid.UUID):
+        return await self.service.remove_reaction(chapter_public_id)
 
-    @book_router.get("/chapters/{chapter_id}/reactions")
-    async def list_reactions(self, chapter_id: int):
-        return await self.service.list_reactions(chapter_id)
+    @book_router.get("/chapters/{chapter_public_id}/reactions")
+    async def list_reactions(self, chapter_public_id: uuid.UUID):
+        return await self.service.list_reactions(chapter_public_id)

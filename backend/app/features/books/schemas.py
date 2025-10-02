@@ -333,10 +333,11 @@ class BookCommentCreate(BaseModel):
     # user_id: str from cookie/session
     comment_text: str
 
+
 class BookChapterCommentCreate(BookCommentCreate):
     chapter_public_id: UUID
 
+
 class ReactionCreate(BaseModel):
-    chapter_id: int
-    user_id: str
+    chapter_public_id: UUID
     type: ReactionType

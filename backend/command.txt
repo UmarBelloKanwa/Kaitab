@@ -1,0 +1,2 @@
+alembic revision --autogenerate -m "Add new strucure"
+alembic upgrade head

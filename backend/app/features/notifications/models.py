@@ -3,11 +3,12 @@ from fastapi import WebSocket
 from sqlalchemy.dialects.postgresql import JSONB
 from datetime import datetime
 from typing import Optional, List, Dict, Any
+import uuid
 
 
 class Notification(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
-    user_id: str = Field(nullable=False, index=True)
+    user_public_id: uuid.UUID = Field(nullable=False, index=True)
     title: str = Field(nullable=False)
     message: str = Field(nullable=False)
     payload: Optional[List[Dict[str, Any]]] = Field(
@@ -25,4 +26,4 @@ class Notification(SQLModel, table=True):
 #     {"type": "text", "value": " is ready."}
 # ]
 
-active_connections: dict[str, WebSocket] = {}
+active_connections: dict[uuid.UUID, WebSocket] = {}
