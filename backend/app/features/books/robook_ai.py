@@ -210,3 +210,32 @@ def bbox_to_style(bbox):
         "width": f"{width:.2f}px",
         "height": f"{height:.2f}px",
     }
+
+
+def generate_social_post(chapter_content: dict, book_name: str, chapter_title: str):
+    # Convert chapter_content to JSON string
+    chapter_json = json.dumps(chapter_content, separators=(',', ':'), indent=2)
+
+    # Prepare prompt
+    prompt = (
+        f"The following is structured content of a chapter from the book '{book_name}', titled '{chapter_title}':\n\n"
+        f"{chapter_json}\n\n"
+        "Please create a short, engaging social media post based on this chapter content. "
+        "Make it interesting, concise, and suitable for social media sharing."
+    )
+
+    # Call Gemini
+    response = client.models.generate_content(
+        model="gemini-2.5-flash",
+        contents=prompt,
+        config=types.GenerateContentConfig(
+            response_mime_type="text/plain"  # we want plain text for the social post
+        ),
+    )
+
+    # Extract generated post text
+    post_text = response.text  # Gemini returns structured content array
+    
+    if not post_text: return None
+    
+    return post_text.strip()

@@ -16,18 +16,30 @@ from app.features.notifications.router import notification_router
 from app.features.topics.seed_data import seed_categories_and_topics
 from app.features.topics.router import topic_router
 from app.features.users.seed_data import seed_user_professions
+from app.features.books.scheduler import books_posts_scheduler
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
+        # Set up DB
         # delete_db_tables()
         create_db_and_tables()
         seed_user_professions()
         seed_categories_and_topics()
-    except Exception as e:
-        raise e
-    yield
+        
+        # Start the books posts scheduler
+        books_posts_scheduler.start()
+        
+        yield  # Control passes to FastAPI here (app runs)
+
+    # except Exception as e:
+    #     raise e
+    
+    finally:
+        # Shutdown the scheduler when the app stops
+        books_posts_scheduler.shutdown()
+        print("Scheduler stopped")
 
 
 app = FastAPI(

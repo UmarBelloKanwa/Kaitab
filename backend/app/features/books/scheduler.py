@@ -1,0 +1,20 @@
+from apscheduler.schedulers.background import BackgroundScheduler
+from .service import BookService
+
+books_posts_scheduler = BackgroundScheduler()
+
+# 24 hours / 5 posts = 4.8 hours = 4 hours 48 minutes
+total_hours = 24
+total_posts = 5
+interval_hours_float = total_hours / total_posts
+interval_hours = int(interval_hours_float)
+interval_minutes = int((interval_hours_float - interval_hours) * 60)
+
+# Schedule the job
+books_posts_scheduler.add_job(
+    BookService.create_daily_book_posts,
+    "interval",
+    hours=interval_hours,
+    minutes=interval_minutes,
+    id="daily_book_posts"  # optional: gives the job a unique ID
+)

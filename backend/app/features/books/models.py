@@ -1,15 +1,14 @@
-from sqlmodel import SQLModel, Field, Relationship, Column, Text
+from sqlmodel import SQLModel, Field, Relationship, Column, Text, JSON
 from sqlalchemy.dialects.postgresql import JSONB
 from typing import Optional, Dict, List, TYPE_CHECKING
 from datetime import datetime
-from sqlalchemy import JSON, Column
 from app.features.topics.models import BookTopicLink
 from sqlalchemy.orm import Mapped
 from .constants import ReactionType, VisibilityType
 import uuid
 
 if TYPE_CHECKING:
-    from topics.models import Topic
+    from ..topics.models import Topic
     from ..users.models import User
 
 
@@ -139,6 +138,7 @@ class BookPost(SQLModel, table=True):
     user_public_id: uuid.UUID = Field(
         foreign_key="user.public_id", nullable=False
     )  # post owner
+    
     # media_url: Optional[str] = Field(default=None)  # image/video/file
     content: str = Field(sa_column=Column(Text, nullable=False))
     visibility: VisibilityType = Field(

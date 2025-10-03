@@ -1,6 +1,7 @@
 from fastapi import BackgroundTasks, UploadFile, HTTPException
 from sqlmodel import Session, select, col, func
 from app.features.auth.schemas import CurrentUser, UserCookies
+from app.core.database import engine
 from .schemas import (
     BookUploadData,
     UploadedFiles,
@@ -27,10 +28,11 @@ from app.features.topics.models import Topic
 from typing import List
 from app.core.exceptions import BaseAppException
 from sqlalchemy.orm import selectinload
-from .book_to_json import book_to_json
+from .robook_ai import book_to_json, generate_social_post
 from pathlib import Path
 from app.features.notifications.service import NotificationService
 from .config import FRONTEND_URL
+from random import sample, shuffle
 import tempfile, os, json, asyncio
 
 
@@ -658,6 +660,44 @@ class BookService:
         # convert to dict
         counts = {rtype: count for rtype, count in results}
         return counts
+    
+    @staticmethod
+    def create_daily_book_posts():
+        with Session(engine) as session:
+            books = session.exec(select(Book)).all()
+            
+            for book in books:
+                chapters = list(book.chapters)
+                
+                if not chapters:
+                    continue  # skip books with no chapters
+                
+                if len(chapters) > 3:
+                    chapters_to_use = sample(chapters, 3)
+                else:
+                    chapters_to_use = chapters
 
-    async def create_robooks_post(self):
-        pass
+                # Shuffle chapters to create a varied combination
+                shuffle(chapters_to_use)
+                
+                # Combine content from all selected chapters
+                combined_content = ""
+                combined_title = ""
+                for chapter in chapters_to_use:
+                    combined_content += f"{chapter.title}:\n{chapter.content}\n\n"
+                    combined_title += f"{chapter.title} "
+                    
+                content = generate_social_post(
+                    chapter_content={"book_content": combined_content},
+                    book_name=book.name,
+                    chapter_title=combined_title.strip(),
+                )
+                    
+                if content:
+                    post = BookPost(
+                        user_public_id=book.user_public_id,
+                        content=content,
+                    )
+                    session.add(post)
+            
+            session.commit()
