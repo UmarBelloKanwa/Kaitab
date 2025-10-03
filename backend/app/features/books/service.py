@@ -11,7 +11,7 @@ from .schemas import (
     BookChapterCommentCreate,
     ReactionCreate,
 )
-from .models import (
+from .models import ( 
     Book,
     BookChapter,
     BookComment,
@@ -663,13 +663,15 @@ class BookService:
     
     @staticmethod
     def create_daily_book_posts():
+        print("Call to create post")
         with Session(engine) as session:
             books = session.exec(select(Book)).all()
             
             for book in books:
                 chapters = list(book.chapters)
-                
+                print(f"Book: {book.name}, Chapters found: {len(chapters)}")
                 if not chapters:
+                    print("No chapters found, skipping...", chapters)
                     continue  # skip books with no chapters
                 
                 if len(chapters) > 3:

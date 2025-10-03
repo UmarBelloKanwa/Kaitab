@@ -24,6 +24,7 @@ async def lifespan(app: FastAPI):
     try:
         # Set up DB
         # delete_db_tables()
+        print("app started")
         create_db_and_tables()
         seed_user_professions()
         seed_categories_and_topics()

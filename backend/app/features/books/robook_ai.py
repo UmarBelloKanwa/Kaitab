@@ -214,14 +214,19 @@ def bbox_to_style(bbox):
 
 def generate_social_post(chapter_content: dict, book_name: str, chapter_title: str):
     # Convert chapter_content to JSON string
-    chapter_json = json.dumps(chapter_content, separators=(',', ':'), indent=2)
+    chapter_json = json.dumps(chapter_content, separators=(",", ":"), indent=2)
 
     # Prepare prompt
     prompt = (
-        f"The following is structured content of a chapter from the book '{book_name}', titled '{chapter_title}':\n\n"
+        f"The following is structured content from multiple chapters of the book '{book_name}':\n\n"
         f"{chapter_json}\n\n"
-        "Please create a short, engaging social media post based on this chapter content. "
-        "Make it interesting, concise, and suitable for social media sharing."
+        "Using ONLY the information about the chapters’ text, ideas, and story content above, "
+        "create ONE engaging social media post. Focus on the insights, interesting facts, or key messages from the chapters. "
+        "Do NOT describe JSON structure, file formats, or any technical details. "
+        "Make it detailed enough to give readers meaningful insight, approximately 7-11 sentences. "
+        "Make it attention-grabbing and suitable for platforms like Twitter (thread) or LinkedIn. "
+        "Use paragraph breaks (empty lines) for readability, separate sentences clearly, "
+        "and return only the post text in plain language."
     )
 
     # Call Gemini
@@ -235,7 +240,8 @@ def generate_social_post(chapter_content: dict, book_name: str, chapter_title: s
 
     # Extract generated post text
     post_text = response.text  # Gemini returns structured content array
-    
-    if not post_text: return None
-    
+
+    if not post_text:
+        return None
+
     return post_text.strip()
