@@ -1,11 +1,11 @@
-from sqlmodel import SQLModel, Field, Relationship
+from sqlmodel import SQLModel, Field, Relationship, Column, Text
 from sqlalchemy.dialects.postgresql import JSONB
 from typing import Optional, Dict, List, TYPE_CHECKING
 from datetime import datetime
 from sqlalchemy import JSON, Column
 from app.features.topics.models import BookTopicLink
 from sqlalchemy.orm import Mapped
-from .constants import ReactionType
+from .constants import ReactionType, VisibilityType
 import uuid
 
 if TYPE_CHECKING:
@@ -25,7 +25,7 @@ class Book(SQLModel, table=True):
         foreign_key="user.public_id", nullable=False
     )  # who uploaded the book
 
-    chapters: List["BookChapter"] = Relationship(back_populates="book")
+    chapters: Mapped[List["BookChapter"]] = Relationship(back_populates="book")
 
     file_url: str
     cover_photo_url: str
@@ -39,7 +39,7 @@ class Book(SQLModel, table=True):
 
     custom_topics: List[Dict] = Field(default_factory=list, sa_column=Column(JSONB))
 
-    comments: List["BookComment"] = Relationship(back_populates="book")
+    comments: Mapped[List["BookComment"]] = Relationship(back_populates="book")
 
     uploaded_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
@@ -87,9 +87,13 @@ class BookChapter(SQLModel, table=True):
 
     book: "Book" = Relationship(back_populates="chapters")
 
-    comments: List["BookChapterComment"] = Relationship(back_populates="chapter")
+    comments: Mapped[list["BookChapterComment"]] = Relationship(
+        back_populates="chapter"
+    )
 
-    reactions: List["BookChapterReaction"] = Relationship(back_populates="chapter")
+    reactions: Mapped[list["BookChapterReaction"]] = Relationship(
+        back_populates="chapter"
+    )
 
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
@@ -122,3 +126,52 @@ class BookChapterReaction(SQLModel, table=True):
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
     chapter: "BookChapter" = Relationship(back_populates="reactions")
+
+
+# Social features for books
+
+
+class BookPost(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True, index=True)
+    public_id: uuid.UUID = Field(
+        default_factory=uuid.uuid4, index=True, unique=True, nullable=False
+    )
+    user_public_id: uuid.UUID = Field(
+        foreign_key="user.public_id", nullable=False
+    )  # post owner
+    # media_url: Optional[str] = Field(default=None)  # image/video/file
+    content: str = Field(sa_column=Column(Text, nullable=False))
+    visibility: VisibilityType = Field(
+        default=VisibilityType.PUBLIC
+    )  # public | friends | private
+    created_at: datetime = Field(default_factory=datetime.utcnow, nullable=False)
+    updated_at: datetime = Field(default_factory=datetime.utcnow, nullable=False)
+
+    # relationships
+    comments: List["BookPostComment"] = Relationship(
+        back_populates="post", sa_relationship_kwargs={"cascade": "all, delete"}
+    )
+    likes: List["BookPostLike"] = Relationship(
+        back_populates="post", sa_relationship_kwargs={"cascade": "all, delete"}
+    )
+
+
+class BookPostLike(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    post_public_id: uuid.UUID = Field(foreign_key="bookpost.public_id", nullable=False)
+    user_public_id: uuid.UUID = Field(foreign_key="user.public_id", nullable=False)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+    # relationships
+    post: Optional[BookPost] = Relationship(back_populates="likes")
+
+
+class BookPostComment(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    post_public_id: uuid.UUID = Field(foreign_key="bookpost.public_id", nullable=False)
+    user_public_id: uuid.UUID = Field(foreign_key="user.public_id", nullable=False)
+    content: str = Field(sa_column=Column(Text, nullable=False))
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+    # relationships
+    post: Optional[BookPost] = Relationship(back_populates="comments")

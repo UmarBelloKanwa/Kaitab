@@ -5,6 +5,7 @@ from .schemas import (
     BookUploadData,
     UploadedFiles,
     SelectedTopic,
+    BookChapterOut,
     BookCommentCreate,
     BookChapterCommentCreate,
     ReactionCreate,
@@ -16,6 +17,9 @@ from .models import (
     BookChapterComment,
     BookChapterReaction,
     BookFollower,
+    BookPost,
+    BookPostLike,
+    BookPostComment,
 )
 from app.core.database import supabase
 from uuid import uuid4, UUID
@@ -27,7 +31,7 @@ from .book_to_json import book_to_json
 from pathlib import Path
 from app.features.notifications.service import NotificationService
 from .config import FRONTEND_URL
-import tempfile, os, json
+import tempfile, os, json, asyncio
 
 
 class BookService:
@@ -196,14 +200,14 @@ class BookService:
 
         return json.dumps(book_dict, default=str)
 
-    async def publish_silently(
+    def publish_silently(
         self,
         book_data: BookUploadData,
         book_data_files: UploadedFiles,
         existing_topic_ids: list,
     ):
         # try:
-        await self.publish_book(book_data, book_data_files, existing_topic_ids)
+        asyncio.run(self.publish_book(book_data, book_data_files, existing_topic_ids))
 
         # Notify user it done
         base_url = str(FRONTEND_URL)  # e.g., "http://127.0.0.1:8000/"
@@ -211,20 +215,22 @@ class BookService:
         # Construct full URL
         book_url = f"{base_url}{book_data.slug}"
 
-        await self.notification_service.create_notification(
-            title=book_data.book_name,
-            message=f"Your intelligence Robook is now ready, you can access it /{book_data.slug}",
-            payload=[
-                {
-                    "type": "text",
-                    "value": "Your intelligence Robook is now ready, you can access it",
-                },
-                {
-                    "type": "link",
-                    "text": book_data.slug,
-                    "url": book_url,
-                },
-            ],
+        asyncio.run(
+            self.notification_service.create_notification(
+                title=book_data.book_name,
+                message=f"Your intelligence Robook is now ready, you can access it /{book_data.slug}",
+                payload=[
+                    {
+                        "type": "text",
+                        "value": "Your intelligence Robook is now ready, you can access it",
+                    },
+                    {
+                        "type": "link",
+                        "text": book_data.slug,
+                        "url": book_url,
+                    },
+                ],
+            )
         )
         print("Background task of publishing book done and notifictation")
 
@@ -298,19 +304,19 @@ class BookService:
             raise ValueError("You must to upload files, Not found uploaded file")
 
         # Background task to publish
-        background_tasks.add_task(
-            self.publish_silently,
-            book_data,
-            book_data_files,
-            existing_topic_ids,
+        asyncio.create_task(
+            asyncio.to_thread(
+                self.publish_silently,
+                book_data,
+                book_data_files,
+                existing_topic_ids,
+            )
         )
 
         return True
 
     async def get_book_by_name_slug(self, bookname: str):
-        statement = (
-            select(Book).options(selectinload(Book.topics)).where(Book.slug == bookname)
-        )
+        statement = select(Book).where(Book.slug == bookname)
 
         book = self.session.exec(statement).first()
 
@@ -318,12 +324,40 @@ class BookService:
             raise ValueError("No book found")
 
         book_dict = book.model_dump()
-        book_dict.pop("id", None)
 
-        return json.dumps(book_dict, default=str)
+        book_dict.pop("id", None)
+        return book_dict
+
+    async def get_book_chapters(self, slug: str, limit: int = 10, offset: int = 0):
+        # Fetch book with chapters preloaded
+        statement = (
+            select(Book)
+            .where(Book.slug == slug)
+            .options(
+                selectinload(Book.chapters).selectinload(BookChapter.comments),
+                selectinload(Book.chapters).selectinload(BookChapter.reactions),
+            )
+        )
+        book = self.session.exec(statement).first()
+        if not book:
+            raise HTTPException(404, detail="Book not found")
+
+        # Paginate chapters
+        chapters = book.chapters[offset : offset + limit]
+
+        # Convert to schema
+        return [BookChapterOut.model_validate(ch) for ch in chapters]
 
     async def follow_book(self, book_public_id: UUID):
-        # check if already following
+        # 1. Ensure the book exists
+        book = self.session.exec(
+            select(Book).where(Book.public_id == book_public_id)
+        ).first()
+
+        if not book:
+            raise HTTPException(status_code=404, detail="Book not found")
+
+        # 2. Check if already following
         existing = self.session.exec(
             select(BookFollower).where(
                 BookFollower.book_public_id == book_public_id,
@@ -334,8 +368,10 @@ class BookService:
         if existing:
             return existing  # already following
 
+        # 3. Create new follow
         follow = BookFollower(
-            book_public_id=book_public_id, user_public_id=self.current_user.sub
+            book_public_id=book_public_id,
+            user_public_id=self.current_user.sub,
         )
         self.session.add(follow)
         self.session.commit()
@@ -410,14 +446,18 @@ class BookService:
 
     async def remove_book_comment(self, comment_public_id: UUID):
         # Find the comment
-        statement = select(BookComment).where(BookComment.id == comment_public_id)
+        statement = select(BookComment).where(
+            BookComment.public_id == comment_public_id
+        )
         comment = self.session.exec(statement).first()
 
         if not comment:
             raise ValueError("Comment not found")
 
         # Check permissions: only comment owner or book author can delete
-        book = self.session.get(Book, comment.book_public_id)
+        book = self.session.exec(
+            select(Book).where(Book.public_id == comment.book_public_id)
+        ).first()
         if not book:
             raise ValueError("Book not found")
 
@@ -510,7 +550,9 @@ class BookService:
 
         # 2. Ensure only author of the comment OR the book owner can delete
         chapter = self.session.exec(
-            select(BookChapter).where(BookChapter.id == comment.chapter_public_id)
+            select(BookChapter).where(
+                BookChapter.public_id == comment.chapter_public_id
+            )
         ).first()
 
         if not chapter:
@@ -555,7 +597,9 @@ class BookService:
         user_public_id = self.current_user.sub
         # 1. Check if chapter exists
         chapter = self.session.exec(
-            select(BookChapter).where(BookChapter.id == reaction.chapter_public_id)
+            select(BookChapter).where(
+                BookChapter.public_id == reaction.chapter_public_id
+            )
         ).first()
         if not chapter:
             raise ValueError("Chapter not found")
@@ -586,7 +630,7 @@ class BookService:
         self.session.commit()
         self.session.refresh(chapter)
 
-        return chapter
+        return {"message": "Reaction recorded"}
 
     async def remove_reaction(self, chapter_public_id: UUID):
         reaction = self.session.exec(
@@ -596,11 +640,12 @@ class BookService:
             )
         ).first()
 
-        if reaction:
-            self.session.delete(reaction)
-            self.session.commit()
-            return True
-        return False
+        if not reaction:
+            raise ValueError("No reaction found to remove")
+
+        self.session.delete(reaction)
+        self.session.commit()
+        return {"message": "Reaction removed"}
 
     async def list_reactions(self, chapter_public_id: UUID):
         # aggregate counts
@@ -613,3 +658,6 @@ class BookService:
         # convert to dict
         counts = {rtype: count for rtype, count in results}
         return counts
+
+    async def create_robooks_post(self):
+        pass

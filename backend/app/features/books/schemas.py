@@ -3,7 +3,6 @@ from typing import Optional, List, Union, Dict
 from .constants import RESERVED_SLUGS
 from uuid import UUID
 from datetime import datetime
-from enum import Enum
 from .constants import ReactionType
 
 
@@ -60,32 +59,60 @@ class BookUploadData(BaseModel):
             raise ValueError("File must have a name")
         return v
 
-
-class TopicResponse(BaseModel):
-    name: str
-    category: str
-
-    class Config:
-        from_attributes = True
-
-
-class BookResponse(BaseModel):
-    slug: str
+class BookChapterCommentOut(BaseModel):
     public_id: UUID
-    author: str
-    content: Dict
-    file_url: str
-    cover_photo_url: str
-    main_photo_url: str
-    name: str
-    topics: list[TopicResponse]
-    description: str | None
-    custom_topics: List[TopicResponse]
-    uploaded_at: datetime
-    updated_at: datetime
-
+    user_public_id: UUID
+    comment_text: str
+    created_at: datetime
+    
     class Config:
         from_attributes = True
+
+class BookChapterReactionOut(BaseModel):
+    user_public_id: UUID
+    reaction_type: str
+    created_at: datetime
+    
+    class Config:
+        from_attributes = True  
+
+class BookChapterOut(BaseModel):
+    public_id: UUID
+    title: str
+    content: Dict
+    created_at: datetime
+    updated_at: datetime
+    comments: List[BookChapterCommentOut] = []
+    reactions: List[BookChapterReactionOut] = []
+    
+    class Config:
+        from_attributes = True  
+
+# class TopicResponse(BaseModel):
+#     name: str
+#     category: str
+
+#     class Config:
+#         from_attributes = True
+
+
+# class BookResponse(BaseModel):
+#     slug: str
+#     public_id: UUID
+#     author: str
+#     content: Dict
+#     file_url: str
+#     cover_photo_url: str
+#     main_photo_url: str
+#     name: str
+#     topics: list[TopicResponse]
+#     description: str | None
+#     custom_topics: List[TopicResponse]
+#     uploaded_at: datetime
+#     updated_at: datetime
+
+#     class Config:
+#         from_attributes = True
 
 
 # class ElementType(str, Enum):
