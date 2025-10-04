@@ -793,6 +793,56 @@ class BookService:
             )
         return comments    
     
+    async def add_like_on_book_post(self, post_public_id: UUID):
+        # 1. Ensure the post exists
+        post = self.session.exec(
+            select(BookPost).where(BookPost.public_id == post_public_id)
+        ).first()
+
+        if not post:
+            raise HTTPException(status_code=404, detail="Post not found")
+
+        # 2. Check if already liked
+        existing = self.session.exec(
+            select(BookPostLike).where(
+                BookPostLike.post_public_id == post_public_id,
+                BookPostLike.user_public_id == self.current_user.sub,
+            )
+        ).first()
+
+        if existing:
+            return existing  # already liked
+
+        # 3. Create new like
+        like = BookPostLike(
+            post_public_id=post_public_id,
+            user_public_id=self.current_user.sub,
+        )
+        self.session.add(like)
+        self.session.commit()
+        self.session.refresh(like)
+        return like
+    
+    async def remove_like_on_book_post(self, post_public_id: UUID):
+        statement = select(BookPostLike).where(
+            BookPostLike.post_public_id == post_public_id,
+            BookPostLike.user_public_id == self.current_user.sub,
+        )
+        like = self.session.exec(statement).first()
+
+        if not like:
+            raise ValueError("Not liked this post")
+
+        self.session.delete(like)
+        self.session.commit()
+        return {"status": "unliked"}
+    
+    async def amounts_of_likes_on_book_post(self, post_public_id: UUID):
+        statement = select(func.count()).where(
+            BookPostLike.post_public_id == post_public_id
+        )
+        count = self.session.exec(statement).one()
+        return {"post_public_id": str(post_public_id), "like_count": count}
     
     
     

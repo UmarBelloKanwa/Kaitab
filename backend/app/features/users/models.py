@@ -7,7 +7,7 @@ import uuid
 
 
 if TYPE_CHECKING:
-    from ..books.models import BookComment, BookChapterComment
+    from ..books.models import BookComment, BookChapterComment, BookPostComment
 
 
 class UserProfessionLink(SQLModel, table=True):
@@ -46,6 +46,7 @@ class User(SQLModel, table=True):
     topics: List[Topic] = Relationship(back_populates="users", link_model=UserTopicLink)
     comments: List["BookComment"] = Relationship(back_populates="user")
     chapter_comments: List["BookChapterComment"] = Relationship(back_populates="user")
+    book_post_comments: List["BookPostComment"] = Relationship(back_populates="user")
 
     @property
     def contact_type(self) -> str:
