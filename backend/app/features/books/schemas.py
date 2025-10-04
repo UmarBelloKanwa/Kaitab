@@ -59,22 +59,25 @@ class BookUploadData(BaseModel):
             raise ValueError("File must have a name")
         return v
 
+
 class BookChapterCommentOut(BaseModel):
     public_id: UUID
     user_public_id: UUID
     comment_text: str
     created_at: datetime
-    
+
     class Config:
         from_attributes = True
+
 
 class BookChapterReactionOut(BaseModel):
     user_public_id: UUID
     reaction_type: str
     created_at: datetime
-    
+
     class Config:
-        from_attributes = True  
+        from_attributes = True
+
 
 class BookChapterOut(BaseModel):
     public_id: UUID
@@ -84,9 +87,10 @@ class BookChapterOut(BaseModel):
     updated_at: datetime
     comments: List[BookChapterCommentOut] = []
     reactions: List[BookChapterReactionOut] = []
-    
+
     class Config:
-        from_attributes = True  
+        from_attributes = True
+
 
 # class TopicResponse(BaseModel):
 #     name: str
@@ -358,7 +362,7 @@ book_response_schema = {
 class BookCommentCreate(BaseModel):
     book_public_id: UUID
     # user_id: str from cookie/session
-    comment_text: str
+    comment_text: str = Field(..., max_length=1500)
 
 
 class BookChapterCommentCreate(BookCommentCreate):
@@ -368,3 +372,8 @@ class BookChapterCommentCreate(BookCommentCreate):
 class ReactionCreate(BaseModel):
     chapter_public_id: UUID
     type: ReactionType
+
+
+class BookPostCommentCreate(BaseModel):
+    post_public_id: UUID
+    comment_text: str = Field(..., max_length=1500)

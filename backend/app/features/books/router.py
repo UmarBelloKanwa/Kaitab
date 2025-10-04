@@ -6,6 +6,7 @@ from .schemas import (
     BookCommentCreate,
     BookChapterCommentCreate,
     ReactionCreate,
+    BookPostCommentCreate,
 )
 from .service import BookService
 from .dependencies import get_db_session
@@ -120,3 +121,16 @@ class BookController:
     @book_router.get("/chapters/{chapter_public_id}/reactions")
     async def list_reactions(self, chapter_public_id: uuid.UUID):
         return await self.service.list_reactions(chapter_public_id)
+
+    @book_router.post("/book-post-comment")
+    async def add_book_post_comment(self, comment: BookPostCommentCreate):
+        new_comment = await self.service.add_book_post_comment(comment)
+        return new_comment
+    
+    @book_router.delete("/book-post-comments/{comment_public_id}")
+    async def delete_book_post_comment(self, comment_public_id: uuid.UUID):
+        return await self.service.remove_book_post_comment(comment_public_id)
+
+    @book_router.get("/{post_public_id}/book-post-comments")
+    async def list_book_post_comments(self, post_public_id: uuid.UUID):
+        return await self.list_book_post_comments(post_public_id)

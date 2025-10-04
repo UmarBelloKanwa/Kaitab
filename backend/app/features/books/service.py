@@ -10,6 +10,7 @@ from .schemas import (
     BookCommentCreate,
     BookChapterCommentCreate,
     ReactionCreate,
+    BookPostCommentCreate
 )
 from .models import ( 
     Book,
@@ -485,10 +486,9 @@ class BookService:
         for comment in results:
             comments.append(
                 {
-                    "id": comment.id,
                     "public_id": str(comment.public_id),
                     "user": {
-                        "id": comment.user.id if comment.user else None,
+                        "public_id": comment.user.public_id if comment.user else None,
                         "name": comment.user.full_name if comment.user else "Unknown",
                     },
                     "comment_text": comment.comment_text,
@@ -581,10 +581,9 @@ class BookService:
 
         comments = [
             {
-                "id": c.id,
                 "public_id": str(c.public_id),
                 "user": {
-                    "id": c.user.id,
+                    "public_id": c.user.public_id,
                     "name": c.user.full_name,
                 },
                 "comment_text": c.comment_text,
@@ -703,3 +702,98 @@ class BookService:
                     session.add(post)
             
             session.commit()
+    
+    async def add_book_post_comment(self, post_comment: BookPostCommentCreate):
+        statement = select(BookPost).where(BookPost.public_id == post_comment.post_public_id)
+        post = self.session.exec(statement).first()
+
+        if not post:
+            raise ValueError("Post not found")
+
+        new_comment = BookPostComment(
+            user_public_id=self.current_user.sub,
+            comment_text=post_comment.comment_text,
+            post_public_id=post.public_id,
+        )
+
+        self.session.add(new_comment)
+        self.session.commit()
+        self.session.refresh(new_comment)
+
+        if post.user_public_id == self.current_user.sub:
+            print("The author of the post is commented")
+            return new_comment
+
+        await self.notification_service.create_notification(
+            user_public_id=post.user_public_id,
+            title="New comment on your Robook post",
+            message=f"You have a new comment on your book post",
+            payload=[
+                {
+                    "type": "text",
+                    "value": "You have a new comment on your Robook post",
+                },
+                {
+                    "type": "link",
+                    "text": "View Post",
+                    "url": f"{FRONTEND_URL}posts/{post.public_id}",
+                },
+            ],
+        )
+
+        return new_comment
+    
+    async def remove_book_post_comment(self, comment_public_id: UUID):
+        # Find the comment
+        statement = select(BookPostComment).where(
+            BookPostComment.public_id == comment_public_id
+        )
+        comment = self.session.exec(statement).first()
+
+        if not comment:
+            raise ValueError("Comment not found")
+
+        # Check permissions: only comment owner or post author can delete
+        post = self.session.exec(
+            select(BookPost).where(BookPost.public_id == comment.post_public_id)
+        ).first()
+        if not post:
+            raise ValueError("Post not found")
+
+        if (
+            comment.user_public_id != self.current_user.sub
+            and post.user_public_id != self.current_user.sub
+        ):
+            raise PermissionError("You are not allowed to delete this comment")
+
+        # Remove it
+        self.session.delete(comment)
+        self.session.commit()
+
+        return {"message": "Comment deleted successfully"}
+    
+    async def list_book_post_comments(self, post_public_id: UUID):
+        statement = select(BookPostComment).where(
+            BookPostComment.post_public_id == post_public_id
+        )
+        results = self.session.exec(statement).all()
+
+        comments = []
+        for comment in results:
+            comments.append(
+                {
+                    "public_id": str(comment.public_id),
+                    "user": {
+                        "public_id": comment.user.public_id if comment.user else None,
+                        "name": comment.user.full_name if comment.user else "Unknown",
+                    },
+                    "comment_text": comment.comment_text,
+                    "created_at": comment.created_at.isoformat(),
+                }
+            )
+        return comments    
+    
+    
+    
+    
+    

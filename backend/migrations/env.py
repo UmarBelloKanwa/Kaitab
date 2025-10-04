@@ -20,16 +20,6 @@ sys.path.append(BASE_DIR)  # Ensure project root in sys.path
 # -------------------
 from app.core.database import DATABASE_URL
 
-# -------------------
-# Auto-import all models from features
-# -------------------
-# for root, _, files in os.walk(FEATURES_DIR):
-#     for file in files:
-#         if file == "models.py":
-#             module_path = os.path.relpath(os.path.join(root, file), BASE_DIR)
-#             module_path = module_path.replace(os.sep, ".").replace(".py", "")
-#             importlib.import_module(module_path)
-
 import glob
 
 for path in glob.glob(f"{FEATURES_DIR}/**/models.py", recursive=True):
