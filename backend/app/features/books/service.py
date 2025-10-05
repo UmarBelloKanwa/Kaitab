@@ -1,5 +1,5 @@
 from fastapi import BackgroundTasks, UploadFile, HTTPException
-from sqlmodel import Session, select, col, func, desc
+from sqlmodel import Session, select, col, func, desc, or_
 from app.features.auth.schemas import CurrentUser, UserCookies
 from app.core.database import engine
 from .schemas import (
@@ -870,3 +870,61 @@ class BookService:
         posts = list(result.all())
 
         return posts
+
+    async def get_all_books_posts(self, limit: int = 10, offset: int = 0):
+        statement = (
+            select(BookPost)
+            .order_by(desc(BookPost.created_at))
+            .offset(offset)
+            .limit(limit)
+        )
+
+        result = self.session.exec(statement)
+        print("results", result)
+        posts = list(result.all())
+        print("posts", posts)
+
+        return posts
+
+    async def search_books(
+        self, query: str, limit: int = 10, offset: int = 0
+    ):
+        # Books
+        book_statement = (
+            select(Book)
+            .where(
+                or_(
+                    col(Book.name).ilike(f"%{query}%"),
+                    col(Book.description).ilike(f"%{query}%"),
+                    col(Book.author).ilike(f"%{query}%"),
+                )
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+        books = self.session.exec(book_statement).all()
+
+        # Posts
+        post_statement = (
+            select(BookPost)
+            .where(col(BookPost.content).ilike(f"%{query}%"))
+            .offset(offset)
+            .limit(limit)
+        )
+        posts = self.session.exec(post_statement).all()
+
+        # Chapters
+        chapter_statement = (
+            select(BookChapter)
+            .where(col(BookChapter.title).ilike(f"%{query}%"))
+            .offset(offset)
+            .limit(limit)
+        )
+        chapters = self.session.exec(chapter_statement).all()
+
+        return {
+            "books": books,
+            "posts": posts,
+            "chapters": chapters,
+            "total_count": len(books) + len(posts) + len(chapters)
+        }

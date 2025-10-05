@@ -53,6 +53,14 @@ class BookController:
             status_code=status.HTTP_200_OK,
         )
 
+    @book_router.get("/books-posts")
+    async def get_all_books_posts(self, limit: int = 10, offset: int = 0):
+        return await self.service.get_all_books_posts(limit, offset)
+
+    @book_router.get("/search")
+    async def search_books(self, query: str, limit: int = 10, offset: int = 0):
+        return await self.service.search_books(query, limit, offset)
+
     @book_router.get("/{bookname}", response_model=dict)
     async def get_book_by_name_slug(self, bookname: str):
         book = await self.service.get_book_by_name_slug(bookname)
@@ -138,15 +146,17 @@ class BookController:
     @book_router.post("/like-book-post/{post_public_id}")
     async def like_on_book_post(self, post_public_id: uuid.UUID):
         return await self.service.add_like_on_book_post(post_public_id)
-    
+
     @book_router.delete("/unlike-book-post/{post_public_id}")
     async def unlike_on_book_post(self, post_public_id: uuid.UUID):
         return await self.service.remove_like_on_book_post(post_public_id)
-    
+
     @book_router.get("/{post_public_id}/likes")
     async def likes_on_book_post(self, post_public_id: uuid.UUID):
         return await self.service.amounts_of_likes_on_book_post(post_public_id)
-    
+
     @book_router.get("/{book_public_id}/posts")
-    async def list_book_posts(self, book_public_id: uuid.UUID, limit: int = 10, offset: int = 0):
+    async def list_book_posts(
+        self, book_public_id: uuid.UUID, limit: int = 10, offset: int = 0
+    ):
         return await self.service.get_book_posts(book_public_id, limit, offset)
