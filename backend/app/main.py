@@ -29,7 +29,7 @@ async def lifespan(app: FastAPI):
         seed_categories_and_topics()
 
         # Start the books posts scheduler
-        books_posts_scheduler.start()
+        # books_posts_scheduler.start()
 
         yield  # Control passes to FastAPI here (app runs)
 
