@@ -1,5 +1,5 @@
 from fastapi import BackgroundTasks, UploadFile, HTTPException
-from sqlmodel import Session, select, col, func
+from sqlmodel import Session, select, col, func, desc
 from app.features.auth.schemas import CurrentUser, UserCookies
 from app.core.database import engine
 from .schemas import (
@@ -10,9 +10,9 @@ from .schemas import (
     BookCommentCreate,
     BookChapterCommentCreate,
     ReactionCreate,
-    BookPostCommentCreate
+    BookPostCommentCreate,
 )
-from .models import ( 
+from .models import (
     Book,
     BookChapter,
     BookComment,
@@ -659,20 +659,20 @@ class BookService:
         # convert to dict
         counts = {rtype: count for rtype, count in results}
         return counts
-    
+
     @staticmethod
     def create_daily_book_posts():
         print("Call to create post")
         with Session(engine) as session:
             books = session.exec(select(Book)).all()
-            
+
             for book in books:
                 chapters = list(book.chapters)
                 print(f"Book: {book.name}, Chapters found: {len(chapters)}")
                 if not chapters:
                     print("No chapters found, skipping...", chapters)
                     continue  # skip books with no chapters
-                
+
                 if len(chapters) > 3:
                     chapters_to_use = sample(chapters, 3)
                 else:
@@ -680,31 +680,33 @@ class BookService:
 
                 # Shuffle chapters to create a varied combination
                 shuffle(chapters_to_use)
-                
+
                 # Combine content from all selected chapters
                 combined_content = ""
                 combined_title = ""
                 for chapter in chapters_to_use:
                     combined_content += f"{chapter.title}:\n{chapter.content}\n\n"
                     combined_title += f"{chapter.title} "
-                    
+
                 content = generate_social_post(
                     chapter_content={"book_content": combined_content},
                     book_name=book.name,
                     chapter_title=combined_title.strip(),
                 )
-                    
+
                 if content:
                     post = BookPost(
-                        user_public_id=book.user_public_id,
+                        book_public_id=book.public_id,
                         content=content,
                     )
                     session.add(post)
-            
+
             session.commit()
-    
+
     async def add_book_post_comment(self, post_comment: BookPostCommentCreate):
-        statement = select(BookPost).where(BookPost.public_id == post_comment.post_public_id)
+        statement = select(BookPost).where(
+            BookPost.public_id == post_comment.post_public_id
+        )
         post = self.session.exec(statement).first()
 
         if not post:
@@ -720,12 +722,15 @@ class BookService:
         self.session.commit()
         self.session.refresh(new_comment)
 
-        if post.user_public_id == self.current_user.sub:
+        if (
+            post.book_public_id == self.current_user.sub
+            or post.book.user_public_id == self.current_user.sub
+        ):
             print("The author of the post is commented")
             return new_comment
 
         await self.notification_service.create_notification(
-            user_public_id=post.user_public_id,
+            user_public_id=post.book.user_public_id,
             title="New comment on your Robook post",
             message=f"You have a new comment on your book post",
             payload=[
@@ -742,7 +747,7 @@ class BookService:
         )
 
         return new_comment
-    
+
     async def remove_book_post_comment(self, comment_public_id: UUID):
         # Find the comment
         statement = select(BookPostComment).where(
@@ -762,7 +767,7 @@ class BookService:
 
         if (
             comment.user_public_id != self.current_user.sub
-            and post.user_public_id != self.current_user.sub
+            and post.book.user_public_id != self.current_user.sub
         ):
             raise PermissionError("You are not allowed to delete this comment")
 
@@ -771,7 +776,7 @@ class BookService:
         self.session.commit()
 
         return {"message": "Comment deleted successfully"}
-    
+
     async def list_book_post_comments(self, post_public_id: UUID):
         statement = select(BookPostComment).where(
             BookPostComment.post_public_id == post_public_id
@@ -791,8 +796,8 @@ class BookService:
                     "created_at": comment.created_at.isoformat(),
                 }
             )
-        return comments    
-    
+        return comments
+
     async def add_like_on_book_post(self, post_public_id: UUID):
         # 1. Ensure the post exists
         post = self.session.exec(
@@ -822,7 +827,7 @@ class BookService:
         self.session.commit()
         self.session.refresh(like)
         return like
-    
+
     async def remove_like_on_book_post(self, post_public_id: UUID):
         statement = select(BookPostLike).where(
             BookPostLike.post_public_id == post_public_id,
@@ -836,14 +841,32 @@ class BookService:
         self.session.delete(like)
         self.session.commit()
         return {"status": "unliked"}
-    
+
     async def amounts_of_likes_on_book_post(self, post_public_id: UUID):
         statement = select(func.count()).where(
             BookPostLike.post_public_id == post_public_id
         )
         count = self.session.exec(statement).one()
         return {"post_public_id": str(post_public_id), "like_count": count}
-    
-    
-    
-    
+
+    async def get_book_posts(
+        self, book_public_id: UUID, limit: int = 10, offset: int = 0
+    ) -> List[BookPost]:
+        # First check if the book exists
+        book = self.session.scalar(select(Book).where(Book.public_id == book_public_id))
+        if not book:
+            raise ValueError("Book not found")
+
+        # Get posts for that book
+        statement = (
+            select(BookPost)
+            .where(BookPost.book_public_id == book.public_id)
+            .order_by(desc(BookPost.created_at))
+            .offset(offset)
+            .limit(limit)
+        )
+
+        result = self.session.exec(statement)
+        posts = list(result.all())
+
+        return posts

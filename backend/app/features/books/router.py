@@ -146,3 +146,7 @@ class BookController:
     @book_router.get("/{post_public_id}/likes")
     async def likes_on_book_post(self, post_public_id: uuid.UUID):
         return await self.service.amounts_of_likes_on_book_post(post_public_id)
+    
+    @book_router.get("/{book_public_id}/posts")
+    async def list_book_posts(self, book_public_id: uuid.UUID, limit: int = 10, offset: int = 0):
+        return await self.service.get_book_posts(book_public_id, limit, offset)

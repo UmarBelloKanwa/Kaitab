@@ -44,6 +44,7 @@ class Book(SQLModel, table=True):
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
     followers: List["BookFollower"] = Relationship(back_populates="book")
+    posts: List["BookPost"] = Relationship(back_populates="book")
 
 
 class BookFollower(SQLModel, table=True):
@@ -135,9 +136,8 @@ class BookPost(SQLModel, table=True):
     public_id: uuid.UUID = Field(
         default_factory=uuid.uuid4, index=True, unique=True, nullable=False
     )
-    user_public_id: uuid.UUID = Field(
-        foreign_key="user.public_id", nullable=False
-    )  # post owner
+
+    book_public_id: uuid.UUID = Field(foreign_key="book.public_id", nullable=False)
 
     # media_url: Optional[str] = Field(default=None)  # image/video/file
     content: str = Field(sa_column=Column(Text, nullable=False))
@@ -154,6 +154,8 @@ class BookPost(SQLModel, table=True):
     likes: List["BookPostLike"] = Relationship(
         back_populates="post", sa_relationship_kwargs={"cascade": "all, delete"}
     )
+
+    book: "Book" = Relationship(back_populates="posts")
 
 
 class BookPostLike(SQLModel, table=True):
