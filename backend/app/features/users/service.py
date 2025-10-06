@@ -2,7 +2,10 @@ from fastapi import HTTPException, status, UploadFile, File
 from sqlmodel import Session, select, col
 from ..auth.schemas import CurrentUser, UserCookies
 from .schemas import UserInfo, UpdateUserProfile
-from .models import User, Profession
+from .models import (
+    User, 
+    # Profession
+)
 from ..auth import utils
 from ..notifications.service import NotificationService
 from app.core.database import supabase
@@ -24,22 +27,22 @@ class UserService:
 
         self.bucket = supabase.storage.from_("users")
 
-    def get_all_professions(self):
-        return self.session.exec(select(Profession)).all()
+    # def get_all_professions(self):
+    #     return self.session.exec(select(Profession)).all()
 
     async def store_user_info(self, data: UserInfo):
         error = HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized request"
         )
 
-        professions = self.session.exec(
-            select(Profession).where(col(Profession.id).in_(data.profession_ids))
-        ).all()
+        # professions = self.session.exec(
+        #     select(Profession).where(col(Profession.id).in_(data.profession_ids))
+        # ).all()
 
-        professions = list(professions)
+        # professions = list(professions)
 
-        if len(professions) != len(data.profession_ids):
-            raise HTTPException(status_code=400, detail="Invalid profession")
+        # if len(professions) != len(data.profession_ids):
+        #     raise HTTPException(status_code=400, detail="Invalid profession")
 
         user_statement = select(User).where(
             User.public_id == self.current_user.sub
@@ -58,7 +61,7 @@ class UserService:
 
         user.full_name = data.full_name
         user.birth_date = data.birth_date
-        user.professions = professions
+        # user.professions = professions
 
         self.session.commit()
         self.session.refresh(user)
@@ -163,16 +166,16 @@ class UserService:
                 cookies=self.cookies,
             ).update_user_topics(topics=data.interested_topic_ids)
 
-        if data.user_profession:
-            professions = self.session.exec(
-                select(Profession).where(col(Profession.id).in_(data.user_profession))
-            ).all()
+        # if data.user_profession:
+        #     professions = self.session.exec(
+        #         select(Profession).where(col(Profession.id).in_(data.user_profession))
+        #     ).all()
 
-            professions = list(professions)
+        #     professions = list(professions)
 
-            if len(professions) != len(data.user_profession):
-                raise HTTPException(status_code=400, detail="Invalid profession")
-            user.professions = professions
+        #     if len(professions) != len(data.user_profession):
+        #         raise HTTPException(status_code=400, detail="Invalid profession")
+        #     user.professions = professions
 
         self.session.add(user)
         self.session.commit()

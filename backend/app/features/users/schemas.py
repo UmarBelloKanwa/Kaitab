@@ -13,7 +13,7 @@ class UserInfo(BaseModel):
         max_length=50,
     )
     birth_date: date
-    profession_ids: list[int]
+    # profession_ids: list[int]
 
 
 class SocialLink(BaseModel):
@@ -53,19 +53,19 @@ class UpdateUserProfile(BaseModel):
     about_self: Optional[str] = Field(default=None, max_length=1000)
     social_links: Optional[List[SocialLink]] = Field(default=None)
     interested_topic_ids: Optional[List[Topic]] = Field(default=None)
-    user_profession: Optional[UserProfession] = Field(default=None)
+    # user_profession: Optional[UserProfession] = Field(default=None)
 
-    @field_validator("user_profession", mode="before")
-    def validate_user_profession(cls, v):
-        if v is None:
-            return v
-        if isinstance(v, str):
-            try:
-                v = UserProfession(v)
-            except ValueError:
-                raise ValueError(
-                    f"user_profession must be one of {[e.value for e in UserProfession]}"
-                )
+    # @field_validator("user_profession", mode="before")
+    # def validate_user_profession(cls, v):
+    #     if v is None:
+    #         return v
+    #     if isinstance(v, str):
+    #         try:
+    #             v = UserProfession(v)
+    #         except ValueError:
+    #             raise ValueError(
+    #                 f"user_profession must be one of {[e.value for e in UserProfession]}"
+    #             )
 
     @field_validator("interested_topic_ids", mode="before")
     def validate_interested_topic_ids(cls, v):
