@@ -1,6 +1,9 @@
-from sqlmodel import SQLModel, Field, Relationship
+from sqlmodel import SQLModel, Field, Relationship, Column
+from sqlalchemy.dialects.postgresql import JSONB
+from pydantic import HttpUrl
 from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime, date
+from .schemas import SocialLink
 from ..topics.models import Topic, UserTopicLink
 from ..auth.constants import IsProfileCompleted
 import uuid
@@ -28,6 +31,18 @@ class User(SQLModel, table=True):
     public_id: uuid.UUID = Field(
         default_factory=uuid.uuid4, index=True, unique=True, nullable=False
     )
+
+    # New fields
+    profile_picture: Optional[HttpUrl] = Field(default=None)
+    cover_photo: Optional[HttpUrl] = Field(default=None)
+    short_bio: Optional[str] = Field(default=None, max_length=200)
+    location: Optional[str] = Field(default=None, max_length=100)
+    expertise_area: Optional[str] = Field(default=None, max_length=200)
+    about_self: Optional[str] = Field(default=None, max_length=1000)
+    social_links: Optional[List[SocialLink]] = Field(
+        default=None, sa_column=Column(JSONB)
+    )
+
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(
         default_factory=datetime.utcnow

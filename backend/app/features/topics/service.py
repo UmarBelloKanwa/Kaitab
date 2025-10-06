@@ -1,11 +1,12 @@
 from fastapi import HTTPException, status
-from sqlmodel import Session, select, col
+from sqlmodel import Session, select, col, delete
 from collections import defaultdict
 from ..auth.schemas import CurrentUser, UserCookies
 from ..users.models import User
 from .models import Topic, UserTopicLink, Category
 from ..auth import utils
 from .schemas import AddTopic
+from typing import List
 
 
 class TopicService:
@@ -58,3 +59,45 @@ class TopicService:
             subject=user.public_id, is_profile_completed="true"
         )
         return user, access_token
+
+    def update_user_topics(self, topics: List[Topic]):
+        # Fetch the user
+        user_id = self.current_user.sub
+        user = self.session.exec(select(User).where(User.public_id == user_id)).first()
+
+        if not user:
+            raise HTTPException(
+                status_code=status.HTTP_404_NOT_FOUND, detail="User not found"
+            )
+
+        topic_ids = [topic.id for topic in topics]
+
+        # Validate that topics exist
+        existing_topics = self.session.exec(
+            select(Topic.id).where(col(Topic.id).in_(topics))
+        ).all()
+        missing = set(topic_ids) - set(existing_topics)
+        if missing:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Invalid topic IDs: {list(missing)}",
+            )
+
+        # Delete old topic links
+        old = self.session.exec(
+            select(UserTopicLink).where(UserTopicLink.user_id == user.id)
+        )
+        if old:
+            self.session.delete(old)
+
+        # Add new topic links
+        for topic_id in topic_ids:
+            if topic_id is None:
+                continue
+
+            link = UserTopicLink(user_id=user.id, topic_id=topic_id)
+            self.session.add(link)
+
+        self.session.commit()
+        self.session.refresh(user)
+        return user

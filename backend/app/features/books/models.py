@@ -5,6 +5,7 @@ from datetime import datetime
 from app.features.topics.models import BookTopicLink
 from sqlalchemy.orm import Mapped
 from .constants import ReactionType, VisibilityType
+from pydantic import HttpUrl
 import uuid
 
 if TYPE_CHECKING:
@@ -26,9 +27,9 @@ class Book(SQLModel, table=True):
 
     chapters: Mapped[List["BookChapter"]] = Relationship(back_populates="book")
 
-    file_url: str
-    cover_photo_url: str
-    main_photo_url: str
+    file_url: HttpUrl = Field(nullable=False)
+    cover_photo_url: HttpUrl = Field(nullable=False)
+    main_photo_url: HttpUrl = Field(nullable=False)
     name: str = Field(nullable=False)
     description: str = Field(default=None)
 

@@ -24,6 +24,7 @@ from .models import (
     BookPostComment,
 )
 from app.core.database import supabase
+from pydantic import HttpUrl, TypeAdapter
 from uuid import uuid4, UUID
 from app.features.topics.models import Topic
 from typing import List
@@ -61,7 +62,7 @@ class BookService:
         path: str,
         file: bytes,
         file_options={"content-type": "auto"},
-    ):
+    ) -> HttpUrl:
         res = self.bucket.upload(
             path=path,
             file=file,
@@ -70,7 +71,8 @@ class BookService:
         if not res:
             raise Exception("Upload failed, please try again")
 
-        public_url = self.bucket.get_public_url(path)
+        url_str = self.bucket.get_public_url(path)
+        public_url: HttpUrl = TypeAdapter(HttpUrl).validate_python(url_str)
         return public_url
 
     async def replace_image_src(self, book_json: dict, storage_path: str):
@@ -142,17 +144,17 @@ class BookService:
             print("Yes", "After call. of replace images")
 
         file_ext = get_file_extension(book_data.file_name)
-        file_url = await self.upload_file_get_url(
+        file_url: HttpUrl = await self.upload_file_get_url(
             f"{storage_path}/book.{file_ext}", book_data_files.pdf_file
         )
 
         cover_ext = get_file_extension(book_data.cover_photo_name)
-        cover_photo_url = await self.upload_file_get_url(
+        cover_photo_url: HttpUrl = await self.upload_file_get_url(
             f"{storage_path}/cover_photo.{cover_ext}", book_data_files.cover_photo
         )
 
         main_ext = get_file_extension(book_data.main_photo_name)
-        main_photo_url = await self.upload_file_get_url(
+        main_photo_url: HttpUrl = await self.upload_file_get_url(
             f"{storage_path}/main_photo.{main_ext}", book_data_files.main_photo
         )
 
