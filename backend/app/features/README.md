@@ -1,3 +1,83 @@
+**Authors follow as Users**, not as `AuthorProfiles`.
+
+Let’s break it down clearly:
+
+---
+
+### **1. Who performs the “follow” action?**
+
+* The **User** (the real account) performs the action — even if that user *happens* to have an `AuthorProfile`.
+* So the *follower* is always represented by `User.id`.
+
+```python
+class AuthorFollower(SQLModel, table=True):
+    id: UUID = Field(default_factory=uuid4, primary_key=True)
+    follower_id: UUID = Field(foreign_key="user.id")       # actor (always a User)
+    author_id: UUID = Field(foreign_key="authorprofile.id") # target (the public persona)
+```
+
+---
+
+### **2. Why not link follower as AuthorProfile?**
+
+Because:
+
+* The **User** is the core identity and session owner.
+* Not every user is an author.
+* Even authors can follow others as themselves — same identity, same session.
+* It keeps the system consistent: all actions come from `User.id`.
+
+If you let authors follow as `AuthorProfile`, you’d be creating a *second identity system*, which leads to:
+
+* Duplicated follows (User vs AuthorProfile),
+* Complicated permissions,
+* Syncing issues when toggling between user and author roles.
+
+---
+
+### **3. Display logic (Frontend example)**
+
+If an **author follows another author**, it’s still the same under the hood:
+
+| Field         | Meaning                                       |
+| ------------- | --------------------------------------------- |
+| `follower_id` | User ID of the follower (the actor)           |
+| `author_id`   | AuthorProfile ID of the person being followed |
+
+When showing it on the frontend:
+
+* You can display:
+  **“John Doe (Author)” followed you.**
+  → Fetch author info via `AuthorProfile` linked to that same `User`.
+
+---
+
+### **4. Analogy**
+
+Think of **YouTube** or **Medium**:
+
+* You have one **account** (User).
+* When you publish, you appear as your **channel or author profile**.
+* But when you **subscribe/follow/like/comment**, it’s still *you*, not your channel object.
+  (Even though it’s shown publicly under your channel name.)
+
+---
+
+✅ **Final Rule of Thumb**
+
+| Action         | Actor (FK)         | Target (FK)        | Explanation                |
+| -------------- | ------------------ | ------------------ | -------------------------- |
+| Follow         | `User.id`          | `AuthorProfile.id` | User follows an Author     |
+| Comment / Like | `User.id`          | (Book/Post)        | User acts on content       |
+| Publish        | `AuthorProfile.id` | (Book)             | AuthorProfile owns content |
+
+---
+
+So:
+
+> **Authors follow as Users, not as AuthorProfiles.**
+
+
 ## **1. Comment, Like, and Other Interactions**
 
 * **Principle:** Interactions should always be tied to the **entity that performed them**.
