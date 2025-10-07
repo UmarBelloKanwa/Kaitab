@@ -22,6 +22,10 @@ class Book(SQLModel, table=True):
     )
 
     author: str = Field(..., min_length=3)
+    author_public_id: uuid.UUID = Field(
+        foreign_key="authorprofile.public_id", nullable=False
+    )  # author of the book
+    
     user_public_id: uuid.UUID = Field(
         foreign_key="user.public_id", nullable=False
     )  # who uploaded the book
@@ -68,7 +72,7 @@ class BookComment(SQLModel, table=True):
     book_public_id: Optional[uuid.UUID] = Field(
         default=None, foreign_key="book.public_id"
     )
-    user_public_id: uuid.UUID = Field(foreign_key="user.public_id", nullable=False)
+    user_public_id: uuid.UUID = Field(foreign_key="user.public_id", nullable=False) # the commenter
     comment_text: str = Field(nullable=False)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -111,7 +115,7 @@ class BookChapterComment(SQLModel, table=True):
         default_factory=uuid.uuid4, index=True, unique=True, nullable=False
     )
     chapter_public_id: uuid.UUID = Field(foreign_key="bookchapter.public_id")
-    user_public_id: uuid.UUID = Field(foreign_key="user.public_id", nullable=False)
+    user_public_id: uuid.UUID = Field(foreign_key="user.public_id", nullable=False) # the commenter
     comment_text: str = Field(nullable=False)
     created_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -122,7 +126,7 @@ class BookChapterComment(SQLModel, table=True):
 class BookChapterReaction(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     chapter_public_id: uuid.UUID = Field(foreign_key="bookchapter.public_id")
-    user_public_id: uuid.UUID = Field(foreign_key="user.public_id", nullable=False)
+    user_public_id: uuid.UUID = Field(foreign_key="user.public_id", nullable=False) # the reactor
 
     reaction_type: ReactionType = Field(nullable=False)
     created_at: datetime = Field(default_factory=datetime.utcnow)

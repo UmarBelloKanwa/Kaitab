@@ -1,9 +1,9 @@
 from fastapi import HTTPException, UploadFile, File
 from sqlmodel import Session, select
 from ..auth.schemas import CurrentUser, UserCookies
-from .schemas import UpdateUserProfile
+from .schemas import UpdateAuthorProfile
 from ..users.models import (
-    User, 
+    User,
     # Profession
 )
 from .models import AuthorProfile
@@ -25,9 +25,48 @@ class AuthorService:
             raise ValueError("An internal error occured")
 
         self.bucket = supabase.storage.from_("authors")
-    
-    def create_author_profile(self, data):
-        
+
+    def get_author(self):
+        statement = select(AuthorProfile).where(
+            AuthorProfile.public_id == self.current_user.sub
+        )
+        author = self.session.exec(statement).first()
+        return author
+
+    def create_author_profile(self):
+        statement = select(User).where(User.public_id == self.current_user.sub)
+        user = self.session.exec(statement).first()
+
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+
+        statement = select(AuthorProfile).where(
+            AuthorProfile.public_id == self.current_user.sub
+        )
+        existing_profile = self.session.exec(statement).first()
+
+        if existing_profile:
+            raise HTTPException(status_code=400, detail="Author profile already exists")
+
+        if not user.full_name or not user.contact or not user.birth_date:
+            raise HTTPException(
+                status_code=400,
+                detail="Incomplete user details to create author profile",
+            )
+
+        author_profile = AuthorProfile(
+            user_public_id=self.current_user.sub,
+            name=user.full_name,
+            contact=user.contact,
+            birth_date=user.birth_date,
+        )
+
+        self.session.add(author_profile)
+        # self.session.commit()
+        self.session.flush()
+
+        return author_profile
+
     # def get_all_professions(self):
     #     return self.session.exec(select(Profession)).all()
 
@@ -64,7 +103,7 @@ class AuthorService:
 
     async def update_author_profile(
         self,
-        data: UpdateUserProfile,
+        data: UpdateAuthorProfile,
         profile_picture: UploadFile = File(None),
         cover_photo: UploadFile = File(None),
     ):
@@ -111,16 +150,6 @@ class AuthorService:
                 cookies=self.cookies,
             ).update_user_topics(topics=data.interested_topic_ids)
 
-        # if data.user_profession:
-        #     professions = self.session.exec(
-        #         select(Profession).where(col(Profession.id).in_(data.user_profession))
-        #     ).all()
-        #
-        #     professions = list(professions)
-        #
-        #     if len(professions) != len(data.user_profession):
-        #         raise HTTPException(status_code=400, detail="Invalid profession")
-        #     author.professions = professions
 
         self.session.add(author)
         self.session.commit()

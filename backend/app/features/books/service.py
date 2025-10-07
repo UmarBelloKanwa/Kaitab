@@ -29,7 +29,7 @@ from .robook_ai import book_to_json, generate_social_post
 from pathlib import Path
 from app.features.notifications.service import NotificationService
 from app.core.config import FRONTEND_URL
-from random import sample, shuffle
+from ..authors.service import AuthorService
 import tempfile, os, json, asyncio
 
 
@@ -45,6 +45,12 @@ class BookService:
         self.cookies = cookies
         self.notification_service = NotificationService(
             db_session, current_user, cookies
+        )
+
+        self.author_service = AuthorService(
+            db_session=self.session,
+            current_user=self.current_user,
+            cookies=self.cookies,
         )
 
         if not supabase:
@@ -160,6 +166,19 @@ class BookService:
         statement = select(Topic).where(col(Topic.id).in_(existing_topic_ids))
         existing_topics: List[Topic] = list(self.session.exec(statement).all())
 
+        # Ensure author profile exists
+        author_service = AuthorService(
+            db_session=self.session,
+            current_user=self.current_user,
+            cookies=self.cookies,
+        )
+
+        author = author_service.get_author()
+
+        if not author:
+            # Create a basic author profile if not exists
+            author = author_service.create_author_profile()
+
         # Create and save the Book model
         book = Book(
             slug=book_data.slug,
@@ -171,6 +190,7 @@ class BookService:
             name=book_data.book_name,
             topics=existing_topics,
             author=book_data.author,
+            author_public_id=author.public_id,
             user_public_id=self.current_user.sub,
         )
         # Add custom topics to the book

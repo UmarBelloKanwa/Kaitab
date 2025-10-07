@@ -1,0 +1,23 @@
+
+If a user is an author:
+    they can follow other authors (same table)
+    they can be followed by users or authors (same table)
+    Authors can follow other authors too.
+
+1. Comment, Like, and Other Interactions:
+    Principle: Interactions should always be tied to the entity that performed them.
+    Even after a user becomes an author, cookies/session and interactions remain linked to the user.
+    AuthorProfile is primarily for content creation, display, and public persona, not for tracking every activity.
+
+2. Publishing After Becoming an Author
+    First book: The workflow was:
+    User publishes → AuthorProfile is created → Book linked to AuthorProfile.
+    Subsequent books:
+    Always link the book to the existing AuthorProfile.
+    The “user” identity remains the same for auditing, tracking, and permissions.
+
+3. Cookies / Sessions
+    Sessions/cookies are tied to users, not author profiles.
+    After promotion to author:
+    The session remains the same user session.
+    You can store an “is_author” flag or author_id in the session for frontend purposes.

@@ -1,7 +1,9 @@
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 from typing import Literal, Optional, List
 from ..topics.models import Topic
+from datetime import date
 import json
+
 
 class SocialLink(BaseModel):
     platform: Literal[
@@ -27,7 +29,7 @@ class SocialLink(BaseModel):
     )
 
 
-class UpdateUserProfile(BaseModel):
+class UpdateAuthorProfile(BaseModel):
     cover_photo_name: Optional[str] = Field(
         default=None, max_length=100, pattern=r".*\.(jpg|jpeg|png|webp)$"
     )

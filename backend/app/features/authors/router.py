@@ -8,13 +8,12 @@ from fastapi import (
 )
 from fastapi_utils.cbv import cbv
 from .service import AuthorService
-from .schemas import UpdateUserProfile
+from .schemas import UpdateAuthorProfile
 from .dependencies import get_db_session
 from uuid import UUID
 import json
 
 author_router = APIRouter()
-
 
 @cbv(author_router)
 class AuthorController:
@@ -26,12 +25,12 @@ class AuthorController:
 
     @author_router.get("/profile")
     async def get_user_profile(self):
-        user = await self.service.get_user_profile()
+        user = await self.service.get_author_profile()
         return {"user": user}
 
     @author_router.get("/profile/{user_public_id}")
     async def get_user_profile_by_id(self, user_public_id: UUID):
-        user = await self.service.get_user_profile(user_public_id=user_public_id)
+        user = await self.service.get_author_profile(user_public_id=user_public_id)
         return {"user": user}
 
     @author_router.post("/follow/{user_public_id}")
@@ -93,7 +92,7 @@ class AuthorController:
         #             detail=f"user_profession must be one of {[e.value for e in UserProfession]}",
         #         )
 
-        data = UpdateUserProfile(
+        data = UpdateAuthorProfile(
             profile_picture_name=profile_picture.filename if profile_picture else None,
             cover_photo_name=cover_photo.filename if cover_photo else None,
             short_bio=short_bio,
@@ -105,7 +104,7 @@ class AuthorController:
             # user_profession=user_profession_parsed,
         )
 
-        user = await self.service.update_user_profile(
+        user = await self.service.update_author_profile(
             data=data, profile_picture=profile_picture, cover_photo=cover_photo
         )
         return {"message": "User profile updated successfully", "user": user}
