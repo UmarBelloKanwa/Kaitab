@@ -1,0 +1,128 @@
+from fastapi import HTTPException, UploadFile, File
+from sqlmodel import Session, select
+from ..auth.schemas import CurrentUser, UserCookies
+from .schemas import UpdateUserProfile
+from ..users.models import (
+    User, 
+    # Profession
+)
+from .models import AuthorProfile
+from app.core.database import supabase
+from pydantic import HttpUrl, TypeAdapter
+from typing import Literal
+from uuid import UUID
+
+
+class AuthorService:
+    def __init__(
+        self, db_session: Session, current_user: CurrentUser, cookies: UserCookies
+    ) -> None:
+        self.session = db_session
+        self.current_user = current_user
+        self.cookies = cookies
+
+        if not supabase:
+            raise ValueError("An internal error occured")
+
+        self.bucket = supabase.storage.from_("authors")
+    
+    def create_author_profile(self, data):
+        
+    # def get_all_professions(self):
+    #     return self.session.exec(select(Profession)).all()
+
+    async def get_author_profile(self, user_public_id: UUID | None = None):
+        id = user_public_id or self.current_user.sub
+        select_user = select(AuthorProfile).where(AuthorProfile.public_id == id)
+        user = self.session.exec(select_user).first()
+        if not user:
+            raise HTTPException(status_code=404, detail="User not found")
+        return user
+
+    async def upload_file_get_url(
+        self,
+        file_type: Literal["cover", "profile"],
+        file_name: str,
+        file: bytes,
+        file_options={"content-type": "auto"},
+    ) -> HttpUrl:
+
+        file_extension = file_name.split(".")[-1] if "." in file_name else ""
+        storage_path = f"{self.current_user.sub}/{file_type}{file_extension}"
+
+        res = self.bucket.upload(
+            path=storage_path,
+            file=file,
+            file_options=file_options,
+        )
+        if not res:
+            raise Exception("Upload failed, please try again")
+
+        url_str = self.bucket.get_public_url(storage_path)
+        public_url: HttpUrl = TypeAdapter(HttpUrl).validate_python(url_str)
+        return public_url
+
+    async def update_author_profile(
+        self,
+        data: UpdateUserProfile,
+        profile_picture: UploadFile = File(None),
+        cover_photo: UploadFile = File(None),
+    ):
+        statement = select(AuthorProfile).where(
+            AuthorProfile.public_id == self.current_user.sub
+        )
+
+        author = self.session.exec(statement).first()
+
+        if not author:
+            raise HTTPException(status_code=404, detail="Author not found")
+
+        if profile_picture and data.profile_picture_name:
+            file: bytes = await profile_picture.read()
+            picture_url = await self.upload_file_get_url(
+                file=file, file_type="profile", file_name=data.profile_picture_name
+            )
+            author.profile_picture = picture_url
+
+        if cover_photo and data.cover_photo_name:
+            file: bytes = await cover_photo.read()
+            picture_url = await self.upload_file_get_url(
+                file=file, file_type="cover", file_name=data.cover_photo_name
+            )
+            author.cover_photo = picture_url
+
+        if data.short_bio:
+            author.short_bio = data.short_bio
+        if data.location:
+            author.location = data.location
+        if data.expertise_area:
+            author.expertise_area = data.expertise_area
+        if data.about_self:
+            author.about_self = data.about_self
+        if data.social_links:
+            author.social_links = data.social_links
+
+        if data.interested_topic_ids:
+            from ..topics.service import TopicService
+
+            TopicService(
+                db_session=self.session,
+                current_user=self.current_user,
+                cookies=self.cookies,
+            ).update_user_topics(topics=data.interested_topic_ids)
+
+        # if data.user_profession:
+        #     professions = self.session.exec(
+        #         select(Profession).where(col(Profession.id).in_(data.user_profession))
+        #     ).all()
+        #
+        #     professions = list(professions)
+        #
+        #     if len(professions) != len(data.user_profession):
+        #         raise HTTPException(status_code=400, detail="Invalid profession")
+        #     author.professions = professions
+
+        self.session.add(author)
+        self.session.commit()
+        self.session.refresh(author)
+        return author

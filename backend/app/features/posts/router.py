@@ -1,0 +1,51 @@
+from fastapi import APIRouter, Depends
+from fastapi_utils.cbv import cbv
+from .schemas import (
+    BookPostCommentCreate,
+)
+from .service import PostService
+from .dependencies import get_db_session
+import uuid
+
+
+post_router = APIRouter()
+
+
+@cbv(post_router)
+class PostsController:
+    service: PostService = Depends(get_db_session)
+
+    @post_router.get("/books-posts")
+    async def get_all_books_posts(self, limit: int = 10, offset: int = 0):
+        return await self.service.get_all_books_posts(limit, offset)
+
+    @post_router.post("/book-post-comment")
+    async def add_book_post_comment(self, comment: BookPostCommentCreate):
+        new_comment = await self.service.add_book_post_comment(comment)
+        return new_comment
+
+    @post_router.delete("/book-post-comments/{comment_public_id}")
+    async def delete_book_post_comment(self, comment_public_id: uuid.UUID):
+        return await self.service.remove_book_post_comment(comment_public_id)
+
+    @post_router.get("/{post_public_id}/book-post-comments")
+    async def list_book_post_comments(self, post_public_id: uuid.UUID):
+        return await self.service.list_book_post_comments(post_public_id)
+
+    @post_router.post("/like-book-post/{post_public_id}")
+    async def like_on_book_post(self, post_public_id: uuid.UUID):
+        return await self.service.add_like_on_book_post(post_public_id)
+
+    @post_router.delete("/unlike-book-post/{post_public_id}")
+    async def unlike_on_book_post(self, post_public_id: uuid.UUID):
+        return await self.service.remove_like_on_book_post(post_public_id)
+
+    @post_router.get("/{post_public_id}/likes")
+    async def likes_on_book_post(self, post_public_id: uuid.UUID):
+        return await self.service.amounts_of_likes_on_book_post(post_public_id)
+
+    @post_router.get("/{book_public_id}/posts")
+    async def list_book_posts(
+        self, book_public_id: uuid.UUID, limit: int = 10, offset: int = 0
+    ):
+        return await self.service.get_book_posts(book_public_id, limit, offset)

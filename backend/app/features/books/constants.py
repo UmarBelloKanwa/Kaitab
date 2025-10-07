@@ -27,9 +27,3 @@ class ReactionType(str, enum.Enum):
     LOVE = "love"
     INSIGHTFUL = "insightful"
     CONFUSED = "confused"
-
-
-class VisibilityType(str, enum.Enum):
-    PUBLIC = "public"
-    FOLLOWERS = "followers"
-    PRIVATE = "private"

@@ -1,5 +1,5 @@
 from .schemas import book_response_schema
-from .config import GOOGLE_AI_API_KEY
+from app.core.config import GOOGLE_AI_API_KEY
 from google import genai
 from google.genai import types
 import pymupdf4llm, uuid, concurrent.futures, json

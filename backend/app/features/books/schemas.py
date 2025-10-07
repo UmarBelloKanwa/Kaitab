@@ -372,8 +372,3 @@ class BookChapterCommentCreate(BookCommentCreate):
 class ReactionCreate(BaseModel):
     chapter_public_id: UUID
     type: ReactionType
-
-
-class BookPostCommentCreate(BaseModel):
-    post_public_id: UUID
-    comment_text: str = Field(..., max_length=1500)
