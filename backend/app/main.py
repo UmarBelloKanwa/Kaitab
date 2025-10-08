@@ -1,6 +1,6 @@
 from fastapi import FastAPI
 from app.core.lifespan import lifespan
-from app.core.middleware import setup_cors
+from app.core.middleware import setup_cors, setup_exception_handlers
 from app.api.router import api_router
 from app.core.config import BACKEND_URL
 
@@ -11,6 +11,7 @@ app = FastAPI(
 )
 
 setup_cors(app)
+setup_exception_handlers(app)
 
 
 @app.get("/health", tags=["Health"])

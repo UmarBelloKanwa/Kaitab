@@ -1,6 +1,5 @@
 from sqlmodel import Session, select, col, or_, desc
 from app.features.auth.schemas import CurrentUser, UserCookies
-from app.features.notifications.service import NotificationService
 from ..posts.models import BookPost
 from ..books.models import Book, BookChapter
 
@@ -15,9 +14,6 @@ class FeedService:
         self.session = db_session
         self.current_user = current_user
         self.cookies = cookies
-        self.notification_service = NotificationService(
-            db_session, current_user, cookies
-        )
 
     async def search_books(self, query: str, limit: int = 10, offset: int = 0):
         # Books

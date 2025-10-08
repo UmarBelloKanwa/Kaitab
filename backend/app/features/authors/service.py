@@ -1,5 +1,5 @@
 from fastapi import HTTPException, UploadFile, File
-from sqlmodel import Session, select
+from sqlmodel import Session, select, col
 from ..auth.schemas import CurrentUser, UserCookies
 from .schemas import UpdateAuthorProfile
 from ..users.models import (
@@ -108,7 +108,7 @@ class AuthorService:
         cover_photo: UploadFile = File(None),
     ):
         statement = select(AuthorProfile).where(
-            AuthorProfile.public_id == self.current_user.sub
+            AuthorProfile.user_public_id == self.current_user.sub
         )
 
         author = self.session.exec(statement).first()
@@ -164,6 +164,10 @@ class AuthorService:
 
         if not author:
             raise HTTPException(status_code=404, detail="Author not found")
+        
+        # Ensure that a user cannot follow themselves
+        if author.user_public_id == self.current_user.sub:
+            raise HTTPException(status_code=400, detail="You cannot follow yourself")
 
         statement = select(AuthorFollower).where(
             (AuthorFollower.author_public_id == author_public_id)
@@ -182,3 +186,50 @@ class AuthorService:
         self.session.commit()
         self.session.refresh(new_follow)
         return new_follow
+    
+    async def unfollow_author(self, author_public_id: UUID):
+        statement = select(AuthorFollower).where(
+            (AuthorFollower.author_public_id == author_public_id)
+            & (AuthorFollower.user_public_id == self.current_user.sub)
+        )
+        existing_follow = self.session.exec(statement).first()
+
+        if not existing_follow:
+            raise HTTPException(status_code=404, detail="Follow relationship not found")
+
+        self.session.delete(existing_follow)
+        self.session.commit()
+        return {"detail": "Successfully unfollowed the author"}
+    
+    async def get_authors_followed_by_user(self, user_public_id: UUID, limit: int = 10, offset: int = 0,):
+        statement = select(AuthorFollower).where(
+            AuthorFollower.user_public_id == user_public_id
+        ).limit(limit).offset(offset)
+        follows = self.session.exec(statement).all()
+        author_ids = [follow.author_public_id for follow in follows]
+
+        if not author_ids:
+            return []
+
+        authors_statement = select(AuthorProfile).where(
+            col(AuthorProfile.public_id).in_(author_ids)
+        )
+        authors = self.session.exec(authors_statement).all()
+        return authors
+    
+    async def get_author_followers_count(self, author_public_id: UUID):
+        statement = select(AuthorFollower).where(
+            AuthorFollower.author_public_id == author_public_id
+        )
+        followers = self.session.exec(statement).all()
+        count = len(followers)
+        return {"author_public_id": author_public_id, "followers_count": count}
+    
+    async def get_authors_to_follow(self, limit: int = 10, offset: int = 0):
+        statement = select(AuthorProfile).where(
+            AuthorProfile.user_public_id != self.current_user.sub
+        ).limit(limit).offset(offset)
+        authors = self.session.exec(statement).all()
+        if not authors:
+            raise HTTPException(status_code=404, detail="No authors found")
+        return authors

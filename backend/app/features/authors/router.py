@@ -1,12 +1,4 @@
-from fastapi import (
-    APIRouter,
-    Depends,
-    Form,
-    UploadFile,
-    File,
-    HTTPException,
-    status
-)
+from fastapi import APIRouter, Depends, Form, UploadFile, File, HTTPException, status
 from fastapi_utils.cbv import cbv
 from .service import AuthorService
 from .schemas import UpdateAuthorProfile
@@ -15,6 +7,7 @@ from uuid import UUID
 import json
 
 author_router = APIRouter()
+
 
 @cbv(author_router)
 class AuthorController:
@@ -34,26 +27,36 @@ class AuthorController:
         user = await self.service.get_author_profile(author_public_id)
         return {"user": user}
 
-    @author_router.post("/follow/{author_public_id}", status_code=status.HTTP_201_CREATED)
+    @author_router.post(
+        "/follow/{author_public_id}", status_code=status.HTTP_201_CREATED
+    )
     async def follow_author(self, author_public_id: UUID):
         new_follow = await self.service.follow_author(author_public_id)
         return new_follow
 
-
     @author_router.delete("/unfollow/{author_public_id}")
-    async def unfollow_author(self):
-        pass
+    async def unfollow_author(self, author_public_id: UUID):
+        return await self.service.unfollow_author(author_public_id)
 
-    @author_router.post("/followed-authors")
-    async def followed_authors(self):
-        pass
+    @author_router.get("/followed-by/{user_public_id}")
+    async def authors_followed_by_user(
+        self,
+        user_public_id: UUID,
+        limit: int = 10,
+        offset: int = 0,
+    ):
+        return await self.service.get_authors_followed_by_user(user_public_id, limit=limit, offset=offset)
 
-    @author_router.post("/authors-to-follow")
-    async def all_authors_to_follow(self):
-        pass
+    @author_router.get("/{author_id}/followers-count")
+    async def author_followers_count(self, author_id: UUID):
+        return await self.service.get_author_followers_count(author_id)
 
-    # Update user profile details
-    @author_router.put("/author/update-profile")
+    @author_router.get("/authors-to-follow")
+    async def all_authors_to_follow(self, limit: int = 10, offset: int = 0,):
+        return await self.service.get_authors_to_follow(limit=limit, offset=offset)
+
+    # Update author profile details
+    @author_router.put("/update-profile")
     async def update_user_profile(
         self,
         profile_picture: UploadFile = File(None),

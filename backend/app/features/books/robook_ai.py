@@ -169,6 +169,13 @@ def merge_structured_parts(parts):
     element_counter = 1
     chapter_counter = 1
 
+    if not parts:
+        # Log or handle empty parts safely
+        return {
+            "metadata": {},
+            "chapters": [],
+        }
+
     for part in parts:
         part_chapters = part.get("chapters", [])
 
