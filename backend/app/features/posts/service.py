@@ -5,8 +5,8 @@ from app.core.database import engine
 from .schemas import (
     BookPostCommentCreate,
 )
+from ..books.models import Book
 from .models import (
-    Book,
     BookPost,
     BookPostLike,
     BookPostComment,

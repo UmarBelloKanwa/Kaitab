@@ -1,5 +1,5 @@
 from apscheduler.schedulers.background import BackgroundScheduler
-from .service import BookService
+from .service import PostService
 from datetime import datetime
 
 books_posts_scheduler = BackgroundScheduler()
@@ -13,11 +13,11 @@ interval_minutes = int((interval_hours_float - interval_hours) * 60)
 
 # Schedule the job
 books_posts_scheduler.add_job(
-    BookService.create_daily_book_posts,
+    PostService.create_daily_book_posts,
     "interval",
     hours=interval_hours,
     minutes=interval_minutes,
     id="daily_book_posts",  # optional: gives the job a unique ID
     misfire_grace_time=None,  # Run no matter how late
-    next_run_time=datetime.now()  # Optional: run immediately on start
+    next_run_time=datetime.now(),  # Optional: run immediately on start
 )

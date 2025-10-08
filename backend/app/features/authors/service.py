@@ -6,7 +6,7 @@ from ..users.models import (
     User,
     # Profession
 )
-from .models import AuthorProfile
+from .models import AuthorProfile, AuthorFollower
 from app.core.database import supabase
 from pydantic import HttpUrl, TypeAdapter
 from typing import Literal
@@ -70,8 +70,8 @@ class AuthorService:
     # def get_all_professions(self):
     #     return self.session.exec(select(Profession)).all()
 
-    async def get_author_profile(self, user_public_id: UUID | None = None):
-        id = user_public_id or self.current_user.sub
+    async def get_author_profile(self, author_public_id: UUID | None = None):
+        id = author_public_id or self.current_user.sub
         select_user = select(AuthorProfile).where(AuthorProfile.public_id == id)
         user = self.session.exec(select_user).first()
         if not user:
@@ -121,14 +121,14 @@ class AuthorService:
             picture_url = await self.upload_file_get_url(
                 file=file, file_type="profile", file_name=data.profile_picture_name
             )
-            author.profile_picture = picture_url
+            author.profile_picture = str(picture_url)
 
         if cover_photo and data.cover_photo_name:
             file: bytes = await cover_photo.read()
             picture_url = await self.upload_file_get_url(
                 file=file, file_type="cover", file_name=data.cover_photo_name
             )
-            author.cover_photo = picture_url
+            author.cover_photo = str(picture_url)
 
         if data.short_bio:
             author.short_bio = data.short_bio
@@ -150,8 +150,35 @@ class AuthorService:
                 cookies=self.cookies,
             ).update_user_topics(topics=data.interested_topic_ids)
 
-
         self.session.add(author)
         self.session.commit()
         self.session.refresh(author)
         return author
+
+    async def follow_author(self, author_public_id: UUID):
+
+        statement = select(AuthorProfile).where(
+            AuthorProfile.public_id == author_public_id
+        )
+        author = self.session.exec(statement).first()
+
+        if not author:
+            raise HTTPException(status_code=404, detail="Author not found")
+
+        statement = select(AuthorFollower).where(
+            (AuthorFollower.author_public_id == author_public_id)
+            & (AuthorFollower.user_public_id == self.current_user.sub)
+        )
+        existing_follow = self.session.exec(statement).first()
+
+        if existing_follow:
+            return existing_follow
+
+        new_follow = AuthorFollower(
+            author_public_id=author_public_id,
+            user_public_id=self.current_user.sub,
+        )
+        self.session.add(new_follow)
+        self.session.commit()
+        self.session.refresh(new_follow)
+        return new_follow

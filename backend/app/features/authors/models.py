@@ -1,15 +1,17 @@
-from sqlmodel import SQLModel, Field, Column
+from sqlmodel import SQLModel, Field, Column, Relationship
 from sqlalchemy.dialects.postgresql import JSONB
 from typing import Optional, List
-from pydantic import HttpUrl
 from .schemas import SocialLink
-from datetime import date
+from datetime import date, datetime
+from typing import List
 import uuid
 
 
 class AuthorProfile(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     public_id: uuid.UUID = Field(default_factory=uuid.uuid4, index=True, unique=True)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
 
     user_public_id: uuid.UUID = Field(
         foreign_key="user.public_id", index=True, unique=True
@@ -19,8 +21,8 @@ class AuthorProfile(SQLModel, table=True):
     contact: str = Field(..., max_length=100)
     birth_date: date = Field(...)
 
-    profile_picture: Optional[HttpUrl] = Field(default=None)
-    cover_photo: Optional[HttpUrl] = Field(default=None)
+    profile_picture: Optional[str] = Field(default=None)
+    cover_photo: Optional[str] = Field(default=None)
     short_bio: Optional[str] = Field(default=None, max_length=200)
     location: Optional[str] = Field(default=None, max_length=100)
     expertise_area: Optional[str] = Field(default=None, max_length=200)
@@ -28,3 +30,16 @@ class AuthorProfile(SQLModel, table=True):
     social_links: Optional[List[SocialLink]] = Field(
         default=None, sa_column=Column(JSONB)
     )
+
+    followers: List["AuthorFollower"] = Relationship(back_populates="author")
+
+
+class AuthorFollower(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    author_public_id: uuid.UUID = Field(foreign_key="authorprofile.public_id")
+    user_public_id: uuid.UUID = Field(
+        foreign_key="user.public_id", nullable=False, index=True
+    )  # the follower
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+    author: "AuthorProfile" = Relationship(back_populates="followers")

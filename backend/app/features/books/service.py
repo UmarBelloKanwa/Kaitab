@@ -183,10 +183,10 @@ class BookService:
         book = Book(
             slug=book_data.slug,
             description=book_data.description,
-            file_url=file_url,
+            file_url=str(file_url),
             chapters=[],  # Will add chapters later
-            cover_photo_url=cover_photo_url,
-            main_photo_url=main_photo_url,
+            cover_photo_url=str(cover_photo_url),
+            main_photo_url=str(main_photo_url),
             name=book_data.book_name,
             topics=existing_topics,
             author=book_data.author,

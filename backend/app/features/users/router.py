@@ -1,12 +1,7 @@
 from fastapi import (
     APIRouter,
     Depends,
-    Response,
-    status,
-    Form,
-    UploadFile,
-    File,
-    HTTPException,
+    status
 )
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
@@ -60,10 +55,6 @@ class UserController:
     async def get_user_profile_by_id(self, user_public_id: UUID):
         user = await self.service.get_user_profile(user_public_id=user_public_id)
         return {"user": user}
-
-    @user_router.post("/followed-authors")
-    async def followed_authors(self):
-        pass
 
     @user_router.post("/followed-robooks")
     async def followed_robooks(self):

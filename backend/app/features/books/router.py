@@ -121,3 +121,11 @@ class BookController:
     @book_router.get("/chapters/{chapter_public_id}/reactions")
     async def list_reactions(self, chapter_public_id: uuid.UUID):
         return await self.service.list_reactions(chapter_public_id)
+    
+    @book_router.post("/followed-robooks")
+    async def followed_robooks(self):
+        pass
+    
+    @book_router.get("/robooks")
+    async def get_robooks(self, limit: int = 10, offset: int = 0):
+        pass

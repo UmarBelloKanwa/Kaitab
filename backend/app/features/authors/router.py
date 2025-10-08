@@ -5,6 +5,7 @@ from fastapi import (
     UploadFile,
     File,
     HTTPException,
+    status
 )
 from fastapi_utils.cbv import cbv
 from .service import AuthorService
@@ -28,16 +29,18 @@ class AuthorController:
         user = await self.service.get_author_profile()
         return {"user": user}
 
-    @author_router.get("/profile/{user_public_id}")
-    async def get_user_profile_by_id(self, user_public_id: UUID):
-        user = await self.service.get_author_profile(user_public_id=user_public_id)
+    @author_router.get("/profile/{author_public_id}")
+    async def get_user_profile_by_id(self, author_public_id: UUID):
+        user = await self.service.get_author_profile(author_public_id)
         return {"user": user}
 
-    @author_router.post("/follow/{user_public_id}")
-    async def follow_author(self):
-        pass
+    @author_router.post("/follow/{author_public_id}", status_code=status.HTTP_201_CREATED)
+    async def follow_author(self, author_public_id: UUID):
+        new_follow = await self.service.follow_author(author_public_id)
+        return new_follow
 
-    @author_router.delete("/unfollow/{user_public_id}")
+
+    @author_router.delete("/unfollow/{author_public_id}")
     async def unfollow_author(self):
         pass
 
@@ -108,11 +111,3 @@ class AuthorController:
             data=data, profile_picture=profile_picture, cover_photo=cover_photo
         )
         return {"message": "User profile updated successfully", "user": user}
-
-    @author_router.get("/robooks")
-    async def get_robooks(self, limit: int = 10, offset: int = 0):
-        pass
-
-    @author_router.post("/followed-robooks")
-    async def followed_robooks(self):
-        pass

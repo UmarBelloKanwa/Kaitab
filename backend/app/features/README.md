@@ -1,3 +1,68 @@
+### 💡 **REST Principle**
+
+> In REST, routes are grouped by the **primary resource being acted upon**, not by the **actor (who performs it)**.
+
+---
+
+### 🧠 Example Explanation
+
+| Action                          | Actor | Target Resource    | RESTful Router  |
+| ------------------------------- | ----- | ------------------ | --------------- |
+| User comments on a book chapter | User  | **Book Chapter**   | `book_router`   |
+| User likes a post               | User  | **Post**           | `post_router`   |
+| User follows an author          | User  | **Author Profile** | `author_router` |
+| User updates profile info       | User  | **User profile**   | `user_router`   |
+
+---
+
+### 🔍 Why it’s done this way
+
+1. **Clarity:**
+   When someone reads `/books/{id}/comments`, they instantly know comments belong to that book — no need to think about the actor.
+
+2. **Consistency:**
+   Each router manages all actions related to its resource (CRUD + interactions).
+
+3. **Scalability:**
+   If in the future you add `book/likes`, `book/views`, or `book/shares`, they all stay under the same logical namespace.
+
+4. **Cleaner service structure:**
+
+   * `book_service` handles book, chapter, comment logic.
+   * `user_service` handles user account, profile, settings, follow/unfollow logic.
+
+---
+
+### ⚙️ Example in Code
+
+```python
+# book_router.py
+@book_router.post("/{chapter_id}/comments")
+async def add_comment(chapter_id: str, comment: BookChapterCommentCreate):
+    return await self.service.post_chapter_comment(chapter_id, comment)
+```
+
+```python
+# user_router.py
+@user_router.put("/profile")
+async def update_profile(data: UpdateUserProfile):
+    return await self.service.update_user_profile(data)
+```
+
+---
+
+### ✅ Summary Rule
+
+> **Route belongs to the resource being modified or retrieved, not the user performing the action.**
+
+So in your case:
+
+* `/chapter-comment` → ✅ belongs in `book_router`
+* `/follow-author` → ✅ belongs in `author_router`
+* `/update-profile` → ✅ belongs in `user_router`
+
+---
+
 **Authors follow as Users**, not as `AuthorProfiles`.
 
 Let’s break it down clearly:
