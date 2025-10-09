@@ -56,6 +56,3 @@ class UserController:
         user = await self.service.get_user_profile(user_public_id=user_public_id)
         return {"user": user}
 
-    @user_router.post("/followed-robooks")
-    async def followed_robooks(self):
-        pass

@@ -668,3 +668,29 @@ class BookService:
         # convert to dict
         counts = {rtype: count for rtype, count in results}
         return counts
+
+    async def get_robooks_to_follow(self, limit: int = 10, offset: int = 0):
+        statement = select(Book).where(
+            Book.user_public_id != self.current_user.sub
+        ).limit(limit).offset(offset)
+        books = self.session.exec(statement).all()
+        if not books:
+            raise ValueError("No Robooks found")
+        return books
+    
+    async def get_followed_robooks(self, limit: int = 10, offset: int = 0):
+        statement = select(BookFollower).where(
+            BookFollower.user_public_id == self.current_user.sub
+        ).limit(limit).offset(offset)
+        follows = self.session.exec(statement).all()
+        book_ids = [follow.book_public_id for follow in follows]
+
+        if not book_ids:
+            return []
+
+        books_statement = select(Book).where(
+            col(Book.public_id).in_(book_ids)
+        )
+        books = self.session.exec(books_statement).all()
+        return books
+        

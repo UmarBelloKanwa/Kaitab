@@ -122,10 +122,10 @@ class BookController:
     async def list_reactions(self, chapter_public_id: uuid.UUID):
         return await self.service.list_reactions(chapter_public_id)
     
-    @book_router.post("/followed-robooks")
-    async def followed_robooks(self):
-        pass
+    @book_router.get("/followed-robooks")
+    async def followed_robooks(self, limit: int = 10, offset: int = 0):
+        return await self.service.get_followed_robooks(limit=limit, offset=offset)
     
     @book_router.get("/robooks")
-    async def get_robooks(self, limit: int = 10, offset: int = 0):
-        pass
+    async def robooks_to_follow(self, limit: int = 10, offset: int = 0):
+        return await self.service.get_robooks_to_follow(limit, offset)
