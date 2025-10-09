@@ -42,3 +42,18 @@ class TopicController:
         
 
         return response
+
+    @topic_router.get("/all-topics")
+    def get_all_topics(self):
+        topics = self.service.list_all_topics()
+        topics_data = [
+            {"id": topic.id, "name": topic.name, "category_id": topic.category_id}
+            for topic in topics
+        ]
+        return JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={
+                "message": "All topics fetched successfully",
+                "data": topics_data,
+            },
+        )

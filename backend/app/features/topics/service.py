@@ -101,3 +101,7 @@ class TopicService:
         self.session.commit()
         self.session.refresh(user)
         return user
+    
+    def list_all_topics(self) -> List[Topic]:
+        topics = self.session.exec(select(Topic)).all()
+        return list(topics)
