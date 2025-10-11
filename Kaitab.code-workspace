@@ -1,16 +1,20 @@
 {
 	"folders": [
 		{
-			"name": "Frontend (Next.js)",
+			"name": "Old Frontend (Next.js)",
 			"path": "./frontend/"
 		},
 		{
 			"name": "Backend (FastAPI)",
 			"path": "./backend"
 		},
+		// {
+		// 	"name": "KAITAB",
+		// 	"path": "."
+		// },
 		{
-			"name": "KAITAB",
-			"path": "."
+			"name": "Current Frontend (Next.js)",
+			"path": "../KaitabDemo"
 		}
 	],
 	"settings": {

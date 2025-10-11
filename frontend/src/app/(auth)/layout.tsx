@@ -12,7 +12,7 @@ import Layout from '@components/auth/AuthLayout';
 
 export async function generateMetadata(
   // { params, searchParams }: Props,
-  // parent: ResolvingMetadata
+  // parent: ResolvingMetadatas
 ) /*: Promise<Metadata>*/ {
 
   // Generate metadata based on the current route and search parameters

@@ -139,7 +139,7 @@ export default function UserInfo() {
                                         },
                                         htmlInput: {
                                             ...params.inputProps,
-                                            autoComplete: 'new-password', // disable autocomplete and autofill
+                                            autoComplete: 'new-password', // disable yes of course autocomplete and autofill
                                         },
                                     }}
                                 />

@@ -11,7 +11,7 @@ app = FastAPI(
 )
 
 setup_cors(app)
-setup_exception_handlers(app)
+setup_exception_handlers(app)  # Handlers
 
 
 @app.get("/health", tags=["Health"])

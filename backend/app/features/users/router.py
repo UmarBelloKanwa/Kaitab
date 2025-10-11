@@ -45,7 +45,7 @@ class UserController:
         )  # New Access Token with is profile completed "yet"
 
         return response
-
+    # User don't have profile, the profile only belongs to AuthorProfile, 
     @user_router.get("/profile")
     async def get_user_profile(self):
         user = await self.service.get_user_profile()
@@ -56,3 +56,6 @@ class UserController:
         user = await self.service.get_user_profile(user_public_id=user_public_id)
         return {"user": user}
 
+    @user_router.get("/me")
+    async def get_current_user(self):
+        return await self.service.get_user_profile()
