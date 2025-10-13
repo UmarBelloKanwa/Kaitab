@@ -8,7 +8,7 @@ class FeedService:
     def __init__(
         self,
         db_session: Session,
-        current_user: CurrentUser,
+        current_user: CurrentUser | None,
         cookies: UserCookies,
     ):
         self.session = db_session

@@ -1,4 +1,4 @@
-from fastapi import Depends
+from fastapi import Depends, Request
 from sqlmodel import Session
 from typing import Annotated, List
 from .service import UserService

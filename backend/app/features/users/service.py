@@ -1,20 +1,20 @@
 from fastapi import HTTPException, status, UploadFile, File
 from sqlmodel import Session, select, col
-from ..auth.schemas import CurrentUser, UserCookies
+from ..auth.schemas import CurrentUser, UserCookies, UserInCreate
 from .schemas import UserInfo
 from .models import (
     User,
     # Profession
 )
-from ..auth import utils
 from ..notifications.service import NotificationService
 from app.core.database import supabase
 from uuid import UUID
+from ..topics.service import TopicService
 
 
 class UserService:
     def __init__(
-        self, db_session: Session, current_user: CurrentUser, cookies: UserCookies
+        self, db_session: Session, current_user: CurrentUser | None, cookies: UserCookies
     ) -> None:
         self.session = db_session
         self.current_user = current_user
@@ -25,22 +25,48 @@ class UserService:
 
         self.bucket = supabase.storage.from_("users")
 
-    # def get_all_professions(self):
-    #     return self.session.exec(select(Profession)).all()
+    async def create_user(self, data: UserInCreate) -> User:
+        
+        user = User(
+            full_name=data.full_name,
+            birth_date=data.birth_date,
+            contact=data.email,
+            hashed_password=data.hashed_password
+        )
+
+        topic_service = TopicService(
+            db_session=self.session, 
+            current_user=self.current_user, 
+            cookies=self.cookies,
+        )
+
+        self.session.add(user)
+        self.session.commit()
+        self.session.refresh(user)
+
+        topic_service.add_user_topics(topics=data.topics, user_id=user.id)
+
+        notification = NotificationService(
+            db_session=self.session,
+            current_user=self.current_user,
+            cookies=self.cookies,
+        )
+
+        await notification.create_notification(
+            title="Kaitab",
+            message="Welcome to Kaitab!",
+            payload=[
+                {"type": "text", "value": "Where books are living minds"}
+            ],
+        )
+
+        return user
 
     async def store_user_info(self, data: UserInfo):
         error = HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized request"
         )
 
-        # professions = self.session.exec(
-        #     select(Profession).where(col(Profession.id).in_(data.profession_ids))
-        # ).all()
-
-        # professions = list(professions)
-
-        # if len(professions) != len(data.profession_ids):
-        #     raise HTTPException(status_code=400, detail="Invalid profession")
 
         user_statement = select(User).where(
             User.public_id == self.current_user.sub
@@ -64,10 +90,6 @@ class UserService:
         self.session.commit()
         self.session.refresh(user)
 
-        access_token = utils.create_access_token(
-            subject=user.public_id, is_profile_completed="yet"
-        )
-
         notification = NotificationService(
             db_session=self.session,
             current_user=self.current_user,
@@ -82,7 +104,7 @@ class UserService:
             ],
         )
 
-        return user, access_token
+        return user
 
     async def get_user_profile(self, user_public_id: UUID | None = None):
         id = user_public_id or self.current_user.sub

@@ -4,14 +4,13 @@ from collections import defaultdict
 from ..auth.schemas import CurrentUser, UserCookies
 from ..users.models import User
 from .models import Topic, UserTopicLink, Category
-from ..auth import utils
 from .schemas import AddTopic
 from typing import List
 
 
 class TopicService:
     def __init__(
-        self, db_session: Session, current_user: CurrentUser, cookies: UserCookies
+        self, db_session: Session, current_user: CurrentUser | None, cookies: UserCookies
     ) -> None:
         self.session = db_session
         self.current_user = current_user
@@ -32,34 +31,37 @@ class TopicService:
 
         return dict(grouped)
 
-    def add_user_topics(self, data: AddTopic):
+    def add_user_topics(self, topics: List[Topic], user_id: int | None = None):
+
+        id = user_id or self.current_user.sub
         user = self.session.exec(
-            select(User).where(User.public_id == self.current_user.sub)
+            select(User).where(User.public_id == id)
         ).first()
 
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
+        
 
-        for topic in data.topics:
+        topic_ids = [topic.id for topic in topics]
+
+        for topic_id in topic_ids:
             exists = self.session.exec(
                 select(UserTopicLink).where(
                     UserTopicLink.user_id == user.id,
-                    UserTopicLink.topic_id == topic.id,
+                    UserTopicLink.topic_id == topic_id,
                 )
             ).first()
 
             if not exists:
-                link = UserTopicLink(user_id=user.id, topic_id=topic.id)
+                link = UserTopicLink(user_id=user.id, topic_id=topic_id)
                 self.session.add(link)
 
         self.session.commit()
         self.session.refresh(user)
 
-        access_token = utils.create_access_token(
-            subject=user.public_id, is_profile_completed="true"
-        )
-        return user, access_token
 
+        return user
+    
     def update_user_topics(self, topics: List[Topic]):
         # Fetch the user
         user_id = self.current_user.sub

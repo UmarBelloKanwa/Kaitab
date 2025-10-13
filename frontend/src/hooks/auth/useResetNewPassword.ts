@@ -23,7 +23,7 @@ export default function useResetNewPassword() {
     const [errors, setErrors] = React.useState({ ...main, general: '' });
     const [isSubmitting, setIsSubmitting] = React.useState(false);
 
-    //const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
+    const passwordRegex = /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)(?=.*[\W_]).{8,}$/;
 
     // Password rules for validation box
     const passwordRules = [

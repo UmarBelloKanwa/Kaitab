@@ -31,8 +31,6 @@ class TopicController:
                     "public_id": str(user.public_id),
                     "contact": user.contact,
                     "contact_type": user.contact_type,
-                    "is_verified": user.is_verified,
-                    "is_profile_complete": user.is_profile_complete,
                 },
             },
         )

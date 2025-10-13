@@ -1,8 +1,10 @@
 from sqlmodel import SQLModel, create_engine
-from .config import DATABASE_URL, SUPABASE_KEY, SUPABASE_URL, IS_DEVELOPMENT
+from .config import DATABASE_URL, SUPABASE_KEY, SUPABASE_URL, IS_DEVELOPMENT, UPSTASH_REDIS_REST_TOKEN, UPSTASH_REDIS_REST_URL
 from sqlalchemy.pool import NullPool
 from supabase import Client, create_client
 from typing import Optional
+from upstash_redis import Redis
+from .config import UPSTASH_REDIS_REST_URL, UPSTASH_REDIS_REST_TOKEN
 
 internalErr = ValueError("An internal error occured")
 
@@ -25,3 +27,8 @@ def create_db_and_tables():
 
 def delete_db_tables():
     SQLModel.metadata.drop_all(engine)
+
+redis = Redis(
+    url=UPSTASH_REDIS_REST_URL,
+    token=UPSTASH_REDIS_REST_TOKEN,
+)

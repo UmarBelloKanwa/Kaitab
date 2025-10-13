@@ -1,14 +1,13 @@
 from datetime import datetime, timedelta, timezone
 import random
-from typing import Union, Any, Optional, Dict, Any
+from typing import Union, Any, Dict, Any
 import jwt
-from jwt.exceptions import InvalidTokenError
 from passlib.context import CryptContext
-from .config import ALGORITHM, JWT_REFRESH_SECRET_KEY, JWT_SECRET_KEY
+from app.core.config import ALGORITHM, JWT_REFRESH_SECRET_KEY, JWT_SECRET_KEY, IS_PRODUCTION
 from fastapi import HTTPException, status
 from .schemas import AuthFlowPayload, CurrentUser
-from .config import IS_PRODUCTION
-from .constants import IsProfileCompleted
+from app.core.database import redis
+
 
 AUTH_FLOW_EXPIRES_MINUTES = 120  # 2 hours
 ACCESS_TOKEN_EXPIRE_MINUTES = 30  # 30 minutes
@@ -64,14 +63,11 @@ def hash_password(password: str) -> str:
 
 
 # Access Token
-def create_access_token(
-    subject: Union[str, Any], is_profile_completed: IsProfileCompleted
-) -> dict:
+def create_access_token(subject: Union[str, Any]) -> dict:
     expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode = {
         "exp": expire,
         "sub": str(subject),
-        "is_profile_completed": str(is_profile_completed),
     }
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=ALGORITHM)
     return auth_jwt_dict(
@@ -94,26 +90,24 @@ def decode_jwt(token: str, secret=JWT_SECRET_KEY):
     if not token:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid session, an unexpected error occured",
+            detail="No token provided. Please log in.",
         )
     try:
         return jwt.decode(token, secret, algorithms=[ALGORITHM])
-    except jwt.ExpiredSignatureError as e:
+    except jwt.ExpiredSignatureError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Time out, Session expired, Please Log in",
+            detail="Session expired. Please log in again.",
         )
-    except InvalidTokenError as e:
-        print("Invalid token error", e)
+    except jwt.InvalidTokenError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid session, an unexpected error occured",
+            detail="Invalid token. Please log in again.",
         )
-
-    except jwt.PyJWTError as e:
+    except jwt.PyJWTError:
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
-            detail="Invalid session, an unexpected error occured",
+            detail="Could not verify session. Please log in.",
         )
 
 
@@ -126,7 +120,7 @@ def decode_auth_flow_jwt(token: str | None) -> AuthFlowPayload:
     if not token:
         raise err
     token_dict = decode_jwt(token)
-    if not token_dict or "step" not in token_dict:
+    if not token_dict or "next_step" not in token_dict:
         raise err
     return AuthFlowPayload(**token_dict)
 
@@ -152,3 +146,23 @@ def generate_otp(length=6):
     otp = "".join(str(random.randint(0, 9)) for _ in range(length))
     hashed_otp = hash_password(otp)
     return otp, hashed_otp
+
+  
+def store_otp(of: str, sub: str, ex=300): # 5min
+    key =f"{of}-otp:{sub}"
+    num_otp, hashed_otp = generate_otp()
+    redis.set(key, hashed_otp, ex=300) # 5 min.
+    return num_otp
+    
+def verify_otp(of: str, sub:str, code: str):    
+    key =f"{of}-otp:{sub}"
+    stored_hash = redis.get(key)
+    if not stored_hash:
+        raise HTTPException(status_code=400, detail="OTP expired")
+    
+    if not verify_password(plain_password=code, hashed_password=stored_hash):
+        raise HTTPException(status_code=400, detail="Invalid OTP")
+
+    # OTP verified
+    redis.delete(key)
+    return True

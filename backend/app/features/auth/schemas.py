@@ -8,14 +8,29 @@ from pydantic import (
 )
 from pydantic_extra_types.phone_numbers import PhoneNumber
 from typing import Optional, Union
-from .constants import FlowType, AuthStep, ContactType, IsProfileCompleted
+from .constants import FlowType, AuthStep, ContactType
 from datetime import date
+from ..users.schemas import UserInfo
+from ..topics.schemas import AddTopic
 import uuid
 
 
 # Simple email and phone validators
 class EmailValidator(BaseModel):
     email: EmailStr
+
+
+class UserEmail(BaseModel):
+    email: str = Field(..., title="email", description="Email address")
+
+    @field_validator("email", mode="before")
+    @classmethod
+    def validate_contact(cls, v: str) -> str:
+        try:
+            EmailValidator(email=v)
+            return v
+        except Exception:
+            raise ValueError("Invalid email address")
 
 
 class PhoneNumberValidator(BaseModel):
@@ -113,11 +128,16 @@ class UserPassword(BaseModel):
             raise ValueError("Confirm password does not match password.")
         return confirm
 
-
-class UserRequestOtp(UserContact):
-    # Only contact
+class LoginUser(UserPassword, UserEmail) :
     pass
 
+
+class PreUserCreate(AddTopic, UserInfo, LoginUser):
+    pass
+
+
+class UserInCreate(AddTopic, UserInfo, UserEmail):
+    hashed_password: str
 
 class OneTimePassword(BaseModel):
     otp_code: str = Field(
@@ -127,6 +147,13 @@ class OneTimePassword(BaseModel):
         title="One Time Password",
         description="The 6 digits OTP sent to the user's contact.",
     )
+
+class UserCreate(OneTimePassword, PreUserCreate):
+    pass
+
+class UserRequestOtp(UserContact):
+    # Only contact
+    pass
 
 
 class UserRequestLogin(BaseModel):
@@ -141,18 +168,13 @@ class ChangedPasswords(UserPassword):
 # AuthFlow schema
 class AuthFlowPayload(BaseModel):
     flowType: FlowType = Field(..., alias="flow_type")  # flowType: "signup"
-    contact: UserContact  # contact: "um@gma.com"
-    step: AuthStep  # step: "contact"
+    sub: str
+    current_step: AuthStep = Field(..., alias="next_step") 
     exp: int
 
     class Config:
         validate_by_name = True
         extra = "forbid"
-
-    @field_validator("contact", mode="before")
-    def get_contact(cls, value):
-        return UserContact(contact=value)
-
 
 class AuthFlowRequest(AuthFlowPayload):
     pass
@@ -168,11 +190,11 @@ class AuthCookies(BaseModel):
 class UserCookies(BaseModel):
     model_config = {"extra": "ignore"}
 
-    access_token: str
-    refresh_token: str
+    access_token: Optional[str] = None
+    refresh_token: Optional[str] = None
 
 
 class CurrentUser(BaseModel):
     sub: uuid.UUID
-    is_profile_completed: IsProfileCompleted
     exp: int
+

@@ -20,12 +20,7 @@ def get_db_session(
 
 
 def get_user_cookies(request: Request) -> List:
-    access_token = request.cookies.get("access_token")
-    if not access_token:
-        raise HTTPException(
-            status_code=status.HTTP_401_UNAUTHORIZED, detail="Unauthorized request"
-        )
-    current_user: CurrentUser = decode_access_token(access_token)
+    current_user: CurrentUser | None  = request.state.user
     return [current_user, UserCookies(**request.cookies)]
 
 

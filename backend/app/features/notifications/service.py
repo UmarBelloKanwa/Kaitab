@@ -10,7 +10,7 @@ import uuid
 
 class NotificationService:
     def __init__(
-        self, db_session: Session, current_user: CurrentUser, cookies: UserCookies
+        self, db_session: Session, current_user: CurrentUser | None, cookies: UserCookies
     ) -> None:
         self.session = db_session
         self.current_user = current_user

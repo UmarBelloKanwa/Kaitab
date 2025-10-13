@@ -1,7 +1,6 @@
 from pydantic import BaseModel, Field
 from datetime import date
 
-
 class UserInfo(BaseModel):
     full_name: str = Field(
         ...,
@@ -10,4 +9,3 @@ class UserInfo(BaseModel):
     )
     birth_date: date
     # profession_ids: list[int]
-

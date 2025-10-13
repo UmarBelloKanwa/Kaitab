@@ -5,6 +5,7 @@ from fastapi.responses import JSONResponse
 from starlette.status import HTTP_400_BAD_REQUEST, HTTP_500_INTERNAL_SERVER_ERROR
 from app.core.config import FRONTEND_URL, BACKEND_URL
 from app.core.exceptions import BaseAppException
+from .auth import AuthMiddleware
 
 def setup_cors(app: FastAPI):
     origins = [
@@ -96,3 +97,4 @@ def setup_exception_handlers(app: FastAPI):
             HTTP_500_INTERNAL_SERVER_ERROR, "An unexpected error occurred."
         )
 
+    app.add_middleware(AuthMiddleware)

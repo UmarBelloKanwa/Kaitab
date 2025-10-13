@@ -14,12 +14,11 @@ class FlowType(str, Enum):
 
 
 class SignupStep(str, Enum):
-    PASSWORD = f"{FlowType.SIGNUP.value}-password"
-    OTP = f"{FlowType.SIGNUP.value}-otp_step"
+    VERIFY_OTP = f"{FlowType.SIGNUP.value}-verify_otp"
 
 
 class LoginStep(str, Enum):
-    PASSWORD = f"{FlowType.LOGIN.value}-password"
+    VERIFY_OTP = f"{FlowType.LOGIN.value}-verify-otp"
 
 
 class ResetPasswordStep(str, Enum):
@@ -29,9 +28,3 @@ class ResetPasswordStep(str, Enum):
 
 # Union of all possible steps
 AuthStep = Optional[Union[SignupStep, LoginStep, ResetPasswordStep]]
-
-IsProfileCompleted = Literal[
-    "false",  # if there are no full_name, date of birth and professions
-    "yet",  # if there are full_name, date of birth and professions, but no topics
-    "true",  # if there are all of the above
-]
