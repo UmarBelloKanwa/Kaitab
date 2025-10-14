@@ -11,6 +11,7 @@ from .service import NotificationService
 from .dependencies import get_db_session, get_ws_db_session
 from .schemas import NotificationRead, NotificationReadResponse
 
+
 notification_router = APIRouter()
 
 

@@ -33,7 +33,7 @@ class AuthService:
         
     async def login_by_email(self, email: str):
         statement = select(User).where(User.contact == email)
-        user = await self.session.exec(statement)
+        user = self.session.exec(statement)
         user = user.first()
 
         if not user:
@@ -678,20 +678,18 @@ class AuthService:
 
     #     return user
 
-    # def refresh_token(self):
-    #     if not self.cookies or not self.cookies.refresh_token:
-    #         raise exceptions.SESSION_NOT_FOUND_EXCEPTION
+    def refresh_token(self):
+        if not self.cookies or not self.cookies.refresh_token:
+            raise exceptions.SESSION_NOT_FOUND_EXCEPTION
 
-    #     payload = utils.decode_refresh_token(self.cookies.refresh_token)
-    #     user_id = payload.get("sub")
+        payload = utils.decode_refresh_token(self.cookies.refresh_token)
+        user_id = payload.get("sub")
 
-    #     statement = select(User).where(User.public_id == user_id)
-    #     user = self.session.exec(statement).first()
+        statement = select(User).where(User.public_id == user_id)
+        user = self.session.exec(statement).first()
 
-    #     if user is None:
-    #         raise ValueError("User is not found.")
+        if user is None:
+            raise ValueError("User is not found.")
 
-    #     new_access_token = utils.create_access_token(
-    #         subject=user_id, is_profile_completed=user.is_profile_complete
-    #     )
-    #     return new_access_token
+        new_access_token = utils.create_access_token(subject=user_id)
+        return new_access_token

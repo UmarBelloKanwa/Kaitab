@@ -1,7 +1,7 @@
 from fastapi import HTTPException, status, UploadFile, File
 from sqlmodel import Session, select, col
 from ..auth.schemas import CurrentUser, UserCookies, UserInCreate
-from .schemas import UserInfo
+from .schemas import UserInfo, UserProfileResponse
 from .models import (
     User,
     # Profession
@@ -44,7 +44,7 @@ class UserService:
         self.session.commit()
         self.session.refresh(user)
 
-        topic_service.add_user_topics(topics=data.topics, user_id=user.id)
+        topic_service.add_user_topics(topics=data.topics, user_public_id=user.public_id)
 
         notification = NotificationService(
             db_session=self.session,
@@ -53,6 +53,7 @@ class UserService:
         )
 
         await notification.create_notification(
+            user_public_id=user.public_id,
             title="Kaitab",
             message="Welcome to Kaitab!",
             payload=[
@@ -106,10 +107,17 @@ class UserService:
 
         return user
 
-    async def get_user_profile(self, user_public_id: UUID | None = None):
-        id = user_public_id or self.current_user.sub
-        select_user = select(User).where(User.public_id == id)
+    async def get_user_profile(self) -> UserProfileResponse:
+        public_user_id = self.current_user.sub
+        
+        select_user = select(User).where(User.public_id == public_user_id)
         user = self.session.exec(select_user).first()
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
-        return user
+        
+        return UserProfileResponse(
+            full_name=user.full_name,
+            contact=user.contact,
+            birth_date=user.birth_date,
+            public_id=str(user.public_id) 
+        )

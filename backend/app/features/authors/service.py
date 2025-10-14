@@ -46,7 +46,7 @@ class AuthorService:
         existing_profile = self.session.exec(statement).first()
 
         if existing_profile:
-            raise HTTPException(status_code=400, detail="Author profile already exists")
+            return existing_profile
 
         if not user.full_name or not user.contact or not user.birth_date:
             raise HTTPException(

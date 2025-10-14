@@ -1,4 +1,4 @@
-from fastapi import Request, HTTPException, status
+from fastapi import Request
 from starlette.middleware.base import BaseHTTPMiddleware
 from app.features.auth.utils import decode_access_token
 from .config import ALGORITHM, JWT_REFRESH_SECRET_KEY, JWT_SECRET_KEY

@@ -6,6 +6,7 @@ from ..users.models import User
 from .models import Topic, UserTopicLink, Category
 from .schemas import AddTopic
 from typing import List
+from uuid import UUID
 
 
 class TopicService:
@@ -31,11 +32,11 @@ class TopicService:
 
         return dict(grouped)
 
-    def add_user_topics(self, topics: List[Topic], user_id: int | None = None):
+    def add_user_topics(self, topics: List[Topic], user_public_id: UUID | None = None):
 
-        id = user_id or self.current_user.sub
+        uu_id = user_public_id or self.current_user.sub
         user = self.session.exec(
-            select(User).where(User.public_id == id)
+            select(User).where(User.public_id == uu_id)
         ).first()
 
         if not user:

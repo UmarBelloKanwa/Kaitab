@@ -17,7 +17,7 @@ class TopicController:
         data = self.service.search_user_topics(query)
         return JSONResponse(
             status_code=status.HTTP_200_OK,
-            content={"message": "Topics fetched successfully", "data": data},
+            content=data,
         )
 
     @topic_router.post("/add-topic")

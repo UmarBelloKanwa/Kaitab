@@ -22,8 +22,8 @@ class AuthController:
     service: AuthService = Depends(get_db_session)
 
     @auth_router.post("/login/email")
-    def login_by_email(self, email: UserEmail):
-        auth_flow = self.service.login_by_email(email.email)
+    async def login_by_email(self, email: UserEmail):
+        auth_flow = await self.service.login_by_email(email.email)
         response = JSONResponse(
             status_code=200, content={"message": "Contact received successfully."}
         )
@@ -293,13 +293,13 @@ class AuthController:
 
     #     return response
 
-    # @auth_router.post("/refresh")
-    # def refresh_token(self):
-    #     new_access_token = self.service.refresh_token()
+    @auth_router.post("/refresh")
+    def refresh_token(self):
+        new_access_token = self.service.refresh_token()
 
-    #     response = JSONResponse(
-    #         status_code=status.HTTP_200_OK,
-    #         content={"message": "Access token refreshed"},
-    #     )
-    #     response.set_cookie(**new_access_token)  # sends new cookie
-    #     return response
+        response = JSONResponse(
+            status_code=status.HTTP_200_OK,
+            content={"message": "Access token refreshed"},
+        )
+        response.set_cookie(**new_access_token)  # sends new cookie
+        return response

@@ -9,3 +9,12 @@ class UserInfo(BaseModel):
     )
     birth_date: date
     # profession_ids: list[int]
+
+class UserProfileResponse(BaseModel):
+    full_name: str
+    contact: str
+    birth_date: date
+    public_id: str
+
+    class Config:
+        from_attributes = True

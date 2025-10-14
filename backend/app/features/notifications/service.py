@@ -63,7 +63,7 @@ class NotificationService:
         self.session.refresh(notification)
 
         notification_dict: dict = notification.model_dump()
-        websocket = active_connections.get(self.current_user.sub)
+        websocket = active_connections.get(user_public_id)
         if websocket:
             try:
                 safe_notification = jsonable_encoder(

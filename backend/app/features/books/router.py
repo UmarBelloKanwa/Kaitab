@@ -10,6 +10,7 @@ from .schemas import (
 from .service import BookService
 from .dependencies import get_db_session
 from typing import List
+from app.core.auth import get_user
 import uuid
 
 
@@ -32,6 +33,7 @@ class BookController:
         file: UploadFile = File(...),
         cover_photo: UploadFile = File(...),
         main_photo: UploadFile = File(...),
+        user= Depends(get_user),
     ):
         await self.service.check_then_publish(
             background_tasks,

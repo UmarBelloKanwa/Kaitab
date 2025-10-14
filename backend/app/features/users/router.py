@@ -6,10 +6,10 @@ from fastapi import (
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
 from .service import UserService
-from .schemas import UserInfo
+from .schemas import UserProfileResponse
 from .dependencies import get_db_session
 from uuid import UUID
-import json
+from app.core.auth import get_user
 
 user_router = APIRouter()
 
@@ -29,6 +29,6 @@ class UserController:
         user = await self.service.get_user_profile(user_public_id=user_public_id)
         return {"user": user}
 
-    @user_router.get("/me")
-    async def get_current_user(self):
+    @user_router.get("/me", response_model=UserProfileResponse)
+    async def get_current_user(self, user=Depends(get_user)):
         return await self.service.get_user_profile()
