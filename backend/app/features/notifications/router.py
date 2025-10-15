@@ -10,7 +10,7 @@ from typing import List
 from .service import NotificationService
 from .dependencies import get_db_session, get_ws_db_session
 from .schemas import NotificationRead, NotificationReadResponse
-
+from app.core.auth import get_user
 
 notification_router = APIRouter()
 
@@ -23,14 +23,14 @@ class NotificationRouter:
     @notification_router.get(
         "/user-notifications", response_model=List[NotificationRead]
     )
-    async def get_notifications(self):
+    async def get_notifications(self, user=Depends(get_user)):
         # Get all notifications
         return await self.service.get_notifications()
 
     @notification_router.post(
         "/read/{notification_id}", response_model=NotificationReadResponse
     )
-    async def mark_as_read(self, notification_id: str):
+    async def mark_as_read(self, notification_id: str, user=Depends(get_user)):
         # Mark a single notification as read.
         updated = await self.service.mark_as_read(notification_id)
         if not updated:
@@ -40,7 +40,7 @@ class NotificationRouter:
         return {"success": True, "id": notification_id}
 
     @notification_router.post("/read-all")
-    async def mark_all_as_read(self):
+    async def mark_all_as_read(self, user=Depends(get_user)):
         # Mark all notifications as read
         await self.service.mark_all_as_read()
         return {"success": True}

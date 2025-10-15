@@ -63,11 +63,13 @@ def hash_password(password: str) -> str:
 
 
 # Access Token
-def create_access_token(subject: Union[str, Any]) -> dict:
+def create_access_token(subject: Union[str, Any], contact: str, full_name: str) -> dict:
     expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode = {
         "exp": expire,
         "sub": str(subject),
+        "contact": contact,
+        "name": full_name
     }
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=ALGORITHM)
     return auth_jwt_dict(

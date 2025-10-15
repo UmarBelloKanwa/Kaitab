@@ -196,5 +196,7 @@ class UserCookies(BaseModel):
 
 class CurrentUser(BaseModel):
     sub: uuid.UUID
+    contact: str
+    name: str
     exp: int
 

@@ -81,7 +81,11 @@ class AuthService:
                 ],
             )
                 
-        access_token = utils.create_access_token(subject=user.public_id)
+        access_token = utils.create_access_token(
+            subject=user.public_id,
+            full_name=user.full_name,
+            contact=user.contact
+        )
         refresh_token = utils.create_refresh_token(subject=user.public_id)
 
         return (user, access_token, refresh_token)
@@ -112,7 +116,11 @@ class AuthService:
                 ],
             )
 
-        access_token = utils.create_access_token(subject=user.public_id)
+        access_token = utils.create_access_token(
+            subject=user.public_id,
+            full_name=user.full_name,
+            contact=user.contact
+        )
         refresh_token = utils.create_refresh_token(subject=user.public_id)
         return (user, access_token, refresh_token)
   
@@ -174,7 +182,11 @@ class AuthService:
         user = await user_service.create_user(data=user_data)
         
                 
-        access_token = utils.create_access_token(subject=user.public_id)
+        access_token = utils.create_access_token(
+            subject=user.public_id,
+            full_name=user.full_name,
+            contact=user.contact
+        )
         refresh_token = utils.create_refresh_token(subject=user.public_id)
 
         return (user, access_token, refresh_token)
@@ -691,5 +703,9 @@ class AuthService:
         if user is None:
             raise ValueError("User is not found.")
 
-        new_access_token = utils.create_access_token(subject=user_id)
+        new_access_token = utils.create_access_token(
+            subject=user_id,
+            full_name=user.full_name,
+            contact=user.contact
+        )
         return new_access_token
