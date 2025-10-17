@@ -16,9 +16,7 @@ if TYPE_CHECKING:
 class Book(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     slug: str = Field(index=True, unique=True, nullable=False)
-    public_id: uuid.UUID = Field(
-        default_factory=uuid.uuid4, index=True, unique=True, nullable=False
-    )
+    public_id: uuid.UUID = Field(index=True, unique=True, nullable=False) # default_factory=uuid.uuid4
 
     author: str = Field(..., min_length=3)
     author_public_id: uuid.UUID = Field(
@@ -31,7 +29,6 @@ class Book(SQLModel, table=True):
 
     chapters: Mapped[List["BookChapter"]] = Relationship(back_populates="book")
 
-    file_url: str = Field(nullable=False)
     cover_photo_url: str = Field(nullable=False)
     main_photo_url: str = Field(nullable=False)
     name: str = Field(nullable=False)

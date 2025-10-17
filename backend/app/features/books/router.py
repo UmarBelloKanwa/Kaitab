@@ -55,9 +55,9 @@ class BookController:
         )
 
   
-    @book_router.get("/{bookname}", response_model=dict)
-    async def get_book_by_name_slug(self, bookname: str):
-        book = await self.service.get_book_by_name_slug(bookname)
+    @book_router.get("/{slug}", response_model=dict)
+    async def get_book_by_name_slug(self, slug: str):
+        book = await self.service.get_book_by_name_slug(slug=slug)
         return book
 
     @book_router.get("/{slug}/chapters", response_model=List[BookChapterOut])

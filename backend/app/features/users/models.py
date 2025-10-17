@@ -1,7 +1,8 @@
-from sqlmodel import SQLModel, Field, Relationship
+from sqlmodel import SQLModel, Field, Relationship, Column, Enum as SQLAEnum
 from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime, date
 from ..topics.models import Topic, UserTopicLink
+from .constants import UserBuckets
 import uuid
 
 
@@ -26,6 +27,10 @@ class User(SQLModel, table=True):
     full_name: Optional[str] = Field(default=None, max_length=100)
     birth_date: Optional[date] = Field(default=None)
    
+    # Relationship
+    files: List["UserFile"] = Relationship(
+        back_populates="user"
+    )
     topics: List[Topic] = Relationship(back_populates="users", link_model=UserTopicLink)
     comments: List["BookComment"] = Relationship(back_populates="user")
     chapter_comments: List["BookChapterComment"] = Relationship(back_populates="user")
@@ -35,3 +40,18 @@ class User(SQLModel, table=True):
     def contact_type(self) -> str:
         return "email" if "@" in self.contact else "phone"
 
+class UserFile(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    user_public_id: uuid.UUID = Field(foreign_key="user.public_id")
+    bucket: UserBuckets = Field(sa_column=Column(SQLAEnum(UserBuckets), nullable=False))
+    path: str = Field(
+        ...,
+        # pattern=rf"^({'|'.join([b.value for b in UserBuckets])})/",
+        description="Path must start with one of the enum members (e.g. 'public-assets/books/...')."
+    )
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+
+    # Relationship back to User
+    user: Optional[User] = Relationship(
+        back_populates="files"
+    )

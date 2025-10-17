@@ -30,6 +30,8 @@ from app.features.notifications.service import NotificationService
 from app.core.config import FRONTEND_URL
 from ..authors.service import AuthorService
 import tempfile, os, json, asyncio
+from ..users.constants import UserBuckets
+from ..users.models import UserFile
 
 
 class BookService:
@@ -49,24 +51,51 @@ class BookService:
         if not supabase:
             raise ValueError("An internal error occured")
 
-        self.bucket = supabase.storage.from_("books")
+        self.public_bucket = supabase.storage.from_(UserBuckets.PUBLIC_ASSETS)
+        self.private_bucket = supabase.storage.from_(UserBuckets.PRIVATE_ASSETS)
 
     async def upload_file_get_url(
         self,
+        bucket_name: UserBuckets,
         path: str,
         file: bytes,
         file_options={"content-type": "auto"},
     ) -> str:
-        res = self.bucket.upload(
-            path=path,
-            file=file,
-            file_options=file_options,
+        # choose correct bucket
+        bucket = (
+            self.public_bucket
+            if bucket_name == UserBuckets.PUBLIC_ASSETS
+            else self.private_bucket
         )
+
+        # upload the file
+        res = bucket.upload(path=path, file=file, file_options=file_options)
         if not res:
             raise Exception("Upload failed, please try again")
 
-        public_url = self.bucket.get_public_url(path)
-        return public_url
+        url = None
+        
+        # For public bucket → return permanent public URL
+        if bucket_name == UserBuckets.PUBLIC_ASSETS:
+            url = bucket.get_public_url(path)
+        
+        user_file = UserFile(
+            bucket=bucket_name,
+            user_public_id=self.current_user.sub,
+            path=path,
+        )
+        
+        self.session.add(user_file)
+        self.session.flush()
+
+        return url if url else path
+
+    def get_file_url(self, bucket_name: UserBuckets, path: str, expires_in=3600) -> str: # Expires in 1 hour
+        if bucket_name == UserBuckets.PUBLIC_ASSETS:
+            return self.public_bucket.get_public_url(path)
+        if bucket_name == UserBuckets.PRIVATE_ASSETS:
+            return self.private_bucket.create_signed_url(path, expires_in).get("signedURL")
+
 
     async def replace_image_src(self, book_json: dict, storage_path: str):
         for chapter in book_json.get("chapters", []):
@@ -107,8 +136,9 @@ class BookService:
 
         book_extension = book_data.file_name.split(".")[-1]
         user_public_id = self.current_user.sub
-        book_public_id = f"{uuid4()}.{book_extension}"
-        storage_path = f"{user_public_id}/{book_public_id}"
+
+        book_public_id = f"{uuid4()}" # I want book public id to be same with db book public id
+        storage_path = f"{user_public_id}/books/{book_public_id}.{book_extension}"
 
         filename = book_data.file_name
 
@@ -118,9 +148,7 @@ class BookService:
             with open(temp_file_path, "wb") as f:
                 f.write(book_data_files.pdf_file)
 
-            print("No", "before call")
             book_json = book_to_json(temp_file_path, tmp_dir)
-            print("Yes", "After call.")
 
             if not book_json:
                 raise BaseAppException(
@@ -134,21 +162,28 @@ class BookService:
                 )
 
             book_json = await self.replace_image_src(book_json, storage_path)
-            print("Yes", "After call. of replace images")
 
         file_ext = get_file_extension(book_data.file_name)
-        file_url: str = await self.upload_file_get_url(
-            f"{storage_path}/book.{file_ext}", book_data_files.pdf_file
+        book_pdf_file_path = f"{storage_path}/book.{file_ext}", 
+        
+        await self.upload_file_get_url(
+            path=book_pdf_file_path,
+            file=book_data_files.pdf_file, 
+            bucket_name= UserBuckets.PRIVATE_ASSETS
         )
 
         cover_ext = get_file_extension(book_data.cover_photo_name)
         cover_photo_url: str = await self.upload_file_get_url(
-            f"{storage_path}/cover_photo.{cover_ext}", book_data_files.cover_photo
+            path=f"{storage_path}/cover_photo.{cover_ext}", 
+            file=book_data_files.cover_photo,
+            bucket_name= UserBuckets.PUBLIC_ASSETS
         )
 
         main_ext = get_file_extension(book_data.main_photo_name)
         main_photo_url: str = await self.upload_file_get_url(
-            f"{storage_path}/main_photo.{main_ext}", book_data_files.main_photo
+            f"{storage_path}/main_photo.{main_ext}", 
+            book_data_files.main_photo,
+            bucket_name=UserBuckets.PUBLIC_ASSETS
         )
 
         # Convert IDs to integers safely
@@ -173,9 +208,9 @@ class BookService:
 
         # Create and save the Book model
         book = Book(
+            public_id=book_public_id,
             slug=book_data.slug,
             description=book_data.description,
-            file_url=str(file_url),
             chapters=[],  # Will add chapters later
             cover_photo_url=str(cover_photo_url),
             main_photo_url=str(main_photo_url),
@@ -185,12 +220,14 @@ class BookService:
             author_public_id=author.public_id,
             user_public_id=self.current_user.sub,
         )
+
         # Add custom topics to the book
         for t in custom_topics:
             book.custom_topics.append(
                 {"name": t.name, "category": t.category, "is_custom": True}
             )
-
+        
+       
         # 🔑 Flush so book.id is available
         self.session.add(book)
         self.session.flush()
@@ -327,8 +364,8 @@ class BookService:
 
         return True
 
-    async def get_book_by_name_slug(self, bookname: str):
-        statement = select(Book).where(Book.slug == bookname)
+    async def get_book_by_name_slug(self, slug: str):
+        statement = select(Book).where(Book.slug == slug)
 
         book = self.session.exec(statement).first()
 

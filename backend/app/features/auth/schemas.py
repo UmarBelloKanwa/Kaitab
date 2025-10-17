@@ -195,8 +195,7 @@ class UserCookies(BaseModel):
 
 
 class CurrentUser(BaseModel):
+    model_config = {"extra": "forbid"}
     sub: uuid.UUID
-    contact: str
-    name: str
     exp: int
 

@@ -10,7 +10,7 @@ from app.core.database import redis
 
 
 AUTH_FLOW_EXPIRES_MINUTES = 120  # 2 hours
-ACCESS_TOKEN_EXPIRE_MINUTES = 30  # 30 minutes
+ACCESS_TOKEN_EXPIRE_MINUTES = 60  # 60 minutes (1 hour)
 REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 30  # 30 days
 
 pwd_context = CryptContext(schemes=["bcrypt"])
@@ -63,13 +63,11 @@ def hash_password(password: str) -> str:
 
 
 # Access Token
-def create_access_token(subject: Union[str, Any], contact: str, full_name: str) -> dict:
+def create_access_token(subject: Union[str, Any]) -> dict:
     expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode = {
         "exp": expire,
         "sub": str(subject),
-        "contact": contact,
-        "name": full_name
     }
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=ALGORITHM)
     return auth_jwt_dict(
