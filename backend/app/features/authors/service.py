@@ -28,7 +28,7 @@ class AuthorService:
 
     def get_author(self):
         statement = select(AuthorProfile).where(
-            AuthorProfile.public_id == self.current_user.sub
+            AuthorProfile.user_public_id == self.current_user.sub
         )
         author = self.session.exec(statement).first()
         return author
@@ -41,7 +41,7 @@ class AuthorService:
             raise HTTPException(status_code=404, detail="User not found")
 
         statement = select(AuthorProfile).where(
-            AuthorProfile.public_id == self.current_user.sub
+            AuthorProfile.user_public_id == self.current_user.sub
         )
         existing_profile = self.session.exec(statement).first()
 

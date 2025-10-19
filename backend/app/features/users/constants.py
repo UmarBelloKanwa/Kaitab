@@ -10,5 +10,5 @@ professions_data = ["author", "student", "learner", "educator"]
 
 class UserBuckets(str, Enum):
     PRIVATE_ASSETS = "private-assets"
-    PUBLIC_ASSETS = "private-assets"
+    PUBLIC_ASSETS = "public-assets"
 

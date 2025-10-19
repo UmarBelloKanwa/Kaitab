@@ -32,6 +32,7 @@ from ..authors.service import AuthorService
 import tempfile, os, json, asyncio
 from ..users.constants import UserBuckets
 from ..users.models import UserFile
+import json
 
 
 class BookService:
@@ -51,8 +52,15 @@ class BookService:
         if not supabase:
             raise ValueError("An internal error occured")
 
-        self.public_bucket = supabase.storage.from_(UserBuckets.PUBLIC_ASSETS)
-        self.private_bucket = supabase.storage.from_(UserBuckets.PRIVATE_ASSETS)
+        self.public_bucket = supabase.storage.from_(UserBuckets.PUBLIC_ASSETS.value)
+        self.private_bucket = supabase.storage.from_(UserBuckets.PRIVATE_ASSETS.value)
+
+        self.author_service = AuthorService(
+            db_session=self.session,
+            current_user=self.current_user,
+            cookies=self.cookies,
+        )
+
 
     async def upload_file_get_url(
         self,
@@ -138,7 +146,7 @@ class BookService:
         user_public_id = self.current_user.sub
 
         book_public_id = f"{uuid4()}" # I want book public id to be same with db book public id
-        storage_path = f"{user_public_id}/books/{book_public_id}.{book_extension}"
+        storage_path = f"users/{user_public_id}/books/{book_public_id}.{book_extension}"
 
         filename = book_data.file_name
 
@@ -163,8 +171,23 @@ class BookService:
 
             book_json = await self.replace_image_src(book_json, storage_path)
 
+        # Store the book json, pdf
+        # Convert dict to JSON bytes
+        book_json_bytes = json.dumps(book_json, ensure_ascii=False, indent=2).encode("utf-8")
+
+        # Define the JSON file path
+        book_json_file_path = f"{storage_path}/book.json"
+
+        # Upload to Supabase (private)
+        await self.upload_file_get_url(
+            path=book_json_file_path,
+            file=book_json_bytes,
+            bucket_name=UserBuckets.PRIVATE_ASSETS,  
+            file_options={"content-type": "application/json"}
+        )
+
         file_ext = get_file_extension(book_data.file_name)
-        book_pdf_file_path = f"{storage_path}/book.{file_ext}", 
+        book_pdf_file_path = f"{storage_path}/book.{file_ext}"
         
         await self.upload_file_get_url(
             path=book_pdf_file_path,
@@ -181,8 +204,8 @@ class BookService:
 
         main_ext = get_file_extension(book_data.main_photo_name)
         main_photo_url: str = await self.upload_file_get_url(
-            f"{storage_path}/main_photo.{main_ext}", 
-            book_data_files.main_photo,
+            path=f"{storage_path}/main_photo.{main_ext}", 
+            file=book_data_files.main_photo,
             bucket_name=UserBuckets.PUBLIC_ASSETS
         )
 
@@ -194,17 +217,11 @@ class BookService:
         existing_topics: List[Topic] = list(self.session.exec(statement).all())
 
         # Ensure author profile exists
-        author_service = AuthorService(
-            db_session=self.session,
-            current_user=self.current_user,
-            cookies=self.cookies,
-        )
-
-        author = author_service.get_author()
+        author = self.author_service.get_author()
 
         if not author:
             # Create a basic author profile if not exists
-            author = author_service.create_author_profile()
+            author = self.author_service.create_author_profile()
 
         # Create and save the Book model
         book = Book(
@@ -216,7 +233,7 @@ class BookService:
             main_photo_url=str(main_photo_url),
             name=book_data.book_name,
             topics=existing_topics,
-            author=book_data.author,
+            # author_name=book_data.author,
             author_public_id=author.public_id,
             user_public_id=self.current_user.sub,
         )
@@ -365,17 +382,56 @@ class BookService:
         return True
 
     async def get_book_by_name_slug(self, slug: str):
-        statement = select(Book).where(Book.slug == slug)
-
+        statement = (
+            select(Book)
+            .where(Book.slug == slug)
+            .options(selectinload(Book.author))
+            .options(selectinload(Book.topics))
+            .options(selectinload(Book.followers))
+        )
         book = self.session.exec(statement).first()
 
         if not book:
             raise ValueError("No book found")
 
+        # Convert to dict manually to include topics
         book_dict = book.model_dump()
+        book_dict["topics"] = [topic.name for topic in book.topics]
+        book_dict["custom_topics"] = [topic["name"] for topic in book.custom_topics]
+        book_dict["followers_count"] = len(book.followers)
+        
+        book_dict["can_follow"] = True
+        book_dict["is_following"] = False
+
+        if self.current_user:
+            book_dict["can_follow"] = self.current_user.sub != book.user_public_id
+            book_dict["is_following"] = self.is_following(book.public_id)
+        
+         # Author
+        if book.author:
+            book_dict["author"] = {
+                "public_id": book.author.public_id,
+                "name": book.author.name,
+                # "bio": book.author.about_self,
+                "profile_photo_url": book.author.profile_picture,
+                # "username": book.author.username,
+            }
 
         book_dict.pop("id", None)
+        
         return book_dict
+    
+    def is_following(self, book_public_id: UUID) -> bool:
+        statement = (
+            select(BookFollower)
+            .where(
+                BookFollower.book_public_id == book_public_id,
+                BookFollower.user_public_id == self.current_user.sub,
+            )
+        )
+        result = self.session.exec(statement).first()
+        return result is not None
+
 
     async def get_book_chapters(self, slug: str, limit: int = 10, offset: int = 0):
         # Fetch book with chapters preloaded

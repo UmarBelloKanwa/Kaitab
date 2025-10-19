@@ -11,6 +11,7 @@ if TYPE_CHECKING:
     from ..topics.models import Topic
     from ..users.models import User
     from ..posts.models import BookPost
+    from ..authors.models import AuthorProfile
 
 
 class Book(SQLModel, table=True):
@@ -18,7 +19,7 @@ class Book(SQLModel, table=True):
     slug: str = Field(index=True, unique=True, nullable=False)
     public_id: uuid.UUID = Field(index=True, unique=True, nullable=False) # default_factory=uuid.uuid4
 
-    author: str = Field(..., min_length=3)
+    # author_name: str = Field(..., min_length=3)
     author_public_id: uuid.UUID = Field(
         foreign_key="authorprofile.public_id", nullable=False
     )  # author of the book
@@ -47,6 +48,8 @@ class Book(SQLModel, table=True):
 
     followers: List["BookFollower"] = Relationship(back_populates="book")
     posts: List["BookPost"] = Relationship(back_populates="book")
+    author: "AuthorProfile" = Relationship(back_populates="books")
+
 
 
 class BookFollower(SQLModel, table=True):

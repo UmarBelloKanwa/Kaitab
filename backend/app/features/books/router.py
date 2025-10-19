@@ -70,14 +70,14 @@ class BookController:
         return await self.service.get_book_chapters(slug, limit, offset)
 
     @book_router.post("/follow/{book_public_id}")
-    async def follow_book(self, book_public_id: uuid.UUID):
+    async def follow_book(self, book_public_id: uuid.UUID, user= Depends(get_user)):
         follow = await self.service.follow_book(book_public_id)
         return {"status": "success", "follow": follow}
 
     @book_router.delete("/unfollow/{book_public_id}")
-    async def unfollow_book(self, book_public_id: uuid.UUID):
+    async def unfollow_book(self, book_public_id: uuid.UUID, user= Depends(get_user)):
         result = await self.service.unfollow_book(book_public_id)
-        return {"status": "success", **result}
+        return {"status": "success"}
 
     @book_router.get("/{book_public_id}/followers")
     async def get_followers(self, book_public_id: uuid.UUID):
