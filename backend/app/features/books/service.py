@@ -8,7 +8,6 @@ from .schemas import (
     BookChapterOut,
     BookCommentCreate,
     BookChapterCommentCreate,
-    ReactionCreate,
 )
 from .models import (
     Book,
@@ -32,6 +31,7 @@ from ..authors.service import AuthorService
 import tempfile, os, json, asyncio
 from ..users.constants import UserBuckets
 from ..users.models import UserFile
+from .constants import ReactionType
 import json
 
 
@@ -227,6 +227,7 @@ class BookService:
         book = Book(
             public_id=book_public_id,
             slug=book_data.slug,
+            extra_metadata=book_json.get("metadata", {}),
             description=book_data.description,
             chapters=[],  # Will add chapters later
             cover_photo_url=str(cover_photo_url),
@@ -432,27 +433,112 @@ class BookService:
         result = self.session.exec(statement).first()
         return result is not None
 
-
-    async def get_book_chapters(self, slug: str, limit: int = 10, offset: int = 0):
-        # Fetch book with chapters preloaded
+    async def get_chapter(self, chapter_public_id: UUID):
         statement = (
-            select(Book)
-            .where(Book.slug == slug)
+            select(BookChapter)
+            .where(BookChapter.public_id == chapter_public_id)
             .options(
-                selectinload(Book.chapters).selectinload(BookChapter.comments),
-                selectinload(Book.chapters).selectinload(BookChapter.reactions),
+                selectinload(BookChapter.book).selectinload(Book.author)
+                .selectinload(BookChapter.reactions)
             )
         )
-        book = self.session.exec(statement).first()
+
+        chapter = self.session.exec(statement).first()
+        if not chapter:
+            raise ValueError("Chapter is not found") 
+        
+        reaction_counts = len(chapter.reactions)
+        data =  chapter.model_dump(exclude=["id"])
+        data["reaction_counts"] = reaction_counts
+
+        if self.curret_user:
+            data["liked_by_user"] = any(
+                reaction.user_public_id == self.current_user.sub
+                and str(reaction.reaction_type) == ReactionType.LIKE
+                for reaction in chapter.reactions
+            )
+        else:
+            data["liked_by_user"] = False
+        
+        return data
+    
+    async def get_book_chapters(
+        self,
+        slug: str,
+        limit: int = 10,
+        offset: int = 0,
+    ):
+        user_public_id = self.current_user.sub
+
+        # Fetch the book
+        book_stmt = select(Book).where(Book.slug == slug)
+        book = self.session.exec(book_stmt).first()
         if not book:
             raise HTTPException(404, detail="Book not found")
 
-        # Paginate chapters
-        chapters = book.chapters[offset : offset + limit]
+        # Subquery to count reactions per chapter
+        reaction_counts_subq = (
+            select(
+                BookChapterReaction.chapter_public_id,
+                func.count(BookChapterReaction.id).label("reaction_count"),
+            )
+            .group_by(BookChapterReaction.chapter_public_id)
+            .subquery()
+        )
 
-        # Convert to schema
-        return [BookChapterOut.model_validate(ch) for ch in chapters]
+        # Subquery to count comments per chapter
+        comment_counts_subq = (
+            select(
+                BookChapterComment.chapter_public_id,
+                func.count(BookChapterComment.id).label("comment_count"),
+            )
+            .group_by(BookChapterComment.chapter_public_id)
+            .subquery()
+        )
 
+        # Subquery to check if the current user reacted
+        user_likes_subq = (
+            select(BookChapterReaction.chapter_public_id)
+            .where(BookChapterReaction.user_public_id == user_public_id)
+            .subquery()
+        )
+
+        # Fetch chapters with counts and liked status
+        statement = (
+            select(
+                BookChapter,
+                reaction_counts_subq.c.reaction_count,
+                comment_counts_subq.c.comment_count,
+                (BookChapter.public_id.in_(select(user_likes_subq.c.chapter_public_id))).label("liked_by_user"),
+            )
+            .where(BookChapter.book_public_id == book.public_id)
+            .outerjoin(
+                reaction_counts_subq,
+                BookChapter.public_id == reaction_counts_subq.c.chapter_public_id,
+            )
+            .outerjoin(
+                comment_counts_subq,
+                BookChapter.public_id == comment_counts_subq.c.chapter_public_id,
+            )
+            .offset(offset)
+            .limit(limit)
+        )
+
+        results = []
+        for row in self.session.exec(statement):
+            chapter, reaction_count, comment_count, liked_by_user = row
+            ch_data = chapter.model_dump(exclude=["id", "reactions", "comments"])
+            ch_data["reaction_count"] = reaction_count or 0
+            ch_data["comment_count"] = comment_count or 0
+            ch_data["liked_by_user"] = bool(liked_by_user)
+            results.append(ch_data)
+        
+        import json
+
+        print(json.dumps(results, indent=2, default=str))
+        
+        return results
+    
     async def follow_book(self, book_public_id: UUID):
         # 1. Ensure the book exists
         book = self.session.exec(
@@ -696,12 +782,12 @@ class BookService:
 
         return comments
 
-    async def add_or_update_reaction(self, reaction: ReactionCreate):
+    async def add_like_reaction(self, chapter_public_id: UUID):
         user_public_id = self.current_user.sub
         # 1. Check if chapter exists
         chapter = self.session.exec(
             select(BookChapter).where(
-                BookChapter.public_id == reaction.chapter_public_id
+                BookChapter.public_id == chapter_public_id
             )
         ).first()
         if not chapter:
@@ -710,22 +796,19 @@ class BookService:
         # 2. Check if user already reacted
         existing_reaction = self.session.exec(
             select(BookChapterReaction).where(
-                BookChapterReaction.chapter_public_id == reaction.chapter_public_id,
+                BookChapterReaction.chapter_public_id == chapter_public_id,
                 BookChapterReaction.user_public_id == user_public_id,
             )
         ).first()
 
-        if existing_reaction:
-            # update reaction type if different
-            if existing_reaction.reaction_type != reaction.type:
-                existing_reaction.reaction_type = reaction.type
-                self.session.add(existing_reaction)
+        if existing_reaction: return
+        
         else:
             # create new reaction
             new_reaction = BookChapterReaction(
-                chapter_public_id=reaction.chapter_public_id,
+                chapter_public_id=chapter_public_id,
                 user_public_id=user_public_id,
-                reaction_type=reaction.type,
+                reaction_type=ReactionType.LIKE,
             )
             self.session.add(new_reaction)
 

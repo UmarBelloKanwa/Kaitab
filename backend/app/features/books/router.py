@@ -59,13 +59,19 @@ class BookController:
     async def get_book_by_name_slug(self, slug: str):
         book = await self.service.get_book_by_name_slug(slug=slug)
         return book
-
+    
+    @book_router.get("/chapter/{public_id}")
+    async def get_chapter(self, public_id: uuid.UUID, user= Depends(get_user)):
+        chapter = await self.service.get_chapter(public_id)
+        return chapter
+    
     @book_router.get("/{slug}/chapters", response_model=List[BookChapterOut])
     async def get_book_chapters_endpoint(
         self,
         slug: str,
         limit: int = 10,
         offset: int = 0,
+        user= Depends(get_user)
     ):
         return await self.service.get_book_chapters(slug, limit, offset)
 
@@ -112,12 +118,12 @@ class BookController:
         comments = await self.service.list_chapter_comments(chapter_public_id)
         return {"comments": comments, "count": len(comments)}
 
-    @book_router.post("/chapter-reaction")
-    async def add_update_reaction(self, reaction: ReactionCreate):
-        return await self.service.add_or_update_reaction(reaction)
+    @book_router.post("/chapter/{chapter_public_id}/like")
+    async def add_like_reaction(self, chapter_public_id: uuid.UUID, user= Depends(get_user)):
+        return await self.service.add_like_reaction(chapter_public_id)
 
-    @book_router.delete("/remove-reactions/{chapter_public_id}")
-    async def remove_reaction(self, chapter_public_id: uuid.UUID):
+    @book_router.delete("/chapter/{chapter_public_id}/unlike")
+    async def remove_reaction(self, chapter_public_id: uuid.UUID, user= Depends(get_user)):
         return await self.service.remove_reaction(chapter_public_id)
 
     @book_router.get("/chapters/{chapter_public_id}/reactions")

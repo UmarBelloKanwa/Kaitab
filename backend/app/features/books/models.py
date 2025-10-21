@@ -1,6 +1,6 @@
 from sqlmodel import SQLModel, Field, Relationship, Column, JSON
 from sqlalchemy.dialects.postgresql import JSONB
-from typing import Optional, Dict, List, TYPE_CHECKING
+from typing import Optional, Dict, List, TYPE_CHECKING, Any
 from datetime import datetime
 from app.features.topics.models import BookTopicLink
 from sqlalchemy.orm import Mapped
@@ -18,7 +18,12 @@ class Book(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     slug: str = Field(index=True, unique=True, nullable=False)
     public_id: uuid.UUID = Field(index=True, unique=True, nullable=False) # default_factory=uuid.uuid4
-
+    
+    # ✅ NEW metadata field (using PostgreSQL JSONB for flexibility)
+    extra_metadata: Dict[str, Any] = Field(
+        default_factory=dict,
+        sa_column=Column(JSONB)
+    )
     # author_name: str = Field(..., min_length=3)
     author_public_id: uuid.UUID = Field(
         foreign_key="authorprofile.public_id", nullable=False

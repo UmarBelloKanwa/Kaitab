@@ -358,6 +358,12 @@ book_response_schema = {
     "type": "OBJECT",
 }
 
+class BookMetadata(BaseModel):
+    title: str
+    language: str
+    totalChapters: int
+    totalPages: int
+    version: str
 
 class BookCommentCreate(BaseModel):
     book_public_id: UUID
