@@ -22,6 +22,20 @@ def clean_book_json_data(chunk_data):
         f"{json.dumps(chunk_data, separators=(',', ':'), indent=2)}\n"
     )
 
+    # prompt = (
+    #     "You are to organize this extracted book data into structured JSON according to the schema below.\n\n"
+    #     "Rules:\n"
+    #     "- For 'type': 'text', include the full text content in 'text'.\n"
+    #     "- For 'type': 'table', include a 'rows' array (each inner array = one row of strings).\n"
+    #     "- For 'type': 'list', include an 'items' array (each item = one list entry).\n"
+    #     "- For 'type': 'image', include 'src' (path or URL) and 'alt' (short description).\n"
+    #     "- Always include the 'style' object with visual attributes like width, height, color, fontSize, fontWeight.\n"
+    #     "- Preserve all extracted visual and structural information faithfully.\n\n"
+    #     "Now here is the extracted book content:\n\n"
+    #     f"{json.dumps(chunk_data, separators=(',', ':'), indent=2)}"
+    # )
+
+
     response = client.models.generate_content(
         model="gemini-2.5-flash",
         contents=prompt,

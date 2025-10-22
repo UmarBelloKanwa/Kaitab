@@ -10,8 +10,10 @@ async def lifespan(app: FastAPI):
     try:
         # Set up DB
         # delete_db_tables()
-        create_db_and_tables()
-        seed_categories_and_topics()
+        
+        # create_db_and_tables()
+        "Seed Categories should run once"
+        # seed_categories_and_topics()
 
         # Start the books posts scheduler
         # books_posts_scheduler.start()

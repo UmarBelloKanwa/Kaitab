@@ -236,110 +236,78 @@ book_response_schema = {
                                 "id": {"type": "STRING"},
                                 "title": {"type": "STRING"},
                                 "elements": {
-                                    "type": "ARRAY",
-                                    "items": {
-                                        "type": "OBJECT",
-                                        "properties": {
-                                            "type": {
-                                                "type": "STRING",
-                                                "enum": [
-                                                    "head",
-                                                    "text",
-                                                    "table",
-                                                    "list",
-                                                    "image",
-                                                ],
-                                            },
-                                            "text": {
-                                                "type": "STRING",
-                                                "minLength": 1,  # forces non-empty strings
-                                            },
-                                            "contentRole": {
-                                                "type": "STRING",
-                                                "enum": [
-                                                    "paragraph",
-                                                    "aside",
-                                                    "figure",
-                                                    "footnote",
-                                                    "h1",
-                                                    "h2",
-                                                    "h3",
-                                                    "h4",
-                                                    "h5",
-                                                    "h6",
-                                                    "list",
-                                                    "section",
-                                                ],
-                                            },
-                                            "rows": {
-                                                "type": "ARRAY",
-                                                "items": {
-                                                    "type": "ARRAY",
-                                                    "items": {"type": "STRING"},
-                                                },
-                                            },
-                                            "items": {
-                                                "type": "ARRAY",
-                                                "items": {"type": "STRING"},
-                                            },
-                                            "src": {"type": "STRING"},
-                                            "alt": {"type": "STRING"},
-                                            "style": {
-                                                "type": "OBJECT",
-                                                "properties": {
-                                                    "width": {"type": "STRING"},
-                                                    "height": {"type": "STRING"},
-                                                    "color": {"type": "STRING"},
-                                                    "fontSize": {"type": "STRING"},
-                                                    "fontWeight": {"type": "STRING"},
-                                                    # "fontStyle": {"type": "STRING"},
-                                                    # "textDecoration": {
-                                                    #     "type": "STRING"
-                                                    # },
-                                                    # "textAlign": {"type": "STRING"},
-                                                    # "lineHeight": {"type": "STRING"},
-                                                    # "margin": {"type": "STRING"},
-                                                    # "padding": {"type": "STRING"},
-                                                    # "border": {"type": "STRING"},
-                                                    # "display": {"type": "STRING"},
-                                                    # "position": {"type": "STRING"},
-                                                    # "top": {"type": "STRING"},
-                                                    # "left": {"type": "STRING"},
-                                                    # "right": {"type": "STRING"},
-                                                    # "bottom": {"type": "STRING"},
-                                                    # "zIndex": {"type": "NUMBER"},
-                                                },
-                                                "required": [
-                                                    "width",
-                                                    "height",
-                                                    "color",
-                                                    "fontSize",
-                                                    "fontWeight",
-                                                    # "fontStyle",
-                                                    # "textDecoration",
-                                                    # "textAlign",
-                                                    # "lineHeight",
-                                                    # "margin",
-                                                    # "padding",
-                                                    # "border",
-                                                    # "display",
-                                                    # "position",
-                                                    # "top",
-                                                    # "left",
-                                                    # "right",
-                                                    # "bottom",
-                                                    # "zIndex",
-                                                ],
-                                            },
-                                        },
-                                        "required": [
-                                            "type",
-                                            "contentRole",
-                                            "style",
-                                            "text",
-                                        ],
-                                    },
-                                },
+    "type": "ARRAY",
+    "items": {
+        "type": "OBJECT",
+        "properties": {
+            "type": {
+                "type": "STRING",
+                "enum": ["head", "text", "table", "list", "image"],
+            },
+            "contentRole": {
+                "type": "STRING",
+                "enum": [
+                    "paragraph",
+                    "aside",
+                    "figure",
+                    "footnote",
+                    "h1",
+                    "h2",
+                    "h3",
+                    "h4",
+                    "h5",
+                    "h6",
+                    "list",
+                    "section",
+                ],
+            },
+            "text": {"type": "STRING"},
+            "rows": {
+                "type": "ARRAY",
+                "items": {
+                    "type": "ARRAY",
+                    "items": {"type": "STRING"},
+                },
+            },
+            "items": {
+                "type": "ARRAY",
+                "items": {"type": "STRING"},
+            },
+            "src": {"type": "STRING"},
+            "alt": {"type": "STRING"},
+            "style": {
+                "type": "OBJECT",
+                "properties": {
+                    "width": {"type": "STRING"},
+                    "height": {"type": "STRING"},
+                    "color": {"type": "STRING"},
+                    "fontSize": {"type": "STRING"},
+                    "fontWeight": {"type": "STRING"},
+                },
+            },
+        },
+        "required": ["type", "style"],  # <-- only these are universal
+        "allOf": [
+            {
+                "if": {"properties": {"type": {"const": "text"}}},
+                "then": {"required": ["text", "contentRole"]},
+            },
+            {
+                "if": {"properties": {"type": {"const": "table"}}},
+                "then": {"required": ["rows"]},
+            },
+            {
+                "if": {"properties": {"type": {"const": "list"}}},
+                "then": {"required": ["items"]},
+            },
+            {
+                "if": {"properties": {"type": {"const": "image"}}},
+                "then": {"required": ["src", "alt"]},
+            },
+        ],
+    },
+},
+
                             },
                             "required": ["id", "title", "elements"],
                         },
@@ -368,11 +336,14 @@ class BookMetadata(BaseModel):
 class BookCommentCreate(BaseModel):
     book_public_id: UUID
     # user_id: str from cookie/session
-    comment_text: str = Field(..., max_length=1500)
+    comment: str = Field(..., max_length=1500)
 
 
 class BookChapterCommentCreate(BookCommentCreate):
     chapter_public_id: UUID
+
+class CommentCreate(BaseModel):
+    comment_text: str = Field(..., max_length=1500)
 
 
 class ReactionCreate(BaseModel):

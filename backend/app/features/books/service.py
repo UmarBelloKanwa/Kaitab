@@ -8,6 +8,7 @@ from .schemas import (
     BookChapterOut,
     BookCommentCreate,
     BookChapterCommentCreate,
+    CommentCreate
 )
 from .models import (
     Book,
@@ -432,36 +433,90 @@ class BookService:
         )
         result = self.session.exec(statement).first()
         return result is not None
-
+    
     async def get_chapter(self, chapter_public_id: UUID):
-        statement = (
-            select(BookChapter)
-            .where(BookChapter.public_id == chapter_public_id)
-            .options(
-                selectinload(BookChapter.book).selectinload(Book.author)
-                .selectinload(BookChapter.reactions)
+        user_public_id = self.current_user.sub if self.current_user else None
+
+        # --- Subquery for reaction count ---
+        reaction_counts_subq = (
+            select(
+                BookChapterReaction.chapter_public_id,
+                func.count(BookChapterReaction.id).label("reaction_count"),
             )
+            .group_by(BookChapterReaction.chapter_public_id)
+            .subquery()
         )
 
-        chapter = self.session.exec(statement).first()
-        if not chapter:
-            raise ValueError("Chapter is not found") 
-        
-        reaction_counts = len(chapter.reactions)
-        data =  chapter.model_dump(exclude=["id"])
-        data["reaction_counts"] = reaction_counts
-
-        if self.curret_user:
-            data["liked_by_user"] = any(
-                reaction.user_public_id == self.current_user.sub
-                and str(reaction.reaction_type) == ReactionType.LIKE
-                for reaction in chapter.reactions
+        # --- Subquery for comment count ---
+        comment_counts_subq = (
+            select(
+                BookChapterComment.chapter_public_id,
+                func.count(BookChapterComment.id).label("comment_count"),
             )
-        else:
-            data["liked_by_user"] = False
+            .group_by(BookChapterComment.chapter_public_id)
+            .subquery()
+        )
+
+        # --- Subquery for user's reaction ---
+        user_likes_subq = None
+        if user_public_id:
+            user_likes_subq = (
+                select(BookChapterReaction.chapter_public_id)
+                .where(BookChapterReaction.user_public_id == user_public_id)
+                .subquery()
+            )
+
+        # --- Main chapter query ---
+        statement = (
+            select(
+                BookChapter,
+                reaction_counts_subq.c.reaction_count,
+                comment_counts_subq.c.comment_count,
+                (
+                    BookChapter.public_id.in_(
+                        select(user_likes_subq.c.chapter_public_id)
+                    )
+                    if user_likes_subq is not None
+                    else False
+                ).label("liked_by_user"),
+            )
+            .where(BookChapter.public_id == chapter_public_id)
+            .outerjoin(
+                reaction_counts_subq,
+                BookChapter.public_id == reaction_counts_subq.c.chapter_public_id,
+            )
+            .outerjoin(
+                comment_counts_subq,
+                BookChapter.public_id == comment_counts_subq.c.chapter_public_id,
+            )
+            .options(selectinload(BookChapter.book).selectinload(Book.author))
+        )
+
+        row = self.session.exec(statement).first()
+        if not row:
+            raise HTTPException(status_code=404, detail="Chapter not found")
+
+        chapter, reaction_count, comment_count, liked_by_user = row
         
+        # --- Serialize chapter ---
+        data = chapter.model_dump(exclude=["id", "reactions", "comments"])
+
+          # --- Serialize book and author ---
+        if chapter.book:
+            book_data = chapter.book.model_dump(exclude=["id", "chapters"])
+            if chapter.book.author:
+                book_data["author"] = chapter.book.author.model_dump(exclude=["id", "books"])
+            data["book"] = book_data
+        else:
+            data["book"] = None
+
+        # --- Serialize data ---
+        data["reaction_count"] = reaction_count or 0
+        data["comment_count"] = comment_count or 0
+        data["liked_by_user"] = bool(liked_by_user)
+
         return data
-    
+
     async def get_book_chapters(
         self,
         slug: str,
@@ -533,9 +588,9 @@ class BookService:
             ch_data["liked_by_user"] = bool(liked_by_user)
             results.append(ch_data)
         
-        import json
+        # import json
 
-        print(json.dumps(results, indent=2, default=str))
+        # print(json.dumps(results, indent=2, default=str))
         
         return results
     
@@ -685,9 +740,9 @@ class BookService:
             )
         return comments
 
-    async def post_chapter_comment(self, comment: BookChapterCommentCreate):
+    async def post_chapter_comment(self, comment: CommentCreate, chapter_public_id: UUID):
         statement = select(BookChapter).where(
-            BookChapter.public_id == comment.chapter_public_id
+            BookChapter.public_id == chapter_public_id
         )
         chapter = self.session.exec(statement).first()
 
@@ -704,8 +759,18 @@ class BookService:
         self.session.commit()
         self.session.refresh(new_comment)
 
+        comment =  {
+            "public_id": str(new_comment.public_id),
+            "user": {
+                "public_id": new_comment.user.public_id,
+                "name": new_comment.user.full_name,
+            },
+            "comment_text": new_comment.comment_text,
+            "created_at": new_comment.created_at.isoformat(),
+        }
+
         if chapter.book.user_public_id == self.current_user.sub:
-            return new_comment
+            return comment
 
         chapter_url = f"{chapter.book.slug}/{chapter.public_id}"
 
@@ -726,7 +791,7 @@ class BookService:
             ],
         )
 
-        return new_comment
+        return comment
 
     async def remove_chapter_comment(self, comment_public_id: UUID):
         # 1. Fetch the comment

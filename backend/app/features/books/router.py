@@ -6,6 +6,7 @@ from .schemas import (
     BookCommentCreate,
     BookChapterCommentCreate,
     ReactionCreate,
+    CommentCreate
 )
 from .service import BookService
 from .dependencies import get_db_session
@@ -65,7 +66,7 @@ class BookController:
         chapter = await self.service.get_chapter(public_id)
         return chapter
     
-    @book_router.get("/{slug}/chapters", response_model=List[BookChapterOut])
+    @book_router.get("/{slug}/chapters")
     async def get_book_chapters_endpoint(
         self,
         slug: str,
@@ -104,20 +105,21 @@ class BookController:
         comments = await self.service.list_book_comments(book_public_id)
         return {"comments": comments, "count": len(comments)}
 
-    @book_router.post("/chapter-comment", status_code=status.HTTP_201_CREATED)
-    async def post_chapter_comment(self, comment: BookChapterCommentCreate):
-        new_comment = await self.service.post_chapter_comment(comment)
+    @book_router.post("/chapter/{chapter_public_id}/comment", status_code=status.HTTP_201_CREATED)
+    async def post_chapter_comment(self, chapter_public_id: uuid.UUID, comment: CommentCreate, user= Depends(get_user)):
+        new_comment = await self.service.post_chapter_comment(comment=comment, chapter_public_id=chapter_public_id)
         return new_comment
 
+    @book_router.get("/chapter/{chapter_public_id}/comments")
+    async def list_chapter_comments(self, chapter_public_id: uuid.UUID, user= Depends(get_user)):
+        comments = await self.service.list_chapter_comments(chapter_public_id)
+        return comments
+    
     @book_router.delete("/chapters/comments/{comment_public_id}")
     async def delete_chapter_comment(self, comment_public_id: uuid.UUID):
         return await self.service.remove_chapter_comment(comment_public_id)
 
-    @book_router.get("/{chapter_public_id}/chapter-comments")
-    async def list_chapter_comments(self, chapter_public_id: uuid.UUID):
-        comments = await self.service.list_chapter_comments(chapter_public_id)
-        return {"comments": comments, "count": len(comments)}
-
+    
     @book_router.post("/chapter/{chapter_public_id}/like")
     async def add_like_reaction(self, chapter_public_id: uuid.UUID, user= Depends(get_user)):
         return await self.service.add_like_reaction(chapter_public_id)
