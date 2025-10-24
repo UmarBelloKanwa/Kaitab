@@ -157,7 +157,7 @@ class PostService:
 
         return {"message": "Comment deleted successfully"}
 
-    async def list_book_post_comments(self, post_public_id: UUID):
+    async def list_book_post_comments(self, book_slug: str, post_public_id: UUID):
         statement = select(BookPostComment).where(
             BookPostComment.post_public_id == post_public_id
         )
@@ -179,6 +179,9 @@ class PostService:
         return comments
 
     async def add_like_on_book_post(self, post_public_id: UUID):
+        if not self.current_user: 
+            return HTTPException(status_code=401, detail="User is not login")
+
         # 1. Ensure the post exists
         post = self.session.exec(
             select(BookPost).where(BookPost.public_id == post_public_id)
@@ -209,6 +212,9 @@ class PostService:
         return like
 
     async def remove_like_on_book_post(self, post_public_id: UUID):
+        if not self.current_user: 
+            return HTTPException(status_code=401, detail="User is not login")
+
         statement = select(BookPostLike).where(
             BookPostLike.post_public_id == post_public_id,
             BookPostLike.user_public_id == self.current_user.sub,
@@ -317,3 +323,78 @@ class PostService:
         print("posts", posts)
 
         return posts
+
+    async def get_book_post(self, book_slug: str, post_public_id: str):
+        user_public_id = getattr(self.current_user, "sub", None)
+
+        # Fetch the book
+        book = self.session.scalar(select(Book).where(Book.slug == book_slug))
+        if not book:
+            raise HTTPException(status_code=404, detail="Book not found")
+
+        # Subquery to count likes
+        like_counts_subq = (
+            select(
+                BookPostLike.post_public_id,
+                func.count(BookPostLike.id).label("like_count"),
+            )
+            .group_by(BookPostLike.post_public_id)
+            .subquery()
+        )
+
+        # Subquery to count comments
+        comment_counts_subq = (
+            select(
+                BookPostComment.post_public_id,
+                func.count(BookPostComment.id).label("comment_count"),
+            )
+            .group_by(BookPostComment.post_public_id)
+            .subquery()
+        )
+
+        # Base statement for the single post
+        statement = (
+            select(
+                BookPost,
+                like_counts_subq.c.like_count,
+                comment_counts_subq.c.comment_count,
+            )
+            .where(
+                BookPost.public_id == post_public_id,
+                BookPost.book_public_id == book.public_id,
+            )
+            .outerjoin(
+                like_counts_subq,
+                BookPost.public_id == like_counts_subq.c.post_public_id,
+            )
+            .outerjoin(
+                comment_counts_subq,
+                BookPost.public_id == comment_counts_subq.c.post_public_id,
+            )
+        )
+
+        # Add liked_by_user info
+        if user_public_id:
+            user_likes_subq = (
+                select(BookPostLike.post_public_id)
+                .where(BookPostLike.user_public_id == user_public_id)
+                .subquery()
+            )
+            statement = statement.add_columns(
+                BookPost.public_id.in_(select(user_likes_subq.c.post_public_id)).label("liked_by_user")
+            )
+        else:
+            statement = statement.add_columns(func.false().label("liked_by_user"))
+
+        # Execute query
+        row = self.session.exec(statement).first()
+        if not row:
+            raise HTTPException(status_code=404, detail="Post not found")
+
+        post, like_count, comment_count, liked_by_user = row
+        post_data = post.model_dump(exclude=["id", "comments", "likes"])
+        post_data["like_count"] = like_count or 0
+        post_data["comment_count"] = comment_count or 0
+        post_data["liked_by_user"] = bool(liked_by_user)
+
+        return post_data
