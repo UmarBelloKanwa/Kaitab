@@ -1,5 +1,6 @@
 from fastapi import BackgroundTasks, UploadFile, HTTPException
 from sqlmodel import Session, select, col, func
+from sqlalchemy.orm import selectinload
 from app.features.auth.schemas import CurrentUser, UserCookies
 from .schemas import (
     BookUploadData,
@@ -23,7 +24,6 @@ from uuid import uuid4, UUID
 from app.features.topics.models import Topic
 from typing import List
 from app.core.exceptions import BaseAppException
-from sqlalchemy.orm import selectinload
 from .robook_ai import book_to_json
 from pathlib import Path
 from app.features.notifications.service import NotificationService
