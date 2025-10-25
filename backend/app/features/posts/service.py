@@ -1,10 +1,11 @@
 from fastapi import HTTPException
-from sqlmodel import Session, select, func, desc
+from sqlmodel import Session, select, func, desc, literal
 from sqlalchemy.orm import selectinload
 from app.features.auth.schemas import CurrentUser, UserCookies
 from app.core.database import engine
 from .schemas import (
     BookPostCommentCreate,
+    CommentCreate
 )
 from ..books.models import Book
 from .models import (
@@ -83,9 +84,9 @@ class PostService:
 
             session.commit()
 
-    async def add_book_post_comment(self, post_comment: BookPostCommentCreate):
+    async def add_book_post_comment(self, post_public_id: UUID, comment: CommentCreate):
         statement = select(BookPost).where(
-            BookPost.public_id == post_comment.post_public_id
+            BookPost.public_id == post_public_id
         )
         post = self.session.exec(statement).first()
 
@@ -94,7 +95,7 @@ class PostService:
 
         new_comment = BookPostComment(
             user_public_id=self.current_user.sub,
-            comment_text=post_comment.comment_text,
+            comment_text=comment.comment_text,
             post_public_id=post.public_id,
         )
 
@@ -102,12 +103,23 @@ class PostService:
         self.session.commit()
         self.session.refresh(new_comment)
 
+        comment_dict =  {
+            "public_id": str(new_comment.public_id),
+            "user": {
+                    "public_id": new_comment.user.public_id if new_comment.user else None,
+                    "name": new_comment.user.full_name if new_comment.user else "Unknown",
+            },
+            "comment_text": new_comment.comment_text,
+            "created_at": new_comment.created_at.isoformat(),
+        }
+
         if (
             post.book_public_id == self.current_user.sub
             or post.book.user_public_id == self.current_user.sub
         ):
             print("The author of the post is commented")
-            return new_comment
+
+            return comment_dict
 
         await self.notification_service.create_notification(
             user_public_id=post.book.user_public_id,
@@ -126,7 +138,7 @@ class PostService:
             ],
         )
 
-        return new_comment
+        return comment
 
     async def remove_book_post_comment(self, comment_public_id: UUID):
         # Find the comment
@@ -296,7 +308,7 @@ class PostService:
             )
         else:
             # If user not logged in, default liked_by_user to False
-            statement = statement.add_columns(func.false().label("liked_by_user"))
+            statement = statement.add_columns(literal(False).label("liked_by_user"))
 
         results = []
         for row in self.session.exec(statement):
@@ -384,7 +396,7 @@ class PostService:
                 BookPost.public_id.in_(select(user_likes_subq.c.post_public_id)).label("liked_by_user")
             )
         else:
-            statement = statement.add_columns(func.false().label("liked_by_user"))
+            statement = statement.add_columns(literal(False).label("liked_by_user"))
 
         # Execute query
         row = self.session.exec(statement).first()

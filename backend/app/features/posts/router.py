@@ -2,6 +2,7 @@ from fastapi import APIRouter, Depends
 from fastapi_utils.cbv import cbv
 from .schemas import (
     BookPostCommentCreate,
+    CommentCreate
 )
 from .service import PostService
 from .dependencies import get_db_session
@@ -24,9 +25,9 @@ class PostsController:
     async def get_book_post(self, book_slug: str, public_id: uuid.UUID):
         return await self.service.get_book_post(book_slug=book_slug, post_public_id=public_id)
 
-    @post_router.post("/book-post-comment")
-    async def add_book_post_comment(self, comment: BookPostCommentCreate):
-        new_comment = await self.service.add_book_post_comment(comment)
+    @post_router.post("/book/post/{public_id}/comment")
+    async def add_book_post_comment(self, public_id: uuid.UUID, comment: CommentCreate, user= Depends(get_user)):
+        new_comment = await self.service.add_book_post_comment(post_public_id=public_id, comment=comment)
         return new_comment
 
     @post_router.delete("/book-post-comments/{comment_public_id}")
