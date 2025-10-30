@@ -19,7 +19,7 @@ class Book(SQLModel, table=True):
     slug: str = Field(index=True, unique=True, nullable=False)
     public_id: uuid.UUID = Field(index=True, unique=True, nullable=False) # default_factory=uuid.uuid4
     
-    # ✅ NEW metadata field (using PostgreSQL JSONB for flexibility)
+    # NEW metadata field (using PostgreSQL JSONB for flexibility)
     extra_metadata: Dict[str, Any] = Field(
         default_factory=dict,
         sa_column=Column(JSONB)

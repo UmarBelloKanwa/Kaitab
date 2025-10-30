@@ -1,5 +1,7 @@
 from pydantic import BaseModel, Field
 from datetime import date
+from ..authors.schemas import AuthorProfileResponse
+from typing import Optional
 
 class UserInfo(BaseModel):
     full_name: str = Field(
@@ -13,8 +15,10 @@ class UserInfo(BaseModel):
 class UserProfileResponse(BaseModel):
     full_name: str
     contact: str
-    birth_date: date
+    # birth_date: date
     public_id: str
+    is_author: bool = False
+    author: Optional[AuthorProfileResponse] = None
 
     class Config:
         from_attributes = True

@@ -13,6 +13,8 @@ if TYPE_CHECKING:
 class AuthorProfile(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     public_id: uuid.UUID = Field(default_factory=uuid.uuid4, index=True, unique=True)
+    handle: str = Field(unique=True, index=True)
+
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -30,8 +32,8 @@ class AuthorProfile(SQLModel, table=True):
     location: Optional[str] = Field(default=None, max_length=100)
     expertise_area: Optional[str] = Field(default=None, max_length=200)
     about_self: Optional[str] = Field(default=None, max_length=1000)
-    social_links: Optional[List[SocialLink]] = Field(
-        default=None, sa_column=Column(JSONB)
+    social_links: Optional[List[dict]] = Field(
+        default=None, sa_column=Column(JSONB) # SocialLink
     )
 
     followers: List["AuthorFollower"] = Relationship(back_populates="author")

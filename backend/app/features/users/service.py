@@ -10,6 +10,7 @@ from ..notifications.service import NotificationService
 from app.core.database import supabase
 from uuid import UUID
 from ..topics.service import TopicService
+from ..authors.service import AuthorService
 
 
 class UserService:
@@ -112,12 +113,28 @@ class UserService:
         
         select_user = select(User).where(User.public_id == public_user_id)
         user = self.session.exec(select_user).first()
+       
         if not user:
             raise HTTPException(status_code=404, detail="User not found")
         
-        return UserProfileResponse(
+        a_user = UserProfileResponse(
             full_name=user.full_name,
             contact=user.contact,
             birth_date=user.birth_date,
-            public_id=str(user.public_id) 
+            public_id=str(user.public_id),
+            is_author=False
         )
+
+        author_service = AuthorService(
+            db_session=self.session,
+            current_user=self.current_user,
+            cookies=self.cookies,
+        )
+        
+        # Check author profile exists
+        author = await author_service.get_current_author()
+        if author:
+            a_user.is_author = True
+            a_user.author = author
+        
+        return a_user

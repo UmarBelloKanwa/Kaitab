@@ -91,19 +91,19 @@ class BookController:
         followers = await self.service.get_followers(book_public_id)
         return {"followers": followers, "count": len(followers)}
 
-    @book_router.post("/book-comment", status_code=status.HTTP_201_CREATED)
-    async def post_book_comment(self, comment: BookCommentCreate):
-        new_comment = await self.service.post_book_comment(comment)
+    @book_router.post("/{book_slug}/comment", status_code=status.HTTP_201_CREATED)
+    async def post_book_comment(self, book_slug: str, comment: CommentCreate):
+        new_comment = await self.service.post_book_comment(book_slug, comment)
         return new_comment
 
     @book_router.delete("/book-comments/{comment_public_id}")
     async def book_comment(self, comment_public_id: uuid.UUID):
         return await self.service.remove_book_comment(comment_public_id)
 
-    @book_router.get("/{book_public_id}/book-comments")
-    async def list_book_comments(self, book_public_id: uuid.UUID):
-        comments = await self.service.list_book_comments(book_public_id)
-        return {"comments": comments, "count": len(comments)}
+    @book_router.get("/{book_slug}/comments")
+    async def list_book_comments(self, book_slug: str):
+        comments = await self.service.list_book_comments(book_slug)
+        return comments
 
     @book_router.post("/chapter/{chapter_public_id}/comment", status_code=status.HTTP_201_CREATED)
     async def post_chapter_comment(self, chapter_public_id: uuid.UUID, comment: CommentCreate, user= Depends(get_user)):

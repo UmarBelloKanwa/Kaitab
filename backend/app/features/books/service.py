@@ -648,9 +648,11 @@ class BookService:
             for f in followers
         ]
 
-    async def post_book_comment(self, comment: BookCommentCreate):
+    async def post_book_comment(self, book_slug: str, comment: CommentCreate):
+        if not self.current_user:
+            raise HTTPException(status_code=401, detail="Authentication required")
         # Use public id for incoming req
-        statement = select(Book).where(Book.public_id == comment.book_public_id)
+        statement = select(Book).where(Book.slug == book_slug)
         book = self.session.exec(statement).first()
 
         if not book:
@@ -667,9 +669,19 @@ class BookService:
         self.session.commit()
         self.session.refresh(new_comment)
 
+        comment =  {
+            "public_id": str(new_comment.public_id),
+            "user": {
+                "public_id": new_comment.user.public_id,
+                "name": new_comment.user.full_name,
+            },
+            "comment_text": new_comment.comment_text,
+            "created_at": new_comment.created_at.isoformat(),
+        }
+
         if book.user_public_id == self.current_user.sub:
             print("The author of the book is commented")
-            return new_comment
+            return comment
 
         await self.notification_service.create_notification(
             user_public_id=book.user_public_id,
@@ -688,7 +700,7 @@ class BookService:
             ],
         )
 
-        return new_comment
+        return comment
 
     async def remove_book_comment(self, comment_public_id: UUID):
         # Find the comment
@@ -719,9 +731,12 @@ class BookService:
 
         return {"message": "Comment deleted successfully"}
 
-    async def list_book_comments(self, book_public_id: UUID):
+    async def list_book_comments(self, book_slug: str):
+        book = self.session.exec(select(Book).where(Book.slug == book_slug)).first()
+        if not book:
+            raise ValueError("Book not found")
         statement = select(BookComment).where(
-            BookComment.book_public_id == book_public_id
+            BookComment.book_public_id == book.public_id
         )
         results = self.session.exec(statement).all()
 
