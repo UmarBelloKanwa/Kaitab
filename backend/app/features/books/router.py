@@ -22,6 +22,11 @@ book_router = APIRouter()
 class BookController:
     service: BookService = Depends(get_db_session)
 
+
+    @book_router.get("/robooks")
+    async def robooks_to_follow(self, limit: int = 10, offset: int = 0):
+        return await self.service.get_robooks_to_follow(limit, offset)
+
     @book_router.post("/publish-book")
     async def publish_book(
         self,
@@ -136,6 +141,3 @@ class BookController:
     async def followed_robooks(self, limit: int = 10, offset: int = 0):
         return await self.service.get_followed_robooks(limit=limit, offset=offset)
     
-    @book_router.get("/robooks")
-    async def robooks_to_follow(self, limit: int = 10, offset: int = 0):
-        return await self.service.get_robooks_to_follow(limit, offset)

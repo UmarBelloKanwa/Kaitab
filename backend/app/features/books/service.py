@@ -424,6 +424,9 @@ class BookService:
         return book_dict
     
     def is_following(self, book_public_id: UUID) -> bool:
+        if not self.current_user:
+            return False
+        
         statement = (
             select(BookFollower)
             .where(
@@ -924,15 +927,6 @@ class BookService:
         # convert to dict
         counts = {rtype: count for rtype, count in results}
         return counts
-
-    async def get_robooks_to_follow(self, limit: int = 10, offset: int = 0):
-        statement = select(Book).where(
-            Book.user_public_id != self.current_user.sub
-        ).limit(limit).offset(offset)
-        books = self.session.exec(statement).all()
-        if not books:
-            raise ValueError("No Robooks found")
-        return books
     
     async def get_followed_robooks(self, limit: int = 10, offset: int = 0):
         statement = select(BookFollower).where(
@@ -949,4 +943,52 @@ class BookService:
         )
         books = self.session.exec(books_statement).all()
         return books
+    
+    def _serialize_book(self, book: Book):
+        book_dict = book.model_dump()
+
+        # Defaults
+        book_dict["can_follow"] = True
+        book_dict["is_following"] = False
+
+        if self.current_user:
+            book_dict["can_follow"] = self.current_user.sub != book.user_public_id
+            book_dict["is_following"] = self.is_following(book.public_id)
+
+        # Relationship data
+        book_dict["topics"] = [topic.name for topic in book.topics]
+
+        book_dict["custom_topics"] = [
+            topic.get("name") for topic in book.custom_topics
+        ] if book.custom_topics else []
+
+        book_dict["followers_count"] = len(book.followers)
+        book_dict["comments_count"] = len(book.comments)
+
+        return book_dict
+
+    
+    async def get_robooks_to_follow(self, limit: int = 10, offset: int = 0):
+        user_id = self.current_user.sub if self.current_user else uuid4()
+
+        statement = (
+            select(Book)
+        #  .where(Book.user_public_id != user_id)
+            .options(
+                selectinload(Book.comments),
+                selectinload(Book.topics),
+                selectinload(Book.followers)
+            )
+            .limit(limit)
+            .offset(offset)
+        )
+
+        books = self.session.exec(statement).all()
+
+        if not books:
+            return []  # return empty list, not an exception (same behavior as normal endpoints)
+
+        # Reuse our beautiful transformation.
+        return [self._serialize_book(book) for book in books]
+
         
