@@ -1,4 +1,4 @@
-from sqlmodel import Session, select, col, or_, desc, func, literal
+from sqlmodel import Session, select, col, or_, desc, func, literal, case, exists
 from sqlalchemy.orm import selectinload
 from app.features.auth.schemas import CurrentUser, UserCookies
 from ..posts.models import BookPost, BookPostLike, BookPostComment
@@ -60,7 +60,7 @@ class FeedService:
     async def get_all_books_posts(self, limit: int = 10, offset: int = 0):
         user_public_id = getattr(self.current_user, "sub", None)
 
-        # Subquery: Like counts
+        # Like counts subquery
         like_counts_subq = (
             select(
                 BookPostLike.post_public_id,
@@ -70,7 +70,7 @@ class FeedService:
             .subquery()
         )
 
-        # Subquery: Comment counts
+        # Comment counts subquery
         comment_counts_subq = (
             select(
                 BookPostComment.post_public_id,
@@ -80,17 +80,21 @@ class FeedService:
             .subquery()
         )
 
-        # Subquery: Whether current user liked the post (scalar subquery)
-        liked_by_user_subq = (
-            select(1)
-            .where(
-                (BookPostLike.post_public_id == BookPost.public_id) &
-                (BookPostLike.user_public_id == user_public_id)
+        # Correct way: Use `case(exists(), ...)` 
+        liked_by_user_expr = (
+            case(
+                (
+                    exists().where(
+                        (BookPostLike.post_public_id == BookPost.public_id)
+                        & (BookPostLike.user_public_id == user_public_id)
+                    ),
+                    literal(True),
+                ),
+                else_=literal(False),
             )
-            .limit(1)
-            .exists()
-            .select()
-        ) if user_public_id else literal(False).select()
+            if user_public_id
+            else literal(False)
+        )
 
         # Main query
         statement = (
@@ -98,7 +102,7 @@ class FeedService:
                 BookPost,
                 func.coalesce(like_counts_subq.c.like_count, 0).label("like_count"),
                 func.coalesce(comment_counts_subq.c.comment_count, 0).label("comment_count"),
-                (liked_by_user_subq if user_public_id else literal(False)).label("liked_by_user")
+                liked_by_user_expr.label("liked_by_user"),
             )
             .options(
                 selectinload(BookPost.book).selectinload(Book.author)
@@ -111,27 +115,26 @@ class FeedService:
         )
 
         result = self.session.execute(statement)
-        rows = result.all()  # Still in-memory, but minimal columns
+        rows = result.all()
 
         posts_data = []
         for post, like_count, comment_count, liked_by_user in rows:
-            data = post.model_dump(exclude={"id", "comments", "likes", "book_id"})  # exclude FKs
+            data = post.model_dump(exclude={"id", "comments", "likes", "book_id"})
             data.update({
                 "like_count": like_count,
                 "comment_count": comment_count,
-                "liked_by_user": bool(liked_by_user),
+                "liked_by_user": bool(liked_by_user),  # Now correct: True/False
             })
 
             if post.book:
                 book_data = post.book.model_dump(exclude={"id", "author_id"})
-                if post.book.author:
-                    book_data["author"] = post.book.author.model_dump(exclude={"id"})
-                else:
-                    book_data["author"] = None
+                book_data["author"] = (
+                    post.book.author.model_dump(exclude={"id"}) if post.book.author else None
+                )
                 data["book"] = book_data
             else:
                 data["book"] = None
 
             posts_data.append(data)
 
-        return posts_data
+        return posts_data       
