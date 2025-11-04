@@ -1,5 +1,5 @@
 from sqlmodel import Session, select
-from fastapi import HTTPException, status
+from fastapi import HTTPException, status, BackgroundTasks
 from .schemas import (
     UserCreate,
     UserPassword,
@@ -24,6 +24,7 @@ from typing import Optional
 from .utils import decode_auth_flow_jwt
 from .constants import FlowType, SignupStep, LoginStep, ResetPasswordStep
 from ..users.service import UserService
+from .mail import MailService
 
 
 class AuthService:
@@ -31,7 +32,7 @@ class AuthService:
         self.session = session
         self.cookies = auth_cookies
         
-    async def login_by_email(self, email: str):
+    async def login_by_email(self, email: str, background_tasks: BackgroundTasks):
         statement = select(User).where(User.contact == email)
         user = self.session.exec(statement)
         user = user.first()
@@ -40,6 +41,13 @@ class AuthService:
             raise HTTPException(status_code=400, detail="Incorrect email, no user found with it.")
 
         num_otp = utils.store_otp(of="login", sub=str(user.public_id))
+        
+        background_tasks.add_task(
+            MailService.send_verify_otp_email,
+            user.contact, 
+            "Feedple Login OTP",
+            num_otp
+        )
         print(f"✅ OTP sent to {user.contact}: {num_otp}")
 
         return utils.create_auth_flow_token(
@@ -121,7 +129,7 @@ class AuthService:
         return (user, access_token, refresh_token)
   
 
-    async def signup(self, data: PreUserCreate):
+    async def signup(self, data: PreUserCreate, background_tasks: BackgroundTasks):
         statement = select(User).where(User.contact == data.email)
         existing_user = self.session.exec(statement).first()
 
@@ -129,6 +137,13 @@ class AuthService:
             raise ValueError("User already with your email already existed, please login")
 
         num_otp = utils.store_otp(of="signup", sub=data.email)
+
+        background_tasks.add_task(
+            MailService.send_verify_otp_email,
+            existing_user.contact, 
+            "Verify Your Feedple Account",
+            num_otp
+        )
         print("Send OTP to:", data.email, num_otp)
 
         return utils.create_auth_flow_token(

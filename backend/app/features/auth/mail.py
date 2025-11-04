@@ -4,7 +4,7 @@ from fastapi_mail import (
 )
 from starlette.responses import JSONResponse
 from pydantic import SecretStr, EmailStr
-from core.settings import settings
+from app.core.settings import settings
 
 MAIL_USERNAME = settings.MAIL_USERNAME
 MAIL_FROM= settings.MAIL_FROM
@@ -26,7 +26,7 @@ config = ConnectionConfig(
 class MailService:
     
     @staticmethod
-    async def verify_account(email_to: EmailStr, subject: str, otp_code: str) -> JSONResponse:
+    async def send_verify_otp_email(email_to: EmailStr, subject: str, otp_code: str) -> JSONResponse:
         
         template = f"""
             <!DOCTYPE html>
@@ -34,7 +34,7 @@ class MailService:
             <head>
             <meta charset="UTF-8" />
             <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-            <title>Kaitab Verification Code</title>
+            <title>Feedple Verification Code</title>
             </head>
             <body style="margin:0; padding:0; background:#0d0d0f; font-family:'Plus Jakarta Sans','Inter',sans-serif;">
 
@@ -59,9 +59,8 @@ class MailService:
 
                     <tr>
                     <td style="font-size:15px; color:#9ca3af; line-height:26px; padding-bottom:36px;">
-                        Thanks for signing up to 
-                        <span style="color:#ec4899; font-weight:600;">Kaitab</span>.  
-                        Please enter the verification code below to continue.
+                        You’re almost there. Enter the verification code below to continue with your action on
+                        <span style="color:#ec4899; font-weight:600;">Feedple</span>.  
                     </td>
                     </tr>
 
@@ -94,7 +93,7 @@ class MailService:
                     <tr>
                     <td style="padding-top:40px; font-size:14px; color:#9ca3af;">
                         With appreciation,<br>
-                        <span style="color:#ffffff; font-weight:600;">The Kaitab Team</span>
+                        <span style="color:#ffffff; font-weight:600;">The Feedple Team</span>
                     </td>
                     </tr>
 

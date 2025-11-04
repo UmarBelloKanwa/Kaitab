@@ -9,7 +9,9 @@ class Settings(BaseSettings):
     MAIL_PORT: int
     MAIL_SERVER: str
 
-    class Config:
-        env_file = ".env"    # This tells Python to load variables from .env
+    model_config = {
+        "env_file": ".env",
+        "extra": "ignore"
+    }
 
 settings = Settings()

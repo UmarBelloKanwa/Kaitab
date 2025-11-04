@@ -39,6 +39,7 @@ def auth_jwt_dict(
 def create_auth_flow_token(
     payload: Dict[str, Any],
 ) -> dict:
+    print("Yes")
     expiration = datetime.utcnow() + timedelta(minutes=AUTH_FLOW_EXPIRES_MINUTES)
     payload.update({"exp": expiration})
 

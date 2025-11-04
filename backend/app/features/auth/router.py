@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Response, status, BackgroundTasks
 from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
 from .schemas import (
@@ -15,6 +15,7 @@ from .schemas import (
 from .dependencies import get_db_session
 from .service import AuthService
 
+
 auth_router = APIRouter()
 
 @cbv(auth_router)
@@ -22,8 +23,8 @@ class AuthController:
     service: AuthService = Depends(get_db_session)
 
     @auth_router.post("/login/email")
-    async def login_by_email(self, email: UserEmail):
-        auth_flow = await self.service.login_by_email(email.email)
+    async def login_by_email(self, email: UserEmail, background_tasks: BackgroundTasks):
+        auth_flow = await self.service.login_by_email(email=email.email, background_tasks=background_tasks)
         response = JSONResponse(
             status_code=200, content={"message": "Contact received successfully."}
         )
@@ -79,8 +80,8 @@ class AuthController:
         return response
 
     @auth_router.post("/signup")
-    async def signup(self, data: PreUserCreate):
-        auth_flow = await self.service.signup(data)
+    async def signup(self, data: PreUserCreate, background_tasks: BackgroundTasks):
+        auth_flow = await self.service.signup(data=data, background_tasks=background_tasks)
         response = JSONResponse(
             status_code=200, content={"message": "Data received successfully."}
         )
