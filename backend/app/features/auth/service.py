@@ -140,7 +140,7 @@ class AuthService:
 
         background_tasks.add_task(
             MailService.send_verify_otp_email,
-            existing_user.contact, 
+            data.contact, 
             "Verify Your Feedple Account",
             num_otp
         )
