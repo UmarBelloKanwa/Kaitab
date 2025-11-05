@@ -25,5 +25,6 @@ async def lifespan(app: FastAPI):
 
     finally:
         # Shutdown the scheduler when the app stops
-        books_posts_scheduler.shutdown()
-        print("Scheduler stopped")
+        if books_posts_scheduler.running:
+            books_posts_scheduler.shutdown()
+            print("Scheduler stopped")
