@@ -119,6 +119,7 @@ class UserService:
         
         a_user = UserProfileResponse(
             full_name=user.full_name,
+            name=user.full_name,
             contact=user.contact,
             birth_date=user.birth_date,
             public_id=str(user.public_id),
@@ -132,9 +133,12 @@ class UserService:
         )
         
         # Check author profile exists
-        author = await author_service.get_current_author()
-        if author:
-            a_user.is_author = True
-            a_user.author = author
+        try:
+            author = await author_service.get_current_author()
+            if author:
+                a_user.is_author = True
+                a_user.author = author
+        except:
+            return a_user
         
         return a_user

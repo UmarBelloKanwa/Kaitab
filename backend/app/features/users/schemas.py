@@ -13,6 +13,7 @@ class UserInfo(BaseModel):
     # profession_ids: list[int]
 
 class UserProfileResponse(BaseModel):
+    name: str
     full_name: str
     contact: str
     # birth_date: date
