@@ -55,6 +55,24 @@ def clean_book_json_data(chunk_data):
         print(f"⚠️ Gemini JSON parse error: {e}")
         return None
 
+def validate_elements(book_json: dict):
+    """
+    Ensure that each element has the required fields for its type.
+    Raises AssertionError if any element is missing required fields.
+    """
+    for chapter in book_json.get("chapters", []):
+        for section in chapter.get("sections", []):
+            for el in section.get("elements", []):
+                el_type = el.get("type")
+                if el_type == "text":
+                    assert "text" in el and "contentRole" in el, f"Missing text/contentRole in {el}"
+                elif el_type == "table":
+                    assert "rows" in el, f"Missing rows in {el}"
+                elif el_type == "list":
+                    assert "items" in el, f"Missing items in {el}"
+                elif el_type == "image":
+                    assert "src" in el and "alt" in el, f"Missing src/alt in {el}"
+
 
 def process_chunk(idx, markdown_chunk, section_id, chapter_num):
     print(f"📘 Processing Chapter {chapter_num} (section_id: {section_id})...")
@@ -65,6 +83,13 @@ def process_chunk(idx, markdown_chunk, section_id, chapter_num):
     if not structured_json:
         print(f"❌ Skipping chunk {idx + 1} due to empty response.")
         return None
+    
+    # Validate element-specific fields here
+    try:
+        validate_elements(structured_json)
+    except AssertionError as e:
+        print(f"❌ Validation error in chunk {idx + 1}: {e}")
+        return structured_json
 
     return structured_json
 

@@ -274,8 +274,21 @@ class BookService:
         book_data_files: UploadedFiles,
         existing_topic_ids: list,
     ):
-        # try:
-        asyncio.run(self.publish_book(book_data, book_data_files, existing_topic_ids))
+        try:
+            asyncio.run(self.publish_book(book_data, book_data_files, existing_topic_ids))
+        except Exception as e:
+
+            import traceback
+            print(f"❌ Error while publishing book {book_data.book_name}: {e}")
+            traceback.print_exc()  # This prints the full stack trace
+
+            asyncio.run(
+                self.notification_service.create_notification(
+                    title=book_data.book_name,
+                    message=f"An unexpected error occured while publishing {book_data.book_name}, please try again letter",
+                )
+            )
+            return
 
         # Notify user it done
         base_url = str(FRONTEND_URL)  # e.g., "http://127.0.0.1:8000/"

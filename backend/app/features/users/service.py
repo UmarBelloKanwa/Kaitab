@@ -55,8 +55,8 @@ class UserService:
 
         await notification.create_notification(
             user_public_id=user.public_id,
-            title="Kaitab",
-            message="Welcome to Kaitab!",
+            title="Feedple",
+            message="Welcome to Feedple!",
             payload=[
                 {"type": "text", "value": "Where books are living minds"}
             ],
@@ -99,8 +99,8 @@ class UserService:
         )
 
         await notification.create_notification(
-            title="Kaitab",
-            message="Welcome to Kaitab! 🎉",
+            title="Feedple",
+            message="Welcome to Feedple! 🎉",
             payload=[
                 {"type": "text", "value": "Publish and Learn books in modern way."}
             ],

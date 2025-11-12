@@ -29,7 +29,8 @@ class AuthorService:
         if not supabase:
             raise ValueError("An internal error occured")
 
-        self.bucket = supabase.storage.from_("authors")
+        self.public_bucket = supabase.storage.from_(UserBuckets.PUBLIC_ASSETS.value)
+        self.private_bucket = supabase.storage.from_(UserBuckets.PRIVATE_ASSETS.value)
 
     def slugify_name(name: str) -> str:
         """Turn any name into a URL-safe base handle."""
@@ -130,7 +131,7 @@ class AuthorService:
         bucket_name: UserBuckets,
         path: str,
         file: bytes,
-        file_options={"content-type": "auto"},
+        file_options: dict = {"content-type": "auto"},
     ) -> str:
         # choose correct bucket
         bucket = (
@@ -140,6 +141,8 @@ class AuthorService:
         )
 
         # upload the file
+        file_options.update({"upsert": "true"}) #  Allow overwrite
+
         res = bucket.upload(path=path, file=file, file_options=file_options)
         if not res:
             raise Exception("Upload failed, please try again")
@@ -179,6 +182,8 @@ class AuthorService:
     
         if data.name:
             author.name = data.name
+            user = self.session.exec(select(User).where(User.public_id == author.user_public_id)).first()
+            if user: user.full_name = data.name
   
         if data.handle:
             author.handle = data.handle

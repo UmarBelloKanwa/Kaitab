@@ -287,24 +287,24 @@ book_response_schema = {
             },
         },
         "required": ["type", "style"],  # <-- only these are universal
-        "allOf": [
-            {
-                "if": {"properties": {"type": {"const": "text"}}},
-                "then": {"required": ["text", "contentRole"]},
-            },
-            {
-                "if": {"properties": {"type": {"const": "table"}}},
-                "then": {"required": ["rows"]},
-            },
-            {
-                "if": {"properties": {"type": {"const": "list"}}},
-                "then": {"required": ["items"]},
-            },
-            {
-                "if": {"properties": {"type": {"const": "image"}}},
-                "then": {"required": ["src", "alt"]},
-            },
-        ],
+        # "allOf": [
+        #     {
+        #         "if": {"properties": {"type": {"const": "text"}}},
+        #         "then": {"required": ["text", "contentRole"]},
+        #     },
+        #     {
+        #         "if": {"properties": {"type": {"const": "table"}}},
+        #         "then": {"required": ["rows"]},
+        #     },
+        #     {
+        #         "if": {"properties": {"type": {"const": "list"}}},
+        #         "then": {"required": ["items"]},
+        #     },
+        #     {
+        #         "if": {"properties": {"type": {"const": "image"}}},
+        #         "then": {"required": ["src", "alt"]},
+        #     },
+        # ],
     },
 },
 

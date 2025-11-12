@@ -6,7 +6,7 @@ from app.core.config import BACKEND_URL
 
 app = FastAPI(
     lifespan=lifespan,
-    servers=[{"url": BACKEND_URL, "description": "Kaitab API"}],
+    servers=[{"url": BACKEND_URL, "description": "Feedple API"}],
     root_path="/api/py",
 )
 
