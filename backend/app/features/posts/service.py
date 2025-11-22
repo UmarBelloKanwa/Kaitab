@@ -13,7 +13,6 @@ from .models import (
     BookPostLike,
     BookPostComment,
 )
-from app.core.database import supabase
 from uuid import UUID
 from typing import List
 from ..books.robook_ai import generate_social_post
@@ -35,11 +34,6 @@ class PostService:
         self.notification_service = NotificationService(
             db_session, current_user, cookies
         )
-
-        if not supabase:
-            raise ValueError("An internal error occured")
-
-        self.bucket = supabase.storage.from_("books")
 
     @staticmethod
     def create_daily_book_posts():

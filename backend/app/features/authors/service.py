@@ -8,7 +8,6 @@ from ..users.models import (
 )
 from ..books.models import Book, BookFollower
 from .models import AuthorProfile, AuthorFollower
-from app.core.database import supabase
 from pydantic import HttpUrl, TypeAdapter
 from typing import Literal
 from ..files.constants import Buckets
@@ -26,12 +25,6 @@ class AuthorService:
         self.session = db_session
         self.current_user = current_user
         self.cookies = cookies
-
-        if not supabase:
-            raise ValueError("An internal error occured")
-
-        self.public_bucket = supabase.storage.from_(Buckets.PUBLIC_ASSETS.value)
-        self.private_bucket = supabase.storage.from_(Buckets.PRIVATE_ASSETS.value)
 
     def slugify_name(name: str) -> str:
         """Turn any name into a URL-safe base handle."""

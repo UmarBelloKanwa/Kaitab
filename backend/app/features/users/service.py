@@ -6,7 +6,6 @@ from .models import (
     User,
 )
 from ..notifications.service import NotificationService
-from app.core.database import supabase
 from ..topics.service import TopicService
 from ..authors.service import AuthorService
 
@@ -18,11 +17,6 @@ class UserService:
         self.session = db_session
         self.current_user = current_user
         self.cookies = cookies
-
-        if not supabase:
-            raise ValueError("An internal error occured")
-
-        self.bucket = supabase.storage.from_("users")
 
     async def create_user(self, data: UserInCreate) -> User:
         

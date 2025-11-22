@@ -16,7 +16,6 @@ from .models import (
     BookChapterReaction,
     BookFollower,
 )
-from app.core.database import supabase
 from uuid import uuid4, UUID
 from app.features.topics.models import Topic
 from typing import List
@@ -47,11 +46,6 @@ class BookService:
             db_session, current_user, cookies
         )
 
-        if not supabase:
-            raise ValueError("An internal error occured")
-
-        self.public_bucket = supabase.storage.from_(Buckets.PUBLIC_ASSETS.value)
-        self.private_bucket = supabase.storage.from_(Buckets.PRIVATE_ASSETS.value)
 
         self.author_service = AuthorService(
             db_session=self.session,
