@@ -16,19 +16,16 @@ USER = os.getenv("DB_USER")
 PASSWORD =  urllib.parse.quote_plus(os.getenv("DB_PASSWORD"))
 CONN_NAME = os.getenv("CLOUD_SQL_CONNECTION_NAME")  # instance connection name
 
+UNIX_SOCKET_PATH = f"/cloudsql/{CONN_NAME}"
 
 IS_DEVELOPMENT = ENV == "development"
 IS_PRODUCTION = ENV == "production"
 
-DATABASE_URL = f"postgresql+psycopg2://{USER}:{PASSWORD}@/{DATABASE}?host=/cloudsql/{CONN_NAME}"
 
 if (IS_DEVELOPMENT):
   HOST = os.getenv("LOCAL_CLOUD_SQL_HOST", "127.0.0.1")
-  DATABASE_URL = f"postgresql://{USER}:{PASSWORD}@{HOST}:{PORT}/{DATABASE}"
 
-
-SUPABASE_URL = os.getenv("SUPABASE_URL")
-SUPABASE_KEY = os.getenv("SUPABASE_KEY")
+DATABASE_URL = f"postgresql://{USER}:{PASSWORD}@{HOST}:{PORT}/{DATABASE}"
 
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
