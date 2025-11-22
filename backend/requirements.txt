@@ -46,8 +46,14 @@ flake8==7.3.0
 frozenlist==1.7.0
 fsspec==2025.7.0
 ghp-import==2.1.0
+google-api-core==2.28.1
 google-auth==2.40.3
+google-cloud-core==2.5.0
+google-cloud-storage==3.6.0
+google-crc32c==1.7.1
 google-genai==1.27.0
+google-resumable-media==2.8.0
+googleapis-common-protos==1.72.0
 gotrue==2.12.3
 greenlet==3.2.2
 griffe==1.9.0
@@ -111,6 +117,8 @@ platformdirs==4.3.8
 pluggy==1.6.0
 postgrest==1.1.1
 propcache==0.3.2
+proto-plus==1.26.1
+protobuf==6.33.1
 psutil==5.9.8
 psycopg2-binary==2.9.10
 pyasn1==0.6.1

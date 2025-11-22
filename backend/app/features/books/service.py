@@ -6,9 +6,6 @@ from .schemas import (
     BookUploadData,
     UploadedFiles,
     SelectedTopic,
-    BookChapterOut,
-    BookCommentCreate,
-    BookChapterCommentCreate,
     CommentCreate
 )
 from .models import (
@@ -30,10 +27,10 @@ from app.features.notifications.service import NotificationService
 from app.core.config import FRONTEND_URL
 from ..authors.service import AuthorService
 import tempfile, os, json, asyncio
-from ..users.constants import UserBuckets
-from ..users.models import UserFile
+from ..files.constants import Buckets
 from .constants import ReactionType
 import json
+from ..files.service import FileService
 
 
 class BookService:
@@ -53,60 +50,16 @@ class BookService:
         if not supabase:
             raise ValueError("An internal error occured")
 
-        self.public_bucket = supabase.storage.from_(UserBuckets.PUBLIC_ASSETS.value)
-        self.private_bucket = supabase.storage.from_(UserBuckets.PRIVATE_ASSETS.value)
+        self.public_bucket = supabase.storage.from_(Buckets.PUBLIC_ASSETS.value)
+        self.private_bucket = supabase.storage.from_(Buckets.PRIVATE_ASSETS.value)
 
         self.author_service = AuthorService(
             db_session=self.session,
             current_user=self.current_user,
             cookies=self.cookies,
         )
-
-
-    async def upload_file_get_url(
-        self,
-        bucket_name: UserBuckets,
-        path: str,
-        file: bytes,
-        file_options={"content-type": "auto"},
-    ) -> str:
-        # choose correct bucket
-        bucket = (
-            self.public_bucket
-            if bucket_name == UserBuckets.PUBLIC_ASSETS
-            else self.private_bucket
-        )
-
-        # upload the file
-        res = bucket.upload(path=path, file=file, file_options=file_options)
-        if not res:
-            raise Exception("Upload failed, please try again")
-
-        url = None
         
-        # For public bucket → return permanent public URL
-        if bucket_name == UserBuckets.PUBLIC_ASSETS:
-            url = bucket.get_public_url(path)
-        
-        user_file = UserFile(
-            bucket=bucket_name,
-            user_public_id=self.current_user.sub,
-            path=path,
-        )
-        
-        self.session.add(user_file)
-        self.session.flush()
-
-        return url if url else path
-
-    def get_file_url(self, bucket_name: UserBuckets, path: str, expires_in=3600) -> str: # Expires in 1 hour
-        if bucket_name == UserBuckets.PUBLIC_ASSETS:
-            return self.public_bucket.get_public_url(path)
-        if bucket_name == UserBuckets.PRIVATE_ASSETS:
-            return self.private_bucket.create_signed_url(path, expires_in).get("signedURL")
-
-
-    async def replace_image_src(self, book_json: dict, storage_path: str):
+    async def replace_image_src(self, file_service: FileService, book_json: dict, storage_path: str):
         for chapter in book_json.get("chapters", []):
             for section in chapter.get("sections", []):
                 for element in section.get("elements", []):
@@ -123,10 +76,14 @@ class BookService:
                             upload_path = f"{storage_path}/extracted/{filename}"
 
                             with open(src_path, "rb") as f:
-                                # Upload and replace src
-                                new_src = await self.upload_file_get_url(
-                                    upload_path, f.read()
-                                )
+                                image_bytes = f.read()
+
+                            # Upload and replace src
+                            new_src = await file_service.upload_file_get_url(
+                                bucket_name=Buckets.PUBLIC_ASSETS,
+                                path=upload_path,
+                                file=image_bytes,
+                            )
 
                             element["src"] = new_src
                         except Exception as e:
@@ -151,6 +108,11 @@ class BookService:
 
         filename = book_data.file_name
 
+        file_service = FileService(
+            session=self.session,
+            current_user=self.current_user,
+        )
+
         with tempfile.TemporaryDirectory() as tmp_dir:
             temp_file_path = os.path.join(tmp_dir, filename)
 
@@ -170,7 +132,7 @@ class BookService:
                     ],
                 )
 
-            book_json = await self.replace_image_src(book_json, storage_path)
+            book_json = await self.replace_image_src(file_service, book_json, storage_path)
 
         # Store the book json, pdf
         # Convert dict to JSON bytes
@@ -179,35 +141,37 @@ class BookService:
         # Define the JSON file path
         book_json_file_path = f"{storage_path}/book.json"
 
+       
+
         # Upload to Supabase (private)
-        await self.upload_file_get_url(
+        await file_service.upload_file_get_url(
             path=book_json_file_path,
             file=book_json_bytes,
-            bucket_name=UserBuckets.PRIVATE_ASSETS,  
+            bucket_name=Buckets.PRIVATE_ASSETS,  
             file_options={"content-type": "application/json"}
         )
 
         file_ext = get_file_extension(book_data.file_name)
         book_pdf_file_path = f"{storage_path}/book.{file_ext}"
         
-        await self.upload_file_get_url(
+        await file_service.upload_file_get_url(
             path=book_pdf_file_path,
             file=book_data_files.pdf_file, 
-            bucket_name= UserBuckets.PRIVATE_ASSETS
+            bucket_name= Buckets.PRIVATE_ASSETS
         )
 
         cover_ext = get_file_extension(book_data.cover_photo_name)
-        cover_photo_url: str = await self.upload_file_get_url(
+        cover_photo_url: str = await file_service.upload_file_get_url(
             path=f"{storage_path}/cover_photo.{cover_ext}", 
             file=book_data_files.cover_photo,
-            bucket_name= UserBuckets.PUBLIC_ASSETS
+            bucket_name= Buckets.PUBLIC_ASSETS
         )
 
         main_ext = get_file_extension(book_data.main_photo_name)
-        main_photo_url: str = await self.upload_file_get_url(
+        main_photo_url: str = await file_service.upload_file_get_url(
             path=f"{storage_path}/main_photo.{main_ext}", 
             file=book_data_files.main_photo,
-            bucket_name=UserBuckets.PUBLIC_ASSETS
+            bucket_name=Buckets.PUBLIC_ASSETS
         )
 
         # Convert IDs to integers safely
@@ -218,7 +182,10 @@ class BookService:
         existing_topics: List[Topic] = list(self.session.exec(statement).all())
 
         # Ensure author profile exists
-        author = self.author_service.get_author()
+        try:
+            author = await self.author_service.get_current_author()
+        except:
+            author = None
 
         if not author:
             # Create a basic author profile if not exists
@@ -341,9 +308,6 @@ class BookService:
             main_photo_name=main_photo.filename,
         )
 
-        if not supabase:
-            print("Supabase checking", supabase)
-            raise ValueError("An internal error occured")
 
         existed_slug = select(Book).where(Book.slug == book_data.slug)
         existed_slug = self.session.exec(existed_slug).first()

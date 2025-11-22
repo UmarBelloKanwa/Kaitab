@@ -11,11 +11,12 @@ from .models import AuthorProfile, AuthorFollower
 from app.core.database import supabase
 from pydantic import HttpUrl, TypeAdapter
 from typing import Literal
-from ..users.constants import UserBuckets
-from ..users.models import UserFile
+from ..files.constants import Buckets
 import uuid
 from uuid import UUID
 import re
+from ..files.service import FileService
+
 
 
 class AuthorService:
@@ -29,8 +30,8 @@ class AuthorService:
         if not supabase:
             raise ValueError("An internal error occured")
 
-        self.public_bucket = supabase.storage.from_(UserBuckets.PUBLIC_ASSETS.value)
-        self.private_bucket = supabase.storage.from_(UserBuckets.PRIVATE_ASSETS.value)
+        self.public_bucket = supabase.storage.from_(Buckets.PUBLIC_ASSETS.value)
+        self.private_bucket = supabase.storage.from_(Buckets.PRIVATE_ASSETS.value)
 
     def slugify_name(name: str) -> str:
         """Turn any name into a URL-safe base handle."""
@@ -126,45 +127,6 @@ class AuthorService:
 
         return author_profile
 
-    async def upload_file_get_url(
-        self,
-        bucket_name: UserBuckets,
-        path: str,
-        file: bytes,
-        file_options: dict = {"content-type": "auto"},
-    ) -> str:
-        # choose correct bucket
-        bucket = (
-            self.public_bucket
-            if bucket_name == UserBuckets.PUBLIC_ASSETS
-            else self.private_bucket
-        )
-
-        # upload the file
-        file_options.update({"upsert": "true"}) #  Allow overwrite
-
-        res = bucket.upload(path=path, file=file, file_options=file_options)
-        if not res:
-            raise Exception("Upload failed, please try again")
-
-        url = None
-        
-        # For public bucket → return permanent public URL
-        if bucket_name == UserBuckets.PUBLIC_ASSETS:
-            url = bucket.get_public_url(path)
-        
-        user_file = UserFile(
-            bucket=bucket_name,
-            user_public_id=self.current_user.sub,
-            path=path,
-        )
-        
-        self.session.add(user_file)
-        self.session.flush()
-
-        return url if url else path
-
-
     async def update_author_profile(
         self,
         data: UpdateAuthorProfile,
@@ -193,6 +155,11 @@ class AuthorService:
         
         user_public_id = self.current_user.sub
         storage_path = f"users/{user_public_id}/author"
+
+        file_service = FileService(
+            session=self.session,
+            current_user=self.current_user,
+        )
         
         get_file_extension = lambda filename: (
             filename.split(".")[-1] if "." in filename else ""
@@ -203,10 +170,10 @@ class AuthorService:
             cover_file: bytes = await cover_photo.read()
             cover_extension = get_file_extension(data.cover_photo_name)
 
-            cover_url = await self.upload_file_get_url(
+            cover_url = await file_service.upload_file_get_url(
                 path=f"{storage_path}/profile/cover.{cover_extension}",
                 file=cover_file,
-                bucket_name=UserBuckets.PUBLIC_ASSETS,
+                bucket_name=Buckets.PUBLIC_ASSETS,
             )
 
             author.cover_photo = str(cover_url)
@@ -214,10 +181,10 @@ class AuthorService:
         if profile_picture and data.profile_picture_name:
             avatar_file: bytes = await profile_picture.read()
             avatar_extension = get_file_extension(data.profile_picture_name)
-            avatar_url = await self.upload_file_get_url(
+            avatar_url = await file_service.upload_file_get_url(
                 path=f"{storage_path}/profile/avatar.{avatar_extension}",
                 file=avatar_file,
-                bucket_name=UserBuckets.PUBLIC_ASSETS,
+                bucket_name=Buckets.PUBLIC_ASSETS,
             )
 
             author.profile_picture = str(avatar_url)
@@ -232,15 +199,6 @@ class AuthorService:
             author.about_self = data.about_self
         if data.social_links:
             author.social_links = data.social_links
-
-        # if data.interested_topic_ids:
-        #     from ..topics.service import TopicService
-
-        #     TopicService(
-        #         db_session=self.session,
-        #         current_user=self.current_user,
-        #         cookies=self.cookies,
-        #     ).update_user_topics(topics=data.interested_topic_ids)
 
         self.session.add(author)
         self.session.commit()

@@ -4,11 +4,9 @@ from ..auth.schemas import CurrentUser, UserCookies, UserInCreate
 from .schemas import UserInfo, UserProfileResponse
 from .models import (
     User,
-    # Profession
 )
 from ..notifications.service import NotificationService
 from app.core.database import supabase
-from uuid import UUID
 from ..topics.service import TopicService
 from ..authors.service import AuthorService
 

@@ -11,7 +11,11 @@ internalErr = ValueError("An internal error occured")
 if DATABASE_URL is None:
     raise internalErr
 
-engine = create_engine(DATABASE_URL, client_encoding="utf8", poolclass=NullPool)
+
+try:
+    engine = create_engine(DATABASE_URL, client_encoding="utf8", poolclass=NullPool)
+except:
+    print("Database Connection Error Occured!!!")
 
 supabase: Optional[Client] = (
     create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None

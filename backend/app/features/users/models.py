@@ -2,7 +2,7 @@ from sqlmodel import SQLModel, Field, Relationship, Column, Enum as SQLAEnum
 from typing import Optional, List, TYPE_CHECKING
 from datetime import datetime, date
 from ..topics.models import Topic, UserTopicLink
-from .constants import UserBuckets
+from ..files.constants import Buckets
 import uuid
 
 
@@ -43,10 +43,10 @@ class User(SQLModel, table=True):
 class UserFile(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
     user_public_id: uuid.UUID = Field(foreign_key="user.public_id")
-    bucket: UserBuckets = Field(sa_column=Column(SQLAEnum(UserBuckets), nullable=False))
+    bucket: Buckets = Field(sa_column=Column(SQLAEnum(Buckets), nullable=False))
     path: str = Field(
         ...,
-        # pattern=rf"^({'|'.join([b.value for b in UserBuckets])})/",
+        # pattern=rf"^({'|'.join([b.value for b in Buckets])})/",
         description="Path must start with one of the enum members (e.g. 'public-assets/books/...')."
     )
     created_at: datetime = Field(default_factory=datetime.utcnow)

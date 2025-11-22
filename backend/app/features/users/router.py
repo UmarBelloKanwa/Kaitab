@@ -3,7 +3,6 @@ from fastapi import (
     Depends,
     status
 )
-from fastapi.responses import JSONResponse
 from fastapi_utils.cbv import cbv
 from .service import UserService
 from .schemas import UserProfileResponse

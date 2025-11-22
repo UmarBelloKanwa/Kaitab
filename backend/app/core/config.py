@@ -17,6 +17,9 @@ PASSWORD = os.getenv("DB_PASSWORD")
 IS_DEVELOPMENT = ENV == "development"
 IS_PRODUCTION = ENV == "production"
 
+if (IS_DEVELOPMENT):
+  HOST = os.getenv("LOCAL_CLOUD_SQL_HOST", "127.0.0.1")
+
 # Construct full DATABASE_URL
 DATABASE_URL = f"postgresql://{USER}:{PASSWORD}@{HOST}:{PORT}/{DATABASE}"
 
@@ -27,9 +30,6 @@ SUPABASE_KEY = os.getenv("SUPABASE_KEY")
 FRONTEND_URL = os.getenv("FRONTEND_URL", "http://localhost:3000")
 BACKEND_URL = os.getenv("BACKEND_URL", "http://localhost:8000")
 
-
-# PDF_SERVICES_CLIENT_ID = os.getenv("PDF_SERVICES_CLIENT_ID")
-# PDF_SERVICES_CLIENT_SECRET = os.getenv("PDF_SERVICES_CLIENT_SECRET")
 GOOGLE_AI_API_KEY = os.getenv("GOOGLE_AI_API_KEY")
 
 UPSTASH_REDIS_REST_URL = os.getenv("UPSTASH_REDIS_REST_URL") 
