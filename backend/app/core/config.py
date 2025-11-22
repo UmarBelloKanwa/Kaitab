@@ -19,6 +19,8 @@ IS_PRODUCTION = ENV == "production"
 
 if (IS_DEVELOPMENT):
   HOST = os.getenv("LOCAL_CLOUD_SQL_HOST", "127.0.0.1")
+else:
+  PASSWORD = os.getenv("CLOUD_SQL_PASSWORD_ENC")
 
 # Construct full DATABASE_URL
 DATABASE_URL = f"postgresql://{USER}:{PASSWORD}@{HOST}:{PORT}/{DATABASE}"
