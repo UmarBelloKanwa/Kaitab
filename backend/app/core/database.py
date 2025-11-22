@@ -1,7 +1,7 @@
 from sqlmodel import SQLModel, create_engine
 from .config import (
   DATABASE_URL, IS_DEVELOPMENT, UPSTASH_REDIS_REST_TOKEN, UPSTASH_REDIS_REST_URL,
-  HOST, DATABASE, PASSWORD, CONN_NAME, USER, UNIX_SOCKET_PATH
+  DATABASE, PASSWORD, CONN_NAME, USER
 )
 from sqlalchemy.pool import NullPool
 from typing import Optional
@@ -16,6 +16,9 @@ if DATABASE_URL is None:
 
 def get_db_engine():
     """Initializes a SQLAlchemy engine using a Unix socket connection."""
+
+    if not CONN_NAME:
+        raise ValueError("CLOUD_SQL_CONNECTION_NAME is missing in environment.")
     
     # Construct the SQLAlchemy connection URL for a Unix socket
     db_url = URL.create(
@@ -25,7 +28,7 @@ def get_db_engine():
         database=DATABASE,
         # The 'unix_sock' query parameter is used by pg8000
         query={
-            "unix_sock": f"{UNIX_SOCKET_PATH}/.s.PGSQL.5432"
+            "unix_sock": f"/cloudsql/{CONN_NAME}/.s.PGSQL.5432"
         },
     )
     

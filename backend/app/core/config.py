@@ -16,8 +16,6 @@ USER = os.getenv("DB_USER")
 PASSWORD =  urllib.parse.quote_plus(os.getenv("DB_PASSWORD"))
 CONN_NAME = os.getenv("CLOUD_SQL_CONNECTION_NAME")  # instance connection name
 
-UNIX_SOCKET_PATH = f"/cloudsql/{CONN_NAME}"
-
 IS_DEVELOPMENT = ENV == "development"
 IS_PRODUCTION = ENV == "production"
 
