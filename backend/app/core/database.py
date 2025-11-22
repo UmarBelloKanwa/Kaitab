@@ -4,7 +4,6 @@ from .config import (
   DATABASE, PASSWORD, CONN_NAME, USER
 )
 from sqlalchemy.pool import NullPool
-from typing import Optional
 from upstash_redis import Redis
 from .config import UPSTASH_REDIS_REST_URL
 from sqlalchemy.engine.url import URL

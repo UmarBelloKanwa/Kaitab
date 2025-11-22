@@ -1,5 +1,4 @@
 from sqlmodel import Session
-from fastapi import Depends
 from .database import engine
 
 def get_session():
