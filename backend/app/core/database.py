@@ -43,13 +43,11 @@ def get_db_engine():
     
     return engine
 
-try:
-    if (IS_DEVELOPMENT):
-        engine = create_engine(DATABASE_URL, client_encoding="utf8", poolclass=NullPool)
-    else:
-        engine = get_db_engine()
-except:
-    print("Database Connection Error Occured!!!")
+
+if (IS_DEVELOPMENT):
+    engine = create_engine(DATABASE_URL, client_encoding="utf8", poolclass=NullPool)
+else:
+    engine = get_db_engine()
 
 
 def create_db_and_tables():
