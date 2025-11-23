@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # --- Configuration ---
-ENV_FILE="./.env"
+ENV_FILE="./.gcp.env"
 
 # Check if the .env file exists
 if [ ! -f "$ENV_FILE" ]; then

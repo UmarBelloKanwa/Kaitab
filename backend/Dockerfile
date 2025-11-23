@@ -15,4 +15,4 @@ COPY . .
 ENV PORT 8000
 
 # Command to run the application
-CMD ["fastapi", "run", "app/main.py"]
+CMD ["fastapi", "run"]
