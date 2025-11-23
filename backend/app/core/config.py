@@ -1,6 +1,5 @@
 import os
 from dotenv import load_dotenv
-import urllib.parse
 
 # Load base .env
 load_dotenv(".env")
@@ -13,7 +12,7 @@ HOST = os.getenv("DB_HOST")
 PORT = os.getenv("DB_PORT")
 DATABASE = os.getenv("DB_DATABASE")
 USER = os.getenv("DB_USER")
-PASSWORD =  urllib.parse.quote_plus(os.getenv("DB_PASSWORD"))
+PASSWORD = os.getenv("DB_PASSWORD")
 CONN_NAME = os.getenv("CLOUD_SQL_CONNECTION_NAME")  # instance connection name
 
 IS_DEVELOPMENT = ENV == "development"
