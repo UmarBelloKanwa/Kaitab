@@ -61,7 +61,8 @@ class AuthorService:
             .where(AuthorFollower.author_public_id == author.public_id)
         )
         followers_result = self.session.exec(followers_count_stmt)
-        followers_count = followers_result.first()[0] if followers_result.first() else 0
+        row = followers_result.first()      # only call first() once
+        followers_count = row if row else 0
 
         author_dict = author.model_dump(exclude=["id", "followers"])
         author_dict["followers_count"] = followers_count
