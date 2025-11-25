@@ -8,6 +8,7 @@ import uuid
 
 if TYPE_CHECKING:
     from ..books.models import Book
+    from ..posts.models import AuthorPost
 
 
 class AuthorProfile(SQLModel, table=True):
@@ -38,6 +39,7 @@ class AuthorProfile(SQLModel, table=True):
 
     followers: List["AuthorFollower"] = Relationship(back_populates="author")
     books: List["Book"] = Relationship(back_populates="author")
+    posts: List["AuthorPost"] = Relationship(back_populates="author")
 
 
 class AuthorFollower(SQLModel, table=True):

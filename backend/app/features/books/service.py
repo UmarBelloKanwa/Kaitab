@@ -13,8 +13,8 @@ from .models import (
     BookChapter,
     BookComment,
     BookChapterComment,
-    BookChapterReaction,
-    BookFollower,
+    BookChapterReaction
+    # BookFollower,
 )
 from uuid import uuid4, UUID
 from app.features.topics.models import Topic
@@ -360,7 +360,7 @@ class BookService:
             .where(Book.slug == slug)
             .options(selectinload(Book.author))
             .options(selectinload(Book.topics))
-            .options(selectinload(Book.followers))
+            # .options(selectinload(Book.followers))
         )
         book = self.session.exec(statement).first()
 
@@ -371,14 +371,14 @@ class BookService:
         book_dict = book.model_dump()
         book_dict["topics"] = [topic.name for topic in book.topics]
         book_dict["custom_topics"] = [topic["name"] for topic in book.custom_topics]
-        book_dict["followers_count"] = len(book.followers)
+        # book_dict["followers_count"] = len(book.followers)
         
         book_dict["can_follow"] = True
-        book_dict["is_following"] = False
+        # book_dict["is_following"] = False
 
-        if self.current_user:
-            book_dict["can_follow"] = self.current_user.sub != book.user_public_id
-            book_dict["is_following"] = self.is_following(book.public_id)
+        # if self.current_user:
+        #     book_dict["can_follow"] = self.current_user.sub != book.user_public_id
+        #     book_dict["is_following"] = self.is_following(book.public_id)
         
          # Author
         if book.author:
@@ -394,19 +394,19 @@ class BookService:
         
         return book_dict
     
-    def is_following(self, book_public_id: UUID) -> bool:
-        if not self.current_user:
-            return False
+    # def is_following(self, book_public_id: UUID) -> bool:
+    #     if not self.current_user:
+    #         return False
         
-        statement = (
-            select(BookFollower)
-            .where(
-                BookFollower.book_public_id == book_public_id,
-                BookFollower.user_public_id == self.current_user.sub,
-            )
-        )
-        result = self.session.exec(statement).first()
-        return result is not None
+    #     statement = (
+    #         select(BookFollower)
+    #         .where(
+    #             BookFollower.book_public_id == book_public_id,
+    #             BookFollower.user_public_id == self.current_user.sub,
+    #         )
+    #     )
+    #     result = self.session.exec(statement).first()
+    #     return result is not None
     
     async def get_chapter(self, chapter_public_id: UUID):
         user_public_id = self.current_user.sub if self.current_user else None
@@ -568,59 +568,59 @@ class BookService:
         
         return results
     
-    async def follow_book(self, book_public_id: UUID):
-        # 1. Ensure the book exists
-        book = self.session.exec(
-            select(Book).where(Book.public_id == book_public_id)
-        ).first()
+    # async def follow_book(self, book_public_id: UUID):
+    #     # 1. Ensure the book exists
+    #     book = self.session.exec(
+    #         select(Book).where(Book.public_id == book_public_id)
+    #     ).first()
 
-        if not book:
-            raise HTTPException(status_code=404, detail="Book not found")
+    #     if not book:
+    #         raise HTTPException(status_code=404, detail="Book not found")
 
-        # 2. Check if already following
-        existing = self.session.exec(
-            select(BookFollower).where(
-                BookFollower.book_public_id == book_public_id,
-                BookFollower.user_public_id == self.current_user.sub,
-            )
-        ).first()
+    #     # 2. Check if already following
+    #     existing = self.session.exec(
+    #         select(BookFollower).where(
+    #             BookFollower.book_public_id == book_public_id,
+    #             BookFollower.user_public_id == self.current_user.sub,
+    #         )
+    #     ).first()
 
-        if existing:
-            return existing  # already following
+    #     if existing:
+    #         return existing  # already following
 
-        # 3. Create new follow
-        follow = BookFollower(
-            book_public_id=book_public_id,
-            user_public_id=self.current_user.sub,
-        )
-        self.session.add(follow)
-        self.session.commit()
-        self.session.refresh(follow)
-        return follow
+    #     # 3. Create new follow
+    #     follow = BookFollower(
+    #         book_public_id=book_public_id,
+    #         user_public_id=self.current_user.sub,
+    #     )
+    #     self.session.add(follow)
+    #     self.session.commit()
+    #     self.session.refresh(follow)
+    #     return follow
 
-    async def unfollow_book(self, book_public_id: UUID):
-        statement = select(BookFollower).where(
-            BookFollower.book_public_id == book_public_id,
-            BookFollower.user_public_id == self.current_user.sub,
-        )
-        follow = self.session.exec(statement).first()
+    # async def unfollow_book(self, book_public_id: UUID):
+    #     statement = select(BookFollower).where(
+    #         BookFollower.book_public_id == book_public_id,
+    #         BookFollower.user_public_id == self.current_user.sub,
+    #     )
+    #     follow = self.session.exec(statement).first()
 
-        if not follow:
-            raise ValueError("Not following this book")
+    #     if not follow:
+    #         raise ValueError("Not following this book")
 
-        self.session.delete(follow)
-        self.session.commit()
-        return {"status": "unfollowed"}
+    #     self.session.delete(follow)
+    #     self.session.commit()
+    #     return {"status": "unfollowed"}
 
-    async def get_followers(self, book_public_id: UUID):
-        statement = select(BookFollower).where(
-            BookFollower.book_public_id == book_public_id
-        )
-        followers = self.session.exec(statement).all()
-        return [
-            {"user_public_id": f.user_public_id, "created_at": f.created_at}
-            for f in followers
-        ]
+    # async def get_followers(self, book_public_id: UUID):
+    #     statement = select(BookFollower).where(
+    #         BookFollower.book_public_id == book_public_id
+    #     )
+    #     followers = self.session.exec(statement).all()
+    #     return [
+    #         {"user_public_id": f.user_public_id, "created_at": f.created_at}
+    #         for f in followers
+    #     ]
 
     async def post_book_comment(self, book_slug: str, comment: CommentCreate):
         if not self.current_user:
@@ -899,32 +899,32 @@ class BookService:
         counts = {rtype: count for rtype, count in results}
         return counts
     
-    async def get_followed_robooks(self, limit: int = 10, offset: int = 0):
-        statement = select(BookFollower).where(
-            BookFollower.user_public_id == self.current_user.sub
-        ).limit(limit).offset(offset)
-        follows = self.session.exec(statement).all()
-        book_ids = [follow.book_public_id for follow in follows]
+    # async def get_followed_robooks(self, limit: int = 10, offset: int = 0):
+    #     statement = select(BookFollower).where(
+    #         BookFollower.user_public_id == self.current_user.sub
+    #     ).limit(limit).offset(offset)
+    #     follows = self.session.exec(statement).all()
+    #     book_ids = [follow.book_public_id for follow in follows]
 
-        if not book_ids:
-            return []
+    #     if not book_ids:
+    #         return []
 
-        books_statement = select(Book).where(
-            col(Book.public_id).in_(book_ids)
-        )
-        books = self.session.exec(books_statement).all()
-        return books
+    #     books_statement = select(Book).where(
+    #         col(Book.public_id).in_(book_ids)
+    #     )
+    #     books = self.session.exec(books_statement).all()
+    #     return books
     
     def _serialize_book(self, book: Book):
         book_dict = book.model_dump()
 
         # Defaults
-        book_dict["can_follow"] = True
-        book_dict["is_following"] = False
+        # book_dict["can_follow"] = True
+        # book_dict["is_following"] = False
 
-        if self.current_user:
-            book_dict["can_follow"] = self.current_user.sub != book.user_public_id
-            book_dict["is_following"] = self.is_following(book.public_id)
+        # if self.current_user:
+        #     book_dict["can_follow"] = self.current_user.sub != book.user_public_id
+        #     book_dict["is_following"] = self.is_following(book.public_id)
 
         # Relationship data
         book_dict["topics"] = [topic.name for topic in book.topics]
@@ -933,7 +933,7 @@ class BookService:
             topic.get("name") for topic in book.custom_topics
         ] if book.custom_topics else []
 
-        book_dict["followers_count"] = len(book.followers)
+        # book_dict["followers_count"] = len(book.followers)
         book_dict["comments_count"] = len(book.comments)
 
         return book_dict
@@ -948,7 +948,7 @@ class BookService:
             .options(
                 selectinload(Book.comments),
                 selectinload(Book.topics),
-                selectinload(Book.followers)
+                # selectinload(Book.followers)
             )
             .limit(limit)
             .offset(offset)

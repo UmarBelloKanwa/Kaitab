@@ -1,7 +1,7 @@
 from sqlmodel import Session, select, col, or_, desc, func, literal, case, exists
 from sqlalchemy.orm import selectinload
 from app.features.auth.schemas import CurrentUser, UserCookies
-from ..posts.models import BookPost, BookPostLike, BookPostComment
+from ..posts.models import AuthorPost, AuthorPostLike, AuthorPostComment
 from ..books.models import Book, BookChapter
 
 
@@ -34,8 +34,8 @@ class FeedService:
 
         # Posts
         post_statement = (
-            select(BookPost)
-            .where(col(BookPost.content).ilike(f"%{query}%"))
+            select(AuthorPost)
+            .where(col(AuthorPost.content).ilike(f"%{query}%"))
             .offset(offset)
             .limit(limit)
         )
@@ -57,26 +57,26 @@ class FeedService:
             "total_count": len(books) + len(posts) + len(chapters),
         }
 
-    async def get_all_books_posts(self, limit: int = 10, offset: int = 0):
+    async def get_all_authors_posts(self, limit: int = 10, offset: int = 0):
         user_public_id = getattr(self.current_user, "sub", None)
 
         # Like counts subquery
         like_counts_subq = (
             select(
-                BookPostLike.post_public_id,
-                func.coalesce(func.count(BookPostLike.id), 0).label("like_count")
+                AuthorPostLike.post_public_id,
+                func.coalesce(func.count(AuthorPostLike.id), 0).label("like_count")
             )
-            .group_by(BookPostLike.post_public_id)
+            .group_by(AuthorPostLike.post_public_id)
             .subquery()
         )
 
         # Comment counts subquery
         comment_counts_subq = (
             select(
-                BookPostComment.post_public_id,
-                func.coalesce(func.count(BookPostComment.id), 0).label("comment_count")
+                AuthorPostComment.post_public_id,
+                func.coalesce(func.count(AuthorPostComment.id), 0).label("comment_count")
             )
-            .group_by(BookPostComment.post_public_id)
+            .group_by(AuthorPostComment.post_public_id)
             .subquery()
         )
 
@@ -85,8 +85,8 @@ class FeedService:
             case(
                 (
                     exists().where(
-                        (BookPostLike.post_public_id == BookPost.public_id)
-                        & (BookPostLike.user_public_id == user_public_id)
+                        (AuthorPostLike.post_public_id == AuthorPost.public_id)
+                        & (AuthorPostLike.user_public_id == user_public_id)
                     ),
                     literal(True),
                 ),
@@ -99,17 +99,18 @@ class FeedService:
         # Main query
         statement = (
             select(
-                BookPost,
+                AuthorPost,
                 func.coalesce(like_counts_subq.c.like_count, 0).label("like_count"),
                 func.coalesce(comment_counts_subq.c.comment_count, 0).label("comment_count"),
                 liked_by_user_expr.label("liked_by_user"),
             )
             .options(
-                selectinload(BookPost.book).selectinload(Book.author)
+                # selectinload(AuthorPost.book).selectinload(Book.author),
+                selectinload(AuthorPost.author),
             )
-            .outerjoin(like_counts_subq, like_counts_subq.c.post_public_id == BookPost.public_id)
-            .outerjoin(comment_counts_subq, comment_counts_subq.c.post_public_id == BookPost.public_id)
-            .order_by(desc(BookPost.created_at))
+            .outerjoin(like_counts_subq, like_counts_subq.c.post_public_id == AuthorPost.public_id)
+            .outerjoin(comment_counts_subq, comment_counts_subq.c.post_public_id == AuthorPost.public_id)
+            .order_by(desc(AuthorPost.created_at))
             .limit(limit)
             .offset(offset)
         )
@@ -119,21 +120,23 @@ class FeedService:
 
         posts_data = []
         for post, like_count, comment_count, liked_by_user in rows:
+            author= post.author.model_dump(exclude={"id"})
             data = post.model_dump(exclude={"id", "comments", "likes", "book_id"})
             data.update({
+                "author": author,
                 "like_count": like_count,
                 "comment_count": comment_count,
                 "liked_by_user": bool(liked_by_user),  # Now correct: True/False
             })
 
-            if post.book:
-                book_data = post.book.model_dump(exclude={"id", "author_id"})
-                book_data["author"] = (
-                    post.book.author.model_dump(exclude={"id"}) if post.book.author else None
-                )
-                data["book"] = book_data
-            else:
-                data["book"] = None
+            # if post.book:
+            #     book_data = post.book.model_dump(exclude={"id", "author_id"})
+            #     book_data["author"] = (
+            #         post.book.author.model_dump(exclude={"id"}) if post.book.author else None
+            #     )
+            #     data["book"] = book_data
+            # else:
+            #     data["book"] = None
 
             posts_data.append(data)
 

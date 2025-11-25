@@ -8,7 +8,7 @@ import uuid
 
 if TYPE_CHECKING:
     from ..books.models import BookComment, BookChapterComment
-    from ..posts.models import BookPostComment
+    from ..posts.models import AuthorPostComment
 
 class User(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -34,7 +34,7 @@ class User(SQLModel, table=True):
     topics: List[Topic] = Relationship(back_populates="users", link_model=UserTopicLink)
     comments: List["BookComment"] = Relationship(back_populates="user")
     chapter_comments: List["BookChapterComment"] = Relationship(back_populates="user")
-    book_post_comments: List["BookPostComment"] = Relationship(back_populates="user")
+    post_comments: List["AuthorPostComment"] = Relationship(back_populates="user")
 
     @property
     def contact_type(self) -> str:

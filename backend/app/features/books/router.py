@@ -81,20 +81,20 @@ class BookController:
     ):
         return await self.service.get_book_chapters(slug, limit, offset)
 
-    @book_router.post("/follow/{book_public_id}")
-    async def follow_book(self, book_public_id: uuid.UUID, user= Depends(get_user)):
-        follow = await self.service.follow_book(book_public_id)
-        return {"status": "success", "follow": follow}
+    # @book_router.post("/follow/{book_public_id}")
+    # async def follow_book(self, book_public_id: uuid.UUID, user= Depends(get_user)):
+    #     follow = await self.service.follow_book(book_public_id)
+    #     return {"status": "success", "follow": follow}
 
-    @book_router.delete("/unfollow/{book_public_id}")
-    async def unfollow_book(self, book_public_id: uuid.UUID, user= Depends(get_user)):
-        result = await self.service.unfollow_book(book_public_id)
-        return {"status": "success"}
+    # @book_router.delete("/unfollow/{book_public_id}")
+    # async def unfollow_book(self, book_public_id: uuid.UUID, user= Depends(get_user)):
+    #     result = await self.service.unfollow_book(book_public_id)
+    #     return {"status": "success"}
 
-    @book_router.get("/{book_public_id}/followers")
-    async def get_followers(self, book_public_id: uuid.UUID):
-        followers = await self.service.get_followers(book_public_id)
-        return {"followers": followers, "count": len(followers)}
+    # @book_router.get("/{book_public_id}/followers")
+    # async def get_followers(self, book_public_id: uuid.UUID):
+    #     followers = await self.service.get_followers(book_public_id)
+    #     return {"followers": followers, "count": len(followers)}
 
     @book_router.post("/{book_slug}/comment", status_code=status.HTTP_201_CREATED)
     async def post_book_comment(self, book_slug: str, comment: CommentCreate):
@@ -138,6 +138,6 @@ class BookController:
         return await self.service.list_reactions(chapter_public_id)
     
     @book_router.get("/followed-robooks")
-    async def followed_robooks(self, limit: int = 10, offset: int = 0):
+    async def followed_books(self, limit: int = 10, offset: int = 0):
         return await self.service.get_followed_robooks(limit=limit, offset=offset)
     

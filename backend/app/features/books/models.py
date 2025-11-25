@@ -10,7 +10,7 @@ import uuid
 if TYPE_CHECKING:
     from ..topics.models import Topic
     from ..users.models import User
-    from ..posts.models import BookPost
+    from ..posts.models import AuthorPost
     from ..authors.models import AuthorProfile
 
 
@@ -51,21 +51,21 @@ class Book(SQLModel, table=True):
     uploaded_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
-    followers: List["BookFollower"] = Relationship(back_populates="book")
-    posts: List["BookPost"] = Relationship(back_populates="book")
+    # followers: List["BookFollower"] = Relationship(back_populates="book")
+    posts: List["AuthorPost"] = Relationship(back_populates="book")
     author: "AuthorProfile" = Relationship(back_populates="books")
 
 
 
-class BookFollower(SQLModel, table=True):
-    id: Optional[int] = Field(default=None, primary_key=True)
-    book_public_id: uuid.UUID = Field(foreign_key="book.public_id")
-    user_public_id: uuid.UUID = Field(
-        foreign_key="user.public_id", nullable=False, index=True
-    )  # the follower
-    created_at: datetime = Field(default_factory=datetime.utcnow)
+# class BookFollower(SQLModel, table=True):
+#     id: Optional[int] = Field(default=None, primary_key=True)
+#     book_public_id: uuid.UUID = Field(foreign_key="book.public_id")
+#     user_public_id: uuid.UUID = Field(
+#         foreign_key="user.public_id", nullable=False, index=True
+#     )  # the follower
+#     created_at: datetime = Field(default_factory=datetime.utcnow)
 
-    book: "Book" = Relationship(back_populates="followers")
+#     book: "Book" = Relationship(back_populates="followers")
 
 
 class BookComment(SQLModel, table=True):

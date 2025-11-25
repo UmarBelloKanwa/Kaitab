@@ -6,7 +6,7 @@ from .schemas import UpdateAuthorProfile
 from ..users.models import (
     User,
 )
-from ..books.models import Book, BookFollower
+from ..books.models import Book # BookFollower
 from .models import AuthorProfile, AuthorFollower
 from pydantic import HttpUrl, TypeAdapter
 from typing import Literal
@@ -325,16 +325,16 @@ class AuthorService:
 
         return authors_with_counts
 
-    def is_following_book(self, book_public_id: UUID) -> bool:
-        statement = (
-            select(BookFollower)
-            .where(
-                BookFollower.book_public_id == book_public_id,
-                BookFollower.user_public_id == self.current_user.sub,
-            )
-        )
-        result = self.session.exec(statement).first()
-        return result is not None
+    # def is_following_book(self, book_public_id: UUID) -> bool:
+    #     statement = (
+    #         select(BookFollower)
+    #         .where(
+    #             BookFollower.book_public_id == book_public_id,
+    #             BookFollower.user_public_id == self.current_user.sub,
+    #         )
+    #     )
+    #     result = self.session.exec(statement).first()
+    #     return result is not None
 
     async def get_author_books(self, author_handle: str, limit: int = 10, offset: int = 0):
         # Fetch author by handle
@@ -352,7 +352,7 @@ class AuthorService:
             .options(
                 selectinload(Book.comments),
                 selectinload(Book.topics),
-                selectinload(Book.followers)
+                # selectinload(Book.followers)
             )
             .limit(limit)
             .offset(offset)
@@ -364,12 +364,12 @@ class AuthorService:
         result = []
         for book in books:
             book_dict = book.model_dump()  # converts SQLModel → dict
-            book_dict["can_follow"] = True
-            book_dict["is_following"] = False
+            # book_dict["can_follow"] = True
+            # book_dict["is_following"] = False
 
-            if self.current_user:
-                book_dict["can_follow"] = self.current_user.sub != book.user_public_id
-                book_dict["is_following"] = self.is_following_book(book.public_id)
+            # if self.current_user:
+            #     book_dict["can_follow"] = self.current_user.sub != book.user_public_id
+            #     book_dict["is_following"] = self.is_following_book(book.public_id)
 
             # topics from relationship
             book_dict["topics"] = [topic.name for topic in book.topics]
@@ -380,7 +380,7 @@ class AuthorService:
             ] if book.custom_topics else []
 
             # followers count
-            book_dict["followers_count"] = len(book.followers)
+            # book_dict["followers_count"] = len(book.followers)
 
             # comment count or objects if you want
             book_dict["comments_count"] = len(book.comments)
@@ -408,7 +408,7 @@ class AuthorService:
             .options(
                 selectinload(Book.comments),
                 selectinload(Book.topics),
-                selectinload(Book.followers)
+                # selectinload(Book.followers)
             )
         )
 
@@ -421,13 +421,13 @@ class AuthorService:
         book_dict = book.model_dump()
 
         # Follow state defaults
-        book_dict["can_follow"] = True
-        book_dict["is_following"] = False
+        # book_dict["can_follow"] = True
+        # book_dict["is_following"] = False
 
         # Apply user follow logic if authenticated
-        if self.current_user:
-            book_dict["can_follow"] = self.current_user.sub != book.user_public_id
-            book_dict["is_following"] = self.is_following_book(book.public_id)
+        # if self.current_user:
+        #     book_dict["can_follow"] = self.current_user.sub != book.user_public_id
+        #     book_dict["is_following"] = self.is_following_book(book.public_id)
 
         # topics (relationship)
         book_dict["topics"] = [topic.name for topic in book.topics]
@@ -438,7 +438,7 @@ class AuthorService:
         ] if book.custom_topics else []
 
         # counts
-        book_dict["followers_count"] = len(book.followers)
+        # book_dict["followers_count"] = len(book.followers)
         book_dict["comments_count"] = len(book.comments)
 
         return book_dict

@@ -13,7 +13,7 @@ interval_minutes = int((interval_hours_float - interval_hours) * 60)
 
 # Schedule the job
 books_posts_scheduler.add_job(
-    PostService.create_daily_book_posts,
+    PostService.create_daily_author_posts,
     "interval",
     hours=interval_hours,
     minutes=interval_minutes,

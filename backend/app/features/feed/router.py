@@ -10,9 +10,9 @@ feed_router = APIRouter()
 class FeedController:
     service: FeedService = Depends(get_db_session)
 
-    @feed_router.get("/books/posts")
-    async def get_all_books_posts(self, limit: int = 10, offset: int = 0):
-        return await self.service.get_all_books_posts(limit, offset)
+    @feed_router.get("/authors/posts")
+    async def get_all_authors_posts(self, limit: int = 10, offset: int = 0):
+        return await self.service.get_all_authors_posts(limit, offset)
 
     @feed_router.get("/search")
     async def search_books(self, query: str, limit: int = 10, offset: int = 0):
