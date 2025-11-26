@@ -408,7 +408,6 @@ class AuthorService:
             .options(
                 selectinload(Book.comments),
                 selectinload(Book.topics),
-                # selectinload(Book.followers)
             )
         )
 
@@ -440,6 +439,7 @@ class AuthorService:
         # counts
         # book_dict["followers_count"] = len(book.followers)
         book_dict["comments_count"] = len(book.comments)
+        book_dict["author"] = author.model_dump(exclude=["id"])
 
         return book_dict
     
