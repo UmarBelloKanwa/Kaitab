@@ -278,13 +278,22 @@ class PostService:
         )
 
         # Posts liked by current user
-        user_likes = (
-            select(AuthorPostLike.post_public_id)
-            .where(AuthorPostLike.user_public_id == self.current_user.sub)
-            .subquery()
-            if self.current_user else select(literal(None)).where(False)
-        )
-
+        if self.current_user:
+            user_likes = (
+                select(AuthorPostLike.post_public_id.label("post_public_id"))
+                .where(AuthorPostLike.user_public_id == self.current_user.sub)
+                .subquery()
+            )
+        else:
+            from sqlalchemy.dialects.postgresql import UUID
+            # Create empty subquery with UUID column
+            user_likes = (
+                select(
+                    literal(None, type_=UUID).label("post_public_id")
+                )
+                .where(False)
+                .subquery()
+            )
         # Main query
         statement = (
             select(
@@ -309,7 +318,7 @@ class PostService:
 
         results = self.session.exec(statement).all()
 
-        print(results)
+        #print(results)
 
         formatted = []
         for row in results:
