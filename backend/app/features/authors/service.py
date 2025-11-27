@@ -26,7 +26,7 @@ class AuthorService:
         self.current_user = current_user
         self.cookies = cookies
 
-    def slugify_name(name: str) -> str:
+    def slugify_name(self, name: str) -> str:
         """Turn any name into a URL-safe base handle."""
         s = name.lower().strip()
         s = re.sub(r'[^a-z0-9]+', '', s)  # remove spaces, symbols
@@ -39,7 +39,7 @@ class AuthorService:
 
         # keep looping until we find a handle that isn't taken
         while self.session.exec(
-            select(User).where(User.handle_normalized == candidate)
+            select(AuthorProfile).where(AuthorProfile.handle == candidate)
         ).first():
             candidate = f"{base}{counter}"
             counter += 1
