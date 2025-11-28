@@ -314,6 +314,9 @@ class PostService:
             .order_by(AuthorPost.created_at.desc())
             .limit(limit)
             .offset(offset)
+            .options(
+                selectinload(AuthorPost.book),
+            )
         )
 
         results = self.session.exec(statement).all()
@@ -323,10 +326,16 @@ class PostService:
         formatted = []
         for row in results:
             post, like_count, comment_count, liked_by_user = row
+            #print("Post", post.book)
+            book_dict = post.book.model_dump() if post.book else None
+            if book_dict:
+                book_dict["topics"] = [topic.name for topic in post.book.topics]
+                book_dict["custom_topics"] = [topic["name"] for topic in post.book.custom_topics]
 
             formatted.append({
                 **post.model_dump(),        # SQLModel → dict
                 "like_count": like_count,
+                "book": book_dict,
                 "comment_count": comment_count,
                 "liked_by_user": liked_by_user,
             })
@@ -336,7 +345,7 @@ class PostService:
     async def get_all_authors_posts(self, limit: int = 10, offset: int = 0):
         statement = (
             select(AuthorPost)
-            .options(selectinload(AuthorPost.author))   # ← Load author
+            .options(selectinload(AuthorPost.author), selectinload(AuthorPost.book))   # ← Load author
             .order_by(desc(AuthorPost.created_at))
             .offset(offset)
             .limit(limit)
@@ -345,7 +354,7 @@ class PostService:
         result = self.session.exec(statement)
 
         posts = list(result.all())
-        print("posts", posts)
+        # print("posts", posts)
 
         return posts
 
@@ -396,6 +405,9 @@ class PostService:
                 comment_counts_subq,
                 AuthorPost.public_id == comment_counts_subq.c.post_public_id,
             )
+            .options(
+                selectinload(AuthorPost.book),
+            )
         )
 
         # Add liked_by_user info
@@ -417,7 +429,14 @@ class PostService:
             raise HTTPException(status_code=404, detail="Post not found")
 
         post, like_count, comment_count, liked_by_user = row
+        
         post_data = post.model_dump(exclude=["id", "comments", "likes"])
+        book_dict = post.book.model_dump() if post.book else None
+        if book_dict:
+            book_dict["topics"] = [topic.name for topic in post.book.topics]
+            book_dict["custom_topics"] = [topic["name"] for topic in post.book.custom_topics]
+        
+        post_data["book"] = book_dict,
         post_data["author"] = author.model_dump(exclude=["id"])
         post_data["like_count"] = like_count or 0
         post_data["comment_count"] = comment_count or 0

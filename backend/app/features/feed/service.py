@@ -105,7 +105,7 @@ class FeedService:
                 liked_by_user_expr.label("liked_by_user"),
             )
             .options(
-                # selectinload(AuthorPost.book).selectinload(Book.author),
+                selectinload(AuthorPost.book),
                 selectinload(AuthorPost.author),
             )
             .outerjoin(like_counts_subq, like_counts_subq.c.post_public_id == AuthorPost.public_id)
@@ -122,7 +122,12 @@ class FeedService:
         for post, like_count, comment_count, liked_by_user in rows:
             author= post.author.model_dump(exclude={"id"})
             data = post.model_dump(exclude={"id", "comments", "likes", "book_id"})
+            book_dict = post.book.model_dump() if post.book else None
+            if book_dict:
+                book_dict["topics"] = [topic.name for topic in post.book.topics]
+                book_dict["custom_topics"] = [topic["name"] for topic in post.book.custom_topics]
             data.update({
+                "book": book_dict,
                 "author": author,
                 "like_count": like_count,
                 "comment_count": comment_count,
