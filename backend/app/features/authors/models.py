@@ -4,11 +4,14 @@ from typing import Optional, List
 from .schemas import SocialLink
 from datetime import date, datetime
 from typing import List, TYPE_CHECKING
+from .constant import AuthorRole
 import uuid
 
 if TYPE_CHECKING:
     from ..books.models import Book
     from ..posts.models import AuthorPost
+    from ..cortex.models import Cortex
+
 
 
 class AuthorProfile(SQLModel, table=True):
@@ -37,9 +40,14 @@ class AuthorProfile(SQLModel, table=True):
         default=None, sa_column=Column(JSONB) # SocialLink
     )
 
+    # === SOUL OF THE HUMAN ===
+    role: Optional[AuthorRole] = Field(default=None, index=True)
+    tags: Optional[List[str]] = Field(default=None, sa_column=Column("tags", JSONB))
+
     followers: List["AuthorFollower"] = Relationship(back_populates="author")
     books: List["Book"] = Relationship(back_populates="author")
     posts: List["AuthorPost"] = Relationship(back_populates="author")
+    cortex: Optional["Cortex"] = Relationship(back_populates="author")
 
 
 class AuthorFollower(SQLModel, table=True):

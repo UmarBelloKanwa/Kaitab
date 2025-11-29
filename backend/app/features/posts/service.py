@@ -2,12 +2,10 @@ from fastapi import HTTPException
 from sqlmodel import Session, select, case, func, desc, literal
 from sqlalchemy.orm import selectinload
 from app.features.auth.schemas import CurrentUser, UserCookies
-from app.core.database import engine
 from .schemas import (
     AuthorPostCommentCreate,
     CommentCreate
 )
-from ..books.models import Book
 from ..authors.models import AuthorProfile
 from .models import (
     AuthorPost,
@@ -16,10 +14,8 @@ from .models import (
 )
 from uuid import UUID
 from typing import List
-from ..books.robook_ai import generate_social_post
 from app.features.notifications.service import NotificationService
 from app.core.config import FRONTEND_URL
-from random import sample, shuffle
 
 
 class PostService:
@@ -35,51 +31,6 @@ class PostService:
         self.notification_service = NotificationService(
             db_session, current_user, cookies
         )
-
-    @staticmethod
-    def create_daily_author_posts():
-        print("Call to create post")
-        with Session(engine) as session:
-            books = session.exec(select(Book)).all()
-
-            for book in books:
-                chapters = list(book.chapters)
-                print(f"Book: {book.name}, Chapters found: {len(chapters)}")
-                if not chapters:
-                    print("No chapters found, skipping...", chapters)
-                    continue  # skip books with no chapters
-
-                if len(chapters) > 3:
-                    chapters_to_use = sample(chapters, 3)
-                else:
-                    chapters_to_use = chapters
-
-                # Shuffle chapters to create a varied combination
-                shuffle(chapters_to_use)
-
-                # Combine content from all selected chapters
-                combined_content = ""
-                combined_title = ""
-                for chapter in chapters_to_use:
-                    combined_content += f"{chapter.title}:\n{chapter.content}\n\n"
-                    combined_title += f"{chapter.title} "
-
-                content = generate_social_post(
-                    chapter_content={"book_content": combined_content},
-                    book_name=book.name,
-                    chapter_title=combined_title.strip(),
-                )
-
-                if content:
-                    post = AuthorPost(
-                        book_public_id=book.public_id,
-                        is_book_post=True,
-                        is_human=False,
-                        content=content,
-                    )
-                    session.add(post)
-
-            session.commit()
 
     async def add_author_post_comment(self, post_public_id: UUID, comment: CommentCreate):
         statement = select(AuthorPost).where(

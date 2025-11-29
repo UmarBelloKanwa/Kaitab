@@ -2,7 +2,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.core.database import create_db_and_tables, delete_db_tables
 from app.features.topics.seed_data import seed_categories_and_topics
-from app.features.posts.scheduler import books_posts_scheduler
+from app.features.cortex.scheduler import cortex_posts_scheduler
 
 
 @asynccontextmanager
@@ -16,7 +16,7 @@ async def lifespan(app: FastAPI):
         # seed_categories_and_topics()
 
         # Start the books posts scheduler
-        # books_posts_scheduler.start()
+        # cortex_posts_scheduler.start()
 
         yield  # Control passes to FastAPI here (app runs)
 
@@ -25,6 +25,6 @@ async def lifespan(app: FastAPI):
 
     finally:
         # Shutdown the scheduler when the app stops
-        if books_posts_scheduler.running:
-            books_posts_scheduler.shutdown()
-            print("Scheduler stopped")
+        if cortex_posts_scheduler.running:
+            cortex_posts_scheduler.shutdown()
+            print("Cortex Scheduler Stopped")

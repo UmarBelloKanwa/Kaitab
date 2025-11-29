@@ -5,6 +5,7 @@ from .schemas import UserInfo, UserProfileResponse
 from .models import (
     User,
 )
+from sqlalchemy.orm import selectinload
 from ..notifications.service import NotificationService
 from ..topics.service import TopicService
 from ..authors.service import AuthorService
@@ -100,10 +101,13 @@ class UserService:
 
         return user
 
-    async def get_user_profile(self) -> UserProfileResponse:
+    async def get_user_profile(self):
         public_user_id = self.current_user.sub
         
-        select_user = select(User).where(User.public_id == public_user_id)
+        select_user = (
+            select(User)
+            .where(User.public_id == public_user_id)
+        )
         user = self.session.exec(select_user).first()
        
         if not user:

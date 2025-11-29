@@ -7,6 +7,7 @@ from app.features.topics.router import topic_router
 from app.features.feed.router import feed_router
 from app.features.posts.router import post_router
 from app.features.authors.router import author_router
+from app.features.cortex.router import cortex_router
 
 api_router = APIRouter()
 
@@ -20,3 +21,4 @@ api_router.include_router(
 api_router.include_router(feed_router, prefix="/feed", tags=["feed"])
 api_router.include_router(post_router, prefix="/post", tags=["posts"])
 api_router.include_router(author_router, prefix="/author", tags=["authors"])
+api_router.include_router(cortex_router, prefix="/cortex", tags=["cortex"])

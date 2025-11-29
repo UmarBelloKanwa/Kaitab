@@ -28,6 +28,6 @@ class UserController:
         user = await self.service.get_user_profile(user_public_id=user_public_id)
         return {"user": user}
 
-    @user_router.get("/me", response_model=UserProfileResponse)
+    @user_router.get("/me")
     async def get_current_user(self, user=Depends(get_user)):
         return await self.service.get_user_profile()
