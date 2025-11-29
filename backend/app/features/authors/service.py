@@ -15,6 +15,7 @@ import uuid
 from uuid import UUID
 import re
 from ..files.service import FileService
+from ..cortex.models import Cortex, CortexSetting
 
 
 
@@ -46,35 +47,56 @@ class AuthorService:
 
         return candidate
 
+
     def get_author(self, author_handle: str):
-        statement = select(AuthorProfile).where(
-            AuthorProfile.handle == author_handle
+        # Subquery: count followers for this author
+        followers_subq = (
+            select(func.count())
+            .where(AuthorFollower.author_public_id == AuthorProfile.public_id)
+            .scalar_subquery()
         )
-        author = self.session.exec(statement).first()
-        if not author:
+
+        # Main query: author + optional cortex + cortex settings + followers count
+        statement = (
+            select(
+                AuthorProfile,
+                Cortex,
+                CortexSetting,
+                followers_subq.label("followers_count")
+            )
+            .join(Cortex, Cortex.author_public_id == AuthorProfile.public_id, isouter=True)
+            .join(CortexSetting, CortexSetting.cortex_id == Cortex.id, isouter=True)
+            .where(AuthorProfile.handle == author_handle)
+        )
+
+        result = self.session.exec(statement).first()
+        if not result:
             return None
 
-        # count followers efficiently
-        followers_count_stmt = (
-            select(func.count())
-            .select_from(AuthorFollower)
-            .where(AuthorFollower.author_public_id == author.public_id)
-        )
-        followers_result = self.session.exec(followers_count_stmt)
-        row = followers_result.first()      # only call first() once
-        followers_count = row if row else 0
+        author, cortex, cortex_setting, followers_count = result  # unpack results
 
+        # Build author dict
         author_dict = author.model_dump(exclude=["id", "followers"])
-        author_dict["followers_count"] = followers_count
+        author_dict["followers_count"] = followers_count or 0
+        author_dict["is_owner"] = False
         author_dict["can_follow"] = True
         author_dict["is_following"] = False
 
         if self.current_user:
-            author_dict["can_follow"] = author.user_public_id != self.current_user.sub
-            author_dict["is_following"] = self.is_following(author.public_id)
-        
+            is_owner = author.user_public_id == self.current_user.sub
+            author_dict["is_owner"] = is_owner
+            author_dict["can_follow"] = not is_owner
+            author_dict["is_following"] = self.is_following(author.public_id) if not is_owner else False
+
+            # Include cortex + settings only if owner
+            if is_owner and cortex:
+                cortex_data = cortex.model_dump(exclude=["id", "author_public_id"])
+                if cortex_setting:
+                    cortex_data["setting"] = cortex_setting.model_dump(exclude=["id", "cortex_id"])
+                author_dict["cortex"] = cortex_data
+
         return author_dict
-    
+
     def is_following(self, author_public_id: UUID) -> bool:
         statement = (
             select(AuthorFollower)
@@ -475,6 +497,9 @@ class AuthorService:
         return book.comments
     
     async def get_current_author(self):
+        if self.current_user is None:
+            return None
+        
         statement = select(AuthorProfile).where(
             AuthorProfile.user_public_id == self.current_user.sub #user_public_id
         )

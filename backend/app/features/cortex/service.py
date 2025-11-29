@@ -1,4 +1,5 @@
 from sqlmodel import Session, select
+from sqlalchemy.orm import selectinload
 from app.features.auth.schemas import CurrentUser, UserCookies
 from .models import Cortex, CortexSetting
 from .schema import CortexSettingsUpdate
@@ -114,6 +115,7 @@ class CortexService:
             select(Cortex)
             .join(Cortex.author)   # explicit join
             .where(AuthorProfile.user_public_id == self.current_user.sub)
+            .options(selectinload(Cortex.setting))  
         )
         cortex = self.session.exec(select_cortex).first()
         return cortex
