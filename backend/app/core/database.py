@@ -1,12 +1,14 @@
 from sqlmodel import SQLModel, create_engine
 from .config import (
   DATABASE_URL, IS_DEVELOPMENT, UPSTASH_REDIS_REST_TOKEN, UPSTASH_REDIS_REST_URL,
-  DATABASE, PASSWORD, CONN_NAME, USER
+  DATABASE, PASSWORD, CONN_NAME, USER, IS_RENDER, SUPABASE_KEY, SUPABASE_URL
 )
 from sqlalchemy.pool import NullPool
 from upstash_redis import Redis
 from .config import UPSTASH_REDIS_REST_URL
 from sqlalchemy.engine.url import URL
+from supabase import Client, create_client
+from typing import Optional
 
 internalErr = ValueError("An internal error occured")
 
@@ -42,12 +44,19 @@ def get_db_engine():
     
     return engine
 
-
-if (IS_DEVELOPMENT):
+# Use NullPool for development and Render to avoid connection issues, and both render and dev use direct TCP
+if IS_DEVELOPMENT or IS_RENDER:
     engine = create_engine(DATABASE_URL, client_encoding="utf8", poolclass=NullPool)
 else:
     engine = get_db_engine()
 
+supabase: Optional[Client] = (
+    create_client(SUPABASE_URL, SUPABASE_KEY) if SUPABASE_URL and SUPABASE_KEY else None
+)
+
+# Ensure supabase client is created if in Render environment
+if IS_RENDER and supabase is None:
+    raise internalErr
 
 def create_db_and_tables():
     SQLModel.metadata.create_all(engine)

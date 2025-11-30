@@ -5,7 +5,6 @@ from ..topics.models import Topic, UserTopicLink
 from ..files.constants import Buckets
 import uuid
 
-
 if TYPE_CHECKING:
     from ..books.models import BookComment, BookChapterComment
     from ..posts.models import AuthorPostComment
