@@ -20,6 +20,8 @@ USER = os.getenv("GCLOUD_DB_USER")
 PASSWORD = os.getenv("GCLOUD_DB_PASSWORD")
 CONN_NAME = os.getenv("CLOUD_SQL_CONNECTION_NAME")  # instance connection name
 
+EMAIL_API_URL = os.getenv("EMAIL_API_URL")
+
 if IS_RENDER:
     PORT = os.getenv("SUPABASE_DB_PORT")
     DATABASE = os.getenv("SUPABASE_DB_NAME")
@@ -32,14 +34,13 @@ if IS_DEVELOPMENT:
         # Local development settings of Google Cloud SQL 
         HOST = os.getenv("LOCAL_DB_HOST", "127.0.0.1")
     if IS_LOCAL:
-        print("IS_LOCAL", IS_LOCAL)
         HOST = os.getenv("LOCAL_DB_HOST", "127.0.0.1")
         PORT = os.getenv("LOCAL_DB_PORT")
         PASSWORD = os.getenv("LOCAL_DB_PASSWORD")
         USER = os.getenv("LOCAL_DB_USER")
         NAME = os.getenv("LOCAL_DB_NAME")
-
-
+    if IS_RENDER:
+        EMAIL_API_URL = os.getenv("LOCAL_EMAIL_API_URL")
 
 
 DATABASE_URL = f"postgresql://{USER}:{PASSWORD}@{HOST}:{PORT}/{DATABASE}"

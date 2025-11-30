@@ -24,7 +24,7 @@ from typing import Optional
 from .utils import decode_auth_flow_jwt
 from .constants import FlowType, SignupStep, LoginStep, ResetPasswordStep
 from ..users.service import UserService
-from .mail import MailService
+from ..mail.service import MailService
 
 
 class AuthService:

@@ -1,27 +1,31 @@
 {
-	"folders": [
-		{
-			"name": "Old Frontend (Next.js)",
-			"path": "./frontend/"
-		},
-		{
-			"name": "Backend (FastAPI)",
-			"path": "./backend"
-		},
-		// {
-		// 	"name": "KAITAB",
-		// 	"path": "."
-		// },
-		{
-			"name": "Current Frontend (Next.js)",
-			"path": "../KaitabDemo"
-		}
-	],
-	"settings": {
-		"typescript.preferences.includePackageJsonAutoImports": "on",
-		"typescript.suggest.autoImports": true,
-		"typescript.suggest.paths": true,
-		"typescript.preferences.importModuleSpecifier": "non-relative",
-		"postman.settings.dotenv-detection-notification-visibility": false
-	}
+  "folders": [
+    {
+      "name": "Old Frontend (Next.js)",
+      "path": "./frontend/"
+    },
+    {
+      "name": "Backend (FastAPI)",
+      "path": "./backend"
+    },
+    // {
+    // 	"name": "KAITAB",
+    // 	"path": "."
+    // },
+    {
+      "name": "Current Frontend (Next.js)",
+      "path": "../KaitabDemo"
+    },
+    {
+      "name": "Fast Mail (FastAPI)",
+      "path": "../FastMail"
+    }
+  ],
+  "settings": {
+    "typescript.preferences.includePackageJsonAutoImports": "on",
+    "typescript.suggest.autoImports": true,
+    "typescript.suggest.paths": true,
+    "typescript.preferences.importModuleSpecifier": "non-relative",
+    "postman.settings.dotenv-detection-notification-visibility": false
+  }
 }
