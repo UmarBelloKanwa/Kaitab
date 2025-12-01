@@ -7,6 +7,7 @@ from ..users.models import UserFile
 from .constants import Buckets
 from datetime import timedelta
 from app.core.config import IS_RENDER
+from app.core.database import supabase
 
 class FileService:
     def __init__(self, session: Session, current_user: CurrentUser | None):
@@ -15,11 +16,11 @@ class FileService:
         self.client = storage.Client()
         self.public_bucket = (
             self.client.bucket(Buckets.PUBLIC_ASSETS.value)
-            if not IS_RENDER else Buckets.PUBLIC_ASSETS.value
+            if not IS_RENDER else supabase.storage.from_(Buckets.PUBLIC_ASSETS.value)
         )
         self.private_bucket = (
             self.client.bucket(Buckets.PRIVATE_ASSETS.value)
-            if not IS_RENDER else Buckets.PRIVATE_ASSETS.value
+            if not IS_RENDER else supabase.storage.from_(Buckets.PRIVATE_ASSETS.value)
         )
     
 
@@ -105,7 +106,7 @@ class FileService:
         bucket_name: Buckets,
         path: str,
         file: bytes,
-        file_options={"content-type": "auto"},
+        file_options: dict ={"content-type": "auto"},
     ) -> str:
         # choose correct bucket
         bucket = (
@@ -113,6 +114,9 @@ class FileService:
             if bucket_name == Buckets.PUBLIC_ASSETS
             else self.private_bucket
         )
+
+        # Allow overwrite to file
+        file_options.update({"upsert": "true"})
 
         # upload the file
         res = bucket.upload(path=path, file=file, file_options=file_options)
