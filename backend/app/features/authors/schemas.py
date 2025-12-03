@@ -1,6 +1,7 @@
 from pydantic import BaseModel, Field, HttpUrl, field_validator
 from typing import Literal, Optional, List
 from datetime import date
+from ..cortex.schema import Cortex
 import json
 
 
@@ -47,7 +48,7 @@ class UpdateAuthorProfile(BaseModel):
     location: Optional[str] = Field(default=None, max_length=100)
     expertise_area: Optional[str] = Field(default=None, max_length=200)
     about_self: Optional[str] = Field(default=None, max_length=1000)
-    social_links: Optional[List[SocialLink]] = Field(default=None)
+    social_links: Optional[List[SocialLink]] = Field(default=None)    
     # interested_topic_ids: Optional[List[Topic]] = Field(default=None)
 
     # @field_validator("interested_topic_ids", mode="before")
@@ -88,6 +89,9 @@ class AuthorProfileResponse(BaseModel):
     expertise_area: Optional[str]
     about_self: Optional[str]
     social_links: Optional[List[dict]]
+
+    cortex: Optional[Cortex] = Field(default=None)
+
 
     # @field_validator("social_links", mode="before")
     # @classmethod

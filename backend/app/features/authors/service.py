@@ -6,10 +6,8 @@ from .schemas import UpdateAuthorProfile
 from ..users.models import (
     User,
 )
-from ..books.models import Book # BookFollower
+from ..books.models import Book 
 from .models import AuthorProfile, AuthorFollower
-from pydantic import HttpUrl, TypeAdapter
-from typing import Literal
 from ..files.constants import Buckets
 import uuid
 from uuid import UUID
@@ -500,8 +498,14 @@ class AuthorService:
         if self.current_user is None:
             return None
         
-        statement = select(AuthorProfile).where(
-            AuthorProfile.user_public_id == self.current_user.sub #user_public_id
+        statement = (
+            select(AuthorProfile)
+            .options(
+                selectinload(AuthorProfile.cortex)
+                .selectinload(Cortex.setting)
+            )
+            .where(AuthorProfile.user_public_id == self.current_user.sub) #user_public_id
+
         )
         author = self.session.exec(statement).first()
 
