@@ -33,24 +33,20 @@ class BookController:
         background_tasks: BackgroundTasks,
         book_name: str = Form(...),
         description: str = Form(...),
-        author: str = Form(...),
         slug: str = Form(...),
         topics: str = Form(...),
         file: UploadFile = File(...),
         cover_photo: UploadFile = File(...),
-        main_photo: UploadFile = File(...),
         user= Depends(get_user),
     ):
         await self.service.check_then_publish(
             background_tasks,
             book_name,
             description,
-            author,
             slug,
             topics,
             file,
             cover_photo,
-            main_photo,
         )
 
         return JSONResponse(

@@ -20,7 +20,6 @@ class SelectedTopic(BaseModel):
 class UploadedFiles(BaseModel):
     pdf_file: bytes
     cover_photo: bytes
-    main_photo: bytes
 
 
 class BookUploadData(BaseModel):
@@ -33,14 +32,9 @@ class BookUploadData(BaseModel):
         description="Slug must be 5-50 characters long and contain only letters, numbers, dot or underscore.",
     )
     description: str = Field(..., min_length=10, max_length=1000)
-    author: str = Field(..., min_length=3, max_length=100)
     topics: List[SelectedTopic] = Field(...)
     file_name: str = Field(pattern=r".*\.pdf$")
     cover_photo_name: str = Field(
-        pattern=r".*\.(jpg|jpeg|png|webp)$",
-        description="File name must end with .jpg, .jpeg, .png, or .webp",
-    )
-    main_photo_name: str = Field(
         pattern=r".*\.(jpg|jpeg|png|webp)$",
         description="File name must end with .jpg, .jpeg, .png, or .webp",
     )
@@ -53,7 +47,7 @@ class BookUploadData(BaseModel):
             raise ValueError(f"The slug '{v}' is reserved and cannot be used.")
         return v
 
-    @field_validator("file_name", "cover_photo_name", "main_photo_name")
+    @field_validator("file_name", "cover_photo_name")
     def must_have_name(cls, v):
         if not v:
             raise ValueError("File must have a name")
@@ -107,7 +101,6 @@ class BookChapterOut(BaseModel):
 #     content: Dict
 #     file_url: str
 #     cover_photo_url: str
-#     main_photo_url: str
 #     name: str
 #     topics: list[TopicResponse]
 #     description: str | None

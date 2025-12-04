@@ -14,7 +14,6 @@ from .models import (
     BookComment,
     BookChapterComment,
     BookChapterReaction
-    # BookFollower,
 )
 from uuid import uuid4, UUID
 from app.features.topics.models import Topic
@@ -161,13 +160,6 @@ class BookService:
             bucket_name= Buckets.PUBLIC_ASSETS
         )
 
-        main_ext = get_file_extension(book_data.main_photo_name)
-        main_photo_url: str = await file_service.upload_file_get_url(
-            path=f"{storage_path}/main_photo.{main_ext}", 
-            file=book_data_files.main_photo,
-            bucket_name=Buckets.PUBLIC_ASSETS
-        )
-
         # Convert IDs to integers safely
         custom_topics = [t for t in book_data.topics if t.is_custom]
 
@@ -193,10 +185,8 @@ class BookService:
             description=book_data.description,
             chapters=[],  # Will add chapters later
             cover_photo_url=str(cover_photo_url),
-            main_photo_url=str(main_photo_url),
             name=book_data.book_name,
             topics=existing_topics,
-            # author_name=book_data.author,
             author_public_id=author.public_id,
             user_public_id=self.current_user.sub,
         )
@@ -281,14 +271,12 @@ class BookService:
         background_tasks: BackgroundTasks,
         book_name: str,
         description: str,
-        author: str,
         slug: str,
         topics: str,
         file: UploadFile,
         cover_photo: UploadFile,
-        main_photo: UploadFile,
     ):
-        if not file.filename or not cover_photo.filename or not main_photo.filename:
+        if not file.filename or not cover_photo.filename:
             raise ValueError("Unnamed files")
 
         book_data = BookUploadData(
@@ -296,10 +284,8 @@ class BookService:
             slug=slug,
             description=description,
             topics=[SelectedTopic(**t) for t in json.loads(topics)],
-            author=author,
             file_name=file.filename,
             cover_photo_name=str(cover_photo.filename),
-            main_photo_name=main_photo.filename,
         )
 
 
@@ -336,7 +322,6 @@ class BookService:
         book_data_files = UploadedFiles(
             pdf_file=await file.read(),
             cover_photo=await cover_photo.read(),
-            main_photo=await main_photo.read(),
         )
 
         if not book_data_files:

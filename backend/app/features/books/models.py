@@ -36,7 +36,6 @@ class Book(SQLModel, table=True):
     chapters: Mapped[List["BookChapter"]] = Relationship(back_populates="book")
 
     cover_photo_url: str = Field(nullable=False)
-    main_photo_url: str = Field(nullable=False)
     name: str = Field(nullable=False)
     description: str = Field(default=None)
 
