@@ -12,3 +12,8 @@ class AuthorRole(str, Enum):
     WARRIOR = "Warrior" # activists, soldiers, discipline masters, rebels
     EXPLORER = "Explorer"  # adventurers, pioneers, travelers, experimenters
     GUARDIAN = "Guardian" # parents, protectors, caregivers, community builders
+
+class SubscriptionPlan(str, Enum):
+    FREE="FREE"
+    PRO="PRO"
+    PREMIUM="PREMIUM"

@@ -4,7 +4,7 @@ from typing import Optional, List
 from .schemas import SocialLink
 from datetime import date, datetime
 from typing import List, TYPE_CHECKING
-from .constant import AuthorRole
+from .constant import AuthorRole, SubscriptionPlan
 import uuid
 
 if TYPE_CHECKING:
@@ -12,6 +12,12 @@ if TYPE_CHECKING:
     from ..posts.models import AuthorPost
     from ..cortex.models import Cortex
 
+
+class AuthorSubscription(SQLModel):
+    id: uuid.UUID = Field(default_factory=uuid.uuid4)
+    subscriber_id: str  # the user who subscribes
+    author_id: str      # the creator/author they follow
+    created_at: datetime = Field(default_factory=datetime.utcnow)
 
 
 class AuthorProfile(SQLModel, table=True):
@@ -48,6 +54,12 @@ class AuthorProfile(SQLModel, table=True):
     books: List["Book"] = Relationship(back_populates="author")
     posts: List["AuthorPost"] = Relationship(back_populates="author")
     cortex: Optional["Cortex"] = Relationship(back_populates="author")
+
+    # subscription_plan: SubscriptionPlan = Field(default=SubscriptionPlan.FREE.value)  # free, pro, premium
+    # subscription_expire_at: datetime | None = Field(default=None)
+
+    # # Optional extras:
+    # auto_renew: bool = True
 
 
 class AuthorFollower(SQLModel, table=True):
