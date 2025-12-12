@@ -71,7 +71,7 @@ class ArticleController:
 
     # remove comment
     @article_router.delete("/{comment_id}/comment")
-    async def remove_comment_to_article(self, comment_id: UUID, user= Depends(get_user)):
+    async def remove_comment_to_article(self, comment_id: int, user= Depends(get_user)):
         return await self.service.remove_article_comment(comment_public_id=comment_id)
 
     # get feed articles

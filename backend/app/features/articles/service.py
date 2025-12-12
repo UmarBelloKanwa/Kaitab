@@ -257,7 +257,7 @@ class ArticleService:
         for comment in results:
             comments.append(
                 {
-                    "public_id": str(comment.public_id),
+                    "public_id": str(comment.id),
                     "user": {
                         "public_id": comment.user.public_id if comment.user else None,
                         "name": comment.user.full_name if comment.user else "Unknown",
@@ -339,7 +339,7 @@ class ArticleService:
         self.session.refresh(new_comment)
 
         comment_dict =  {
-            "public_id": str(new_comment.public_id),
+            "public_id": str(new_comment.id),
             "user": {
                     "public_id": new_comment.user.public_id if new_comment.user else None,
                     "name": new_comment.user.full_name if new_comment.user else "Unknown",
@@ -375,10 +375,10 @@ class ArticleService:
 
         return comment
     
-    async def remove_article_comment(self, comment_public_id: UUID):
+    async def remove_article_comment(self, comment_id: int):
         # Find the comment
         statement = select(ArticleComment).where(
-            ArticleComment.public_id == comment_public_id
+            ArticleComment.id == comment_id
         )
         comment = self.session.exec(statement).first()
 
