@@ -3,6 +3,8 @@ from sqlalchemy.orm import selectinload
 from app.features.auth.schemas import CurrentUser, UserCookies
 from ..posts.models import AuthorPost, AuthorPostLike, AuthorPostComment
 from ..books.models import Book, BookChapter
+from ..articles.models import Article
+from typing import List
 
 
 class FeedService:
@@ -134,15 +136,41 @@ class FeedService:
                 "liked_by_user": bool(liked_by_user),  # Now correct: True/False
             })
 
-            # if post.book:
-            #     book_data = post.book.model_dump(exclude={"id", "author_id"})
-            #     book_data["author"] = (
-            #         post.book.author.model_dump(exclude={"id"}) if post.book.author else None
-            #     )
-            #     data["book"] = book_data
-            # else:
-            #     data["book"] = None
-
             posts_data.append(data)
 
-        return posts_data       
+        return posts_data
+    
+    def get_feed_articles_with_author(
+        self,
+        limit: int = 10,
+        offset: int = 0
+    ) -> List[dict]:
+
+        # Select full Article model (needed for selectinload)
+        statement = (
+            select(Article)
+            .options(selectinload(Article.author))  # eager load author
+            .order_by(Article.created_at.desc())
+            .limit(limit)
+            .offset(offset)
+        )
+
+        # Execute query
+        result = self.session.exec(statement).all()
+
+        # Convert to dict (include only needed fields)
+        articles = [
+            {
+                "author": row.author.model_dump(exclude=["id"]) if row.author else None,
+                "public_id": row.public_id,
+                "title": row.title,
+                "subtitle": row.subtitle,
+                "preview_text": row.preview_text,
+                "cover_photo_url": row.cover_photo_url,
+                "created_at": row.created_at,
+                "author_public_id": row.author_public_id,
+            }
+            for row in result
+        ]
+
+        return articles

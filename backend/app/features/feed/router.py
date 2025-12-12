@@ -17,3 +17,10 @@ class FeedController:
     @feed_router.get("/search")
     async def search_books(self, query: str, limit: int = 10, offset: int = 0):
         return await self.service.search_books(query, limit, offset)
+    
+    # ARTICLES
+    @feed_router.get("/articles")
+    def get_articles_list(self, limit: int = 10, offset: int = 0):
+        return self.service.get_feed_articles(limit=limit, offset=offset)
+    
+  

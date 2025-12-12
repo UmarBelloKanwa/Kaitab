@@ -14,7 +14,8 @@ from uuid import UUID
 import re
 from ..files.service import FileService
 from ..cortex.models import Cortex, CortexSetting
-
+from ..articles.models import Article, ArticleComment, ArticleReaction, Collection
+from typing import List
 
 
 class AuthorService:
@@ -358,13 +359,8 @@ class AuthorService:
 
     async def get_author_books(self, author_handle: str, limit: int = 10, offset: int = 0):
         # Fetch author by handle
-        author = self.session.exec(
-            select(AuthorProfile).where(AuthorProfile.handle == author_handle)
-        ).first()
-
-        if not author:
-            raise HTTPException(status_code=404, detail="Author not found")
-
+        author = self.check_author_by_handle(author_handle=author_handle)
+        
         # Fetch author's books (with related data)
         statement = (
             select(Book)
@@ -411,12 +407,7 @@ class AuthorService:
 
     async def get_book_by_author_and_slug(self, author_handle: str, book_slug: str):
         # Find the author first
-        author = self.session.exec(
-            select(AuthorProfile).where(AuthorProfile.handle == author_handle)
-        ).first()
-
-        if not author:
-            raise HTTPException(status_code=404, detail="Author not found")
+        author = self.check_author_by_handle(author_handle=author_handle)
 
         # Now select the book belonging to this author using slug
         statement = (
@@ -465,12 +456,7 @@ class AuthorService:
     
     async def get_book_comments_by_author_and_slug(self, author_handle: str, book_slug: str):
         # Find the author first
-        author = self.session.exec(
-            select(AuthorProfile).where(AuthorProfile.handle == author_handle)
-        ).first()
-
-        if not author:
-            raise HTTPException(status_code=404, detail="Author not found")
+        author = self.check_author_by_handle(author_handle=author_handle)
 
         # Now select the book belonging to this author using slug
         statement = (
@@ -512,3 +498,60 @@ class AuthorService:
         if not author:
             raise HTTPException(status_code=404, detail="Author not found")
         return author
+    
+    # Articles
+    def check_author_by_handle(self, author_handle: str) -> AuthorProfile:
+        author = self.session.exec(
+            select(AuthorProfile).where(AuthorProfile.handle == author_handle)
+        ).first()
+
+        if not author:
+            raise HTTPException(status_code=404, detail="Author not found")
+        
+        return author
+
+    
+    def get_author_articles_list(
+        self,
+        author_handle: str,
+        limit: int = 10,
+        offset: int = 0
+    ) -> List[dict]:
+        # Check that author exists
+        author = self.check_author_by_handle(author_handle)
+
+        # Build the query
+        statement = (
+            select(
+                Article.public_id,
+                Article.title,
+                Article.subtitle,
+                Article.preview_text,
+                Article.cover_photo_url,
+                Article.created_at,
+            )
+            .where(Article.author_public_id == author.public_id)
+            .order_by(Article.created_at.desc())  # newest first
+            .limit(limit)
+            .offset(offset)
+        )
+
+        # Execute and return
+        result = self.session.exec(statement).all()
+
+        # Convert each row to dict if needed
+        articles = [
+            {
+                "public_id": row.public_id,
+                "title": row.title,
+                "subtitle": row.subtitle,
+                "preview_text": row.preview_text,
+                "cover_photo_url": row.cover_photo_url,
+                "created_at": row.created_at,
+            }
+            for row in result
+        ]
+
+        return articles
+       
+    

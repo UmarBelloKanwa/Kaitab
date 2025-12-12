@@ -121,3 +121,10 @@ class AuthorController:
     async def get_current_author(self, user=Depends(get_user)):
         author = await self.service.get_current_author()
         return author
+    
+    # ARTICLES
+    @author_router.get("/{author_handle}/articles")
+    def get_author_articles_list(self, author_handle: str, limit: int = 10, offset: int = 0):
+        return self.service.get_author_articles_list(author_handle=author_handle, limit=limit, offset=offset)
+    
+  

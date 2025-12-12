@@ -903,14 +903,6 @@ class BookService:
     def _serialize_book(self, book: Book):
         book_dict = book.model_dump()
 
-        # Defaults
-        # book_dict["can_follow"] = True
-        # book_dict["is_following"] = False
-
-        # if self.current_user:
-        #     book_dict["can_follow"] = self.current_user.sub != book.user_public_id
-        #     book_dict["is_following"] = self.is_following(book.public_id)
-
         # Relationship data
         book_dict["topics"] = [topic.name for topic in book.topics]
 
@@ -918,7 +910,6 @@ class BookService:
             topic.get("name") for topic in book.custom_topics
         ] if book.custom_topics else []
 
-        # book_dict["followers_count"] = len(book.followers)
         book_dict["comments_count"] = len(book.comments)
 
         return book_dict
@@ -929,11 +920,9 @@ class BookService:
 
         statement = (
             select(Book)
-        #  .where(Book.user_public_id != user_id)
             .options(
                 selectinload(Book.comments),
                 selectinload(Book.topics),
-                # selectinload(Book.followers)
             )
             .limit(limit)
             .offset(offset)
