@@ -482,7 +482,8 @@ class AuthorService:
     
     async def get_current_author(self):
         if self.current_user is None:
-            return None
+            raise HTTPException(status_code=401, detail="User not found")
+
         
         statement = (
             select(AuthorProfile)
@@ -496,7 +497,7 @@ class AuthorService:
         author = self.session.exec(statement).first()
 
         if not author:
-            raise HTTPException(status_code=404, detail="Author not found")
+            raise ValueError("Author not found")
         return author
     
     # Articles

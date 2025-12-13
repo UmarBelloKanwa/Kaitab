@@ -16,7 +16,7 @@ from ..files.constants import Buckets
 import json
 from ..files.service import FileService
 from ..posts.schemas import CommentCreate
-
+from ..authors.schemas import AuthorProfileResponse
 
 class ArticleService:
     def __init__(
@@ -136,13 +136,15 @@ class ArticleService:
         # Ensure author profile exists
         try:
             author = await self.author_service.get_current_author()
-        except:
+        except ValueError:
+            print("Exception occured")
             author = None
 
         if not author:
             # Create a basic author profile if not exists
             author = self.author_service.create_author_profile()
         
+        # print("last", author)
         preview_text = self.extract_content_preview(updated_content)
         
         article = Article(
@@ -151,6 +153,7 @@ class ArticleService:
             subtitle=subtitle,
             content=updated_content,
             preview_text=preview_text,
+            author=author,
             # cover_photo_url=cover_photo_url
         )
 
@@ -158,9 +161,9 @@ class ArticleService:
         self.session.commit()
         self.session.refresh(article)
 
-        article_dict = article.model_dump(exclude=["id"])
-        article_dict["author"] = author.model_dump(exclude=["id"])
-
+        article_dict = article.model_dump(exclude={"author"})
+        article_dict["author"] = AuthorProfileResponse.model_validate(author).model_dump()
+        
         return article_dict
 
     async def get_author_article(self, author_handle: str, article_public_id: UUID):

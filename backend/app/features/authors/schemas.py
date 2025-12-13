@@ -90,7 +90,7 @@ class AuthorProfileResponse(BaseModel):
     about_self: Optional[str]
     social_links: Optional[List[dict]]
 
-    cortex: Optional[Cortex] = Field(default=None)
+    cortex: Optional[Cortex] = None
 
 
     # @field_validator("social_links", mode="before")

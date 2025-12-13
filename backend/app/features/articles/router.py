@@ -7,6 +7,7 @@ from .dependencies import get_db_session
 from typing import List
 from app.core.auth import get_user
 from uuid import UUID
+from typing import Optional
 import json
 
 
@@ -21,7 +22,7 @@ class ArticleController:
     async def publish_article(
         self, 
         title: str = Form(...),
-        subtitle: str = Form(...),
+        subtitle: Optional[str] = Form(None),
         content: str = Form(...), 
         files: List[UploadFile] = File([]), 
         temp_urls: List[str] = Form([], alias="tempUrls"), 
@@ -42,7 +43,7 @@ class ArticleController:
             files=files,
             temp_urls=temp_urls
         )
-
+        
         return article
     
     @article_router.get("/{author_handle}/articles/{article_id}")
