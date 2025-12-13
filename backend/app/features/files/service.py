@@ -13,17 +13,19 @@ class FileService:
     def __init__(self, session: Session, current_user: CurrentUser | None):
         self.session = session
         self.current_user = current_user
-        self.client = storage.Client()
-        self.public_bucket = (
-            self.client.bucket(Buckets.PUBLIC_ASSETS.value)
-            if not IS_RENDER else supabase.storage.from_(Buckets.PUBLIC_ASSETS.value)
-        )
-        self.private_bucket = (
-            self.client.bucket(Buckets.PRIVATE_ASSETS.value)
-            if not IS_RENDER else supabase.storage.from_(Buckets.PRIVATE_ASSETS.value)
-        )
-    
 
+        if IS_RENDER:
+            # Supabase only (Render)
+            self.public_bucket = supabase.storage.from_(Buckets.PUBLIC_ASSETS.value)
+            self.private_bucket = supabase.storage.from_(Buckets.PRIVATE_ASSETS.value)
+        else:
+             # Google Cloud Storage only 
+            self.client = storage.Client()
+
+            self.public_bucket = self.client.bucket(Buckets.PUBLIC_ASSETS.value)
+            self.private_bucket = self.client.bucket(Buckets.PRIVATE_ASSETS.value)
+        
+    
     async def upload_file_get_url(
         self,
         bucket_name: Buckets,
