@@ -16,6 +16,7 @@ from uuid import UUID
 from typing import List
 from app.features.notifications.service import NotificationService
 from app.core.config import FRONTEND_URL
+from ..authors.schemas import AuthorProfileResponse
 
 
 class PostService:
@@ -266,6 +267,7 @@ class PostService:
             .limit(limit)
             .offset(offset)
             .options(
+                selectinload(AuthorPost.author),
                 selectinload(AuthorPost.book),
             )
         )
@@ -282,9 +284,12 @@ class PostService:
             if book_dict:
                 book_dict["topics"] = [topic.name for topic in post.book.topics]
                 book_dict["custom_topics"] = [topic["name"] for topic in post.book.custom_topics]
+            
+            author_dict = AuthorProfileResponse.model_validate(post.author).model_dump()
 
             formatted.append({
                 **post.model_dump(),        # SQLModel → dict
+                "author": author_dict,
                 "like_count": like_count,
                 "book": book_dict,
                 "comment_count": comment_count,
