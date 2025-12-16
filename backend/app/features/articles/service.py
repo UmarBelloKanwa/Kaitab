@@ -49,7 +49,7 @@ class ArticleService:
 
         # Upload 
         public_url = await file_service.upload_file_get_url(
-            file_path = file_path,
+            path = file_path,
             file=data,
             bucket_name= Buckets.PUBLIC_ASSETS
         )
