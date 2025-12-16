@@ -376,7 +376,7 @@ class ArticleService:
             ],
         )
 
-        return comment
+        return comment_dict
     
     async def remove_article_comment(self, comment_id: int):
         # Find the comment

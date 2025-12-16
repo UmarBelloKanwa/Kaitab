@@ -5,7 +5,7 @@ from .models import Cortex, CortexSetting
 from .schema import CortexSettingsUpdate
 from .cortex_ai import generate_social_post
 from random import sample, shuffle
-from ..books.models import Book
+from ..articles.models import Article
 from ..authors.models import AuthorProfile
 from ..posts.models import AuthorPost
 from app.core.database import engine
@@ -51,45 +51,29 @@ class CortexService:
 
       with Session(engine) as session:
           # 1. Get only books whose author has an ACTIVE & ALLOWED Cortex
-          books = session.exec(
-              select(Book)
-              .join(AuthorProfile, Book.author_public_id == AuthorProfile.public_id)
+          articles = session.exec(
+              select(Article)
+              .join(AuthorProfile, Article.author_public_id == AuthorProfile.public_id)
               .join(Cortex, Cortex.author_public_id == AuthorProfile.public_id)
               .join(CortexSetting, CortexSetting.cortex_id == Cortex.id)
               .where(CortexSetting.is_awakened == True)
               .where(CortexSetting.auto_post_enabled == True)
           ).all()
 
-          if not books:
+          if not articles:
               print("No authors have enabled Cortex auto-posting today.")
               return
 
-          for book in books:
-              author = book.author
+          for article in articles:
+              author = article.author
               cortex = author.cortex
-              print(f"Generating post for {author.name}'s Cortex (@{author.handle}) – Book: {book.name}")
-
-              chapters = list(book.chapters)
-              if not chapters:
-                  print("  → No chapters, skipping")
-                  continue
-
-              # Use up to 3 random chapters
-              chapters_to_use = sample(chapters, k=min(3, len(chapters)))
-              shuffle(chapters_to_use)
-
-              combined_content = ""
-              combined_title = ""
-              for ch in chapters_to_use:
-                  combined_content += f"{ch.title}:\n{ch.content}\n\n"
-                  combined_title += f"{ch.title} "
+              print(f"Generating post for {author.name}'s Cortex (@{author.handle}) – Article Title: {article.title}")
 
               content = generate_social_post(
-                  chapter_content={"book_content": combined_content},
-                  book_name=book.name,
-                  chapter_title=combined_title.strip(),
-                  author_name=author.name,
-                  cortex_mode=True  # optional flag so your prompt knows it's from Cortex
+                  title=article.title.strip(),
+                  content={"article_content": article.content},
+                #   author_name=author.name,
+                #   cortex_mode=True  # optional flag so your prompt knows it's from Cortex
               )
 
               if not content:
@@ -97,9 +81,9 @@ class CortexService:
                   continue
 
               post = AuthorPost(
-                  book_public_id=book.public_id,
-                  author_id=author.id,
-                  is_book_post=True,
+                #   book_public_id=book.public_id,
+                #   author_id=author.id,
+                #   is_book_post=True,
                   is_human=False,           # this post is from Cortex
                   content=content,
                   # cortex_post=True,         # new flag — highly recommended!

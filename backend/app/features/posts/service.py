@@ -87,7 +87,7 @@ class PostService:
             ],
         )
 
-        return comment
+        return comment_dict
 
     async def remove_author_post_comment(self, comment_public_id: UUID):
         # Find the comment

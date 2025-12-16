@@ -7,15 +7,15 @@ import json
 client = genai.Client(api_key=GOOGLE_AI_API_KEY)
 
 
-def generate_social_post(chapter_content: dict, book_name: str, chapter_title: str):
+def generate_social_post(content: dict,  title: str):
     # Convert chapter_content to JSON string
-    chapter_json = json.dumps(chapter_content, separators=(",", ":"), indent=2)
+    chapter_json = json.dumps(content, separators=(",", ":"), indent=2)
 
     # Prepare prompt
     prompt = (
-        f"The following is structured content from multiple chapters of the book '{book_name}':\n\n"
+        f"The following is structured content title: '{title}':\n\n"
         f"{chapter_json}\n\n"
-        "Using ONLY the information about the chapters’ text, ideas, and story content above, "
+        "Using ONLY the information about the article’ text, ideas, and story content above, "
         "create ONE engaging social media post. Focus on the insights, interesting facts, or key messages from the chapters. "
         "Do NOT describe JSON structure, file formats, or any technical details. "
         "Make it detailed enough to give readers meaningful insight, approximately 7-11 sentences. "
