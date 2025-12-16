@@ -289,8 +289,20 @@ class AuthorService:
         followers = self.session.exec(statement).all()
         count = len(followers)
         return {"author_public_id": author_public_id, "followers_count": count}
+  
     async def get_authors_to_follow(self, limit: int = 10, offset: int = 0):
         user_id = self.current_user.sub if self.current_user else uuid.uuid4()
+
+        # Subquery: authors already followed by this user
+        followed_subq = (
+            select(AuthorFollower.id)
+            .where(
+                AuthorFollower.author_public_id == AuthorProfile.public_id,
+                AuthorFollower.user_public_id == user_id,
+            )
+            .exists()
+        )
+
 
         followers_count_subq = (
             select(
@@ -316,7 +328,10 @@ class AuthorService:
                 followers_count_subq.c.followers_count,
                 books_count_subq.c.books_count,
             )
-            .where(AuthorProfile.user_public_id != user_id)
+            .where(
+                AuthorProfile.user_public_id != user_id,
+                ~followed_subq,  # 👈 NOT FOLLOWED
+            )
             .join(
                 followers_count_subq,
                 followers_count_subq.c.author_public_id == AuthorProfile.public_id,
@@ -327,13 +342,20 @@ class AuthorService:
                 books_count_subq.c.author_public_id == AuthorProfile.public_id,
                 isouter=True,
             )
+            # Ranking strategy:
+            # Popular authors first
+            # Small randomness to avoid repetition
+            .order_by(
+                func.coalesce(followers_count_subq.c.followers_count, 0).desc(),
+                func.random(),
+            )
             .limit(limit)
             .offset(offset)
         )
 
         rows = self.session.exec(statement).all()
         if not rows:
-            raise HTTPException(status_code=404, detail="No authors found")
+            raise []  # better UX than 404 for feeds
 
         authors_with_counts = []
         for author, followers_count, books_count in rows:
@@ -345,17 +367,6 @@ class AuthorService:
             authors_with_counts.append(author_dict)
 
         return authors_with_counts
-
-    # def is_following_book(self, book_public_id: UUID) -> bool:
-    #     statement = (
-    #         select(BookFollower)
-    #         .where(
-    #             BookFollower.book_public_id == book_public_id,
-    #             BookFollower.user_public_id == self.current_user.sub,
-    #         )
-    #     )
-    #     result = self.session.exec(statement).first()
-    #     return result is not None
 
     async def get_author_books(self, author_handle: str, limit: int = 10, offset: int = 0):
         # Fetch author by handle
