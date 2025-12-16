@@ -355,7 +355,7 @@ class AuthorService:
 
         rows = self.session.exec(statement).all()
         if not rows:
-            raise []  # better UX than 404 for feeds
+            return []  # better UX than 404 for feeds
 
         authors_with_counts = []
         for author, followers_count, books_count in rows:
