@@ -35,7 +35,7 @@ class CortexService:
 
       setting = CortexSetting(
           cortex_id=cortex.id,
-          is_awakened=True,           # because user explicitly asked for it
+          is_awakened=True,          # because user explicitly asked for it
       )
       self.session.add(setting)
 
@@ -46,63 +46,65 @@ class CortexService:
       return cortex
     
     @staticmethod
-    def create_daily_posts_based_on_books():
-      print("Starting daily Cortex-powered post generation")
+    def create_daily_posts_based_on_articles():
+        print("Starting daily Cortex-powered post generation")
 
-      with Session(engine) as session:
-          # 1. Get only books whose author has an ACTIVE & ALLOWED Cortex
-          articles = session.exec(
-              select(Article)
-              .join(AuthorProfile, Article.author_public_id == AuthorProfile.public_id)
-              .join(Cortex, Cortex.author_public_id == AuthorProfile.public_id)
-              .join(CortexSetting, CortexSetting.cortex_id == Cortex.id)
-              .where(CortexSetting.is_awakened == True)
-              .where(CortexSetting.auto_post_enabled == True)
-          ).all()
+        with Session(engine) as session:
+            # 1. Get authors whose Cortex is active and auto-post enabled
+            eligible_authors = session.exec(
+                select(AuthorProfile)
+                .join(Cortex, Cortex.author_public_id == AuthorProfile.public_id)
+                .join(CortexSetting, CortexSetting.cortex_id == Cortex.id)
+                .where(CortexSetting.is_awakened == True)
+                .where(CortexSetting.auto_post_enabled == True)
+            ).all()
 
-          if not articles:
-              print("No authors have enabled Cortex auto-posting today.")
-              return
+            if not eligible_authors:
+                print("No authors have enabled Cortex auto-posting today.")
+                return
 
-          for article in articles:
-              author = article.author
-              cortex = author.cortex
-              print(f"Generating post for {author.name}'s Cortex (@{author.handle}) – Article Title: {article.title}")
+            for author in eligible_authors:
+                cortex = author.cortex
+                if not cortex:
+                    print(f"  → Skipping author {author.name} (no Cortex found)")
+                    continue
 
-              content = generate_social_post(
-                  title=article.title.strip(),
-                  content={"article_content": article.content},
-                #   author_name=author.name,
-                #   cortex_mode=True  # optional flag so your prompt knows it's from Cortex
-              )
+                # 2. Get all articles for this author
+                articles = session.exec(
+                    select(Article).where(Article.author_public_id == author.public_id)
+                ).all()
 
-              if not content:
-                  print("  → Generation failed or returned empty")
-                  continue
+                if not articles:
+                    print(f"  → No articles found for {author.name}")
+                    continue
 
-              post = AuthorPost(
-                #   book_public_id=book.public_id,
-                #   author_id=author.id,
-                #   is_book_post=True,
-                  is_human=False,           # this post is from Cortex
-                  content=content,
-                  # cortex_post=True,         # new flag — highly recommended!
-                  cortex_id=cortex.id,      # link directly to which Cortex made it
-              )
-              session.add(post)
+                for article in articles:
+                    print(f"Generating post for {author.name}'s Cortex (@{author.handle}) – Article Title: {article.title}")
 
-          session.commit()
-          print("Daily Cortex posts generation completed.")
-    
-    def get_current_cortex(self) -> Cortex | None:
-        select_cortex = (
-            select(Cortex)
-            .join(Cortex.author)   # explicit join
-            .where(AuthorProfile.user_public_id == self.current_user.sub)
-            .options(selectinload(Cortex.setting))  
-        )
-        cortex = self.session.exec(select_cortex).first()
-        return cortex
+                    content = generate_social_post(
+                        title=article.title.strip(),
+                        content={"article_content": article.content},
+                        # author_name=author.name,
+                        # cortex_mode=True  # optional
+                    )
+
+                    if not content:
+                        print("  → Generation failed or returned empty")
+                        continue
+
+                    # 3. Create AuthorPost
+                    post = AuthorPost(
+                        author_id=author.id,
+                        author_public_id=author.public_id,
+                        is_human=False,       # Cortex post
+                        content=content,
+                        cortex_id=cortex.id,  # link to Cortex
+                        # add any other fields you need
+                    )
+                    session.add(post)
+
+            session.commit()
+            print("Daily Cortex posts generation completed.")
 
     async def update_cortex_settings(self, settings_data: CortexSettingsUpdate):
       

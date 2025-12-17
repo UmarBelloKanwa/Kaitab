@@ -9,20 +9,22 @@ client = genai.Client(api_key=GOOGLE_AI_API_KEY)
 
 def generate_social_post(content: dict,  title: str):
     # Convert chapter_content to JSON string
-    chapter_json = json.dumps(content, separators=(",", ":"), indent=2)
+    content_json = json.dumps(content, separators=(",", ":"), indent=2)
 
     # Prepare prompt
     prompt = (
-        f"The following is structured content title: '{title}':\n\n"
-        f"{chapter_json}\n\n"
-        "Using ONLY the information about the article’ text, ideas, and story content above, "
-        "create ONE engaging social media post. Focus on the insights, interesting facts, or key messages from the chapters. "
-        "Do NOT describe JSON structure, file formats, or any technical details. "
-        "Make it detailed enough to give readers meaningful insight, approximately 7-11 sentences. "
-        "Make it attention-grabbing and suitable for platforms like Twitter (thread) or LinkedIn. "
-        "Use paragraph breaks (empty lines) for readability, separate sentences clearly, "
-        "and return only the post text in plain language."
+        f"The following is structured content with the title '{title}':\n\n"
+        f"{content_json}\n\n"
+        "Using ONLY the information from the article’s text, ideas, and story above, "
+        "write ONE engaging social media post. Focus on key insights, interesting facts, "
+        "or meaningful messages from the content. "
+        "Do NOT mention or describe JSON, data structures, file formats, or any technical details. "
+        "Write approximately 2–3 sentences that provide real value and understanding. "
+        "Make the post attention-grabbing and suitable for platforms like Twitter (as a short thread) or LinkedIn. "
+        "Use clear paragraph breaks (empty lines) for readability, "
+        "and return ONLY the post text in natural, plain language."
     )
+
 
     # Call Gemini
     response = client.models.generate_content(
