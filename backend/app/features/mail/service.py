@@ -7,7 +7,7 @@ from starlette.responses import JSONResponse
 from pydantic import SecretStr, EmailStr
 from app.core.settings import settings
 from app.core.config import IS_RENDER, EMAIL_API_URL
-from .schema import EmailMessage, Receiver, Sender
+from .schema import SendEmailRequest, CustomConnectionConfig, CustomMessageSchema
 import requests
 
 MAIL_USERNAME = settings.MAIL_USERNAME
@@ -30,46 +30,108 @@ config = ConnectionConfig(
 class MailService:
 
     @staticmethod
-    async def send_verify_otp_email(email_to: EmailStr, subject: str, otp_code: str) -> JSONResponse:
-        template = MailService.get_otp_template(otp_code)
-
-        if IS_RENDER: # Because in render, I am using external email service, so it will not block my smtp connections
-            receiver = Receiver(email=email_to, subject=subject, template=template)
-            sender = Sender(
-                mail_from=MAIL_FROM, 
-                username=MAIL_USERNAME, 
-                password=MAIL_PASSWORD, 
-                port=int(MAIL_PORT), 
-                server=MAIL_SERVER, 
-                ssl_tls=False, 
-                starttls=True
-            )
-            email_message = EmailMessage(sender=sender, receiver=receiver)
-            email_data = email_message.model_dump()
-            
-            try:
-                response = requests.post(EMAIL_API_URL, json=email_data, timeout=10)
-                response.raise_for_status()
-                return JSONResponse(
-                    status_code=200,
-                    content={"message": "Email has been sent via external email service"}
-                )
-            except requests.RequestException as e:
-                return JSONResponse(
-                    status_code=500,
-                    content={"error": f"Failed to send email via API: {str(e)}"}
-                )
-            
+    async def send_here(
+        recipients: list[EmailStr], 
+        subject: str, 
+        message_type: MessageType,
+        body: str | None = None
+    ) -> JSONResponse:
+        
         message = MessageSchema(
             subject=subject,
-            recipients=[email_to],
-            subtype=MessageType.html,
-            body=template
+            recipients=recipients,
+            subtype=message_type,
+            body=body
         )
         fm = FastMail(config)
         await fm.send_message(message)
-        return JSONResponse(status_code=200, content={"message": "email has been sent"})
+        
+        return JSONResponse(
+            status_code=200,
+            content={
+                "message": "Email has been sent",
+                "recipients": message.recipients
+            }
+        )
     
+
+    @staticmethod
+    async def send_over_api(
+        recipients: list[EmailStr], 
+        subject: str, 
+        message_type: MessageType,
+        body: str | None = None
+    ):
+      
+        message = CustomMessageSchema(
+            subject=subject,
+            recipients=recipients,
+            subtype=message_type,
+            body=body
+        )
+
+        custom_config = CustomConnectionConfig(
+            MAIL_USERNAME=MAIL_USERNAME,
+            MAIL_FROM=MAIL_FROM,
+            MAIL_PASSWORD=MAIL_PASSWORD,
+            MAIL_PORT=int(MAIL_PORT),
+            MAIL_SERVER=MAIL_SERVER,
+            MAIL_SSL_TLS=False,
+            MAIL_STARTTLS=True,
+        )
+
+        payload = SendEmailRequest(
+            config=custom_config,
+            message=message
+        )
+
+        payload_json = payload.model_dump()
+
+        try:
+            response = requests.post(EMAIL_API_URL, json=payload_json, timeout=10)
+            response.raise_for_status()
+            return JSONResponse(
+                status_code=200,
+                content={"message": "Email has been sent via external email service"}
+            )
+        except requests.RequestException as e:
+            return JSONResponse(
+                status_code=500,
+                content={"error": f"Failed to send email via API: {str(e)}"}
+            )
+    
+    @staticmethod
+    async def send(
+        recipients: list[EmailStr], 
+        subject: str, 
+        message_type: MessageType | None = None,
+        body: str | None = None
+    ):
+        if IS_RENDER:
+            return await MailService.send_over_api(
+                subject=subject,
+                recipients=recipients,
+                message_type=message_type,
+                body=body
+            )
+
+        return await MailService.send_here(
+            recipients=recipients,
+            subject=subject,
+            message_type=message_type,
+            body=body
+        )
+
+
+    @staticmethod
+    async def send_verify_otp_email(email_to: EmailStr, subject: str, otp_code: str) -> JSONResponse:
+        template = MailService.get_otp_template(otp_code)
+        return await MailService.send(
+            recipients=[email_to],
+            subject=subject,
+            message_type=MessageType.html,
+            body=template
+        )      
 
     @staticmethod
     def get_otp_template(otp_code: str)-> str:

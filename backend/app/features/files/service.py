@@ -65,13 +65,14 @@ class FileService:
             url = blob.public_url
 
         # Save record to DB
-        user_file = UserFile(
-            bucket=bucket_name,
-            user_public_id=self.current_user.sub,
-            path=path,
-        )
-        self.session.add(user_file)
-        self.session.flush()
+        if self.current_user:
+            user_file = UserFile(
+                bucket=bucket_name,
+                user_public_id=self.current_user.sub,
+                path=path,
+            )
+            self.session.add(user_file)
+            self.session.flush()
 
         return url if url else path
 
@@ -131,14 +132,15 @@ class FileService:
         if bucket_name == Buckets.PUBLIC_ASSETS:
             url = bucket.get_public_url(path)
         
-        user_file = UserFile(
-            bucket=bucket_name,
-            user_public_id=self.current_user.sub,
-            path=path,
-        )
-        
-        self.session.add(user_file)
-        self.session.flush()
+        if self.current_user:
+            user_file = UserFile(
+                bucket=bucket_name,
+                user_public_id=self.current_user.sub,
+                path=path,
+            )
+            
+            self.session.add(user_file)
+            self.session.flush()
 
         return url if url else path
     

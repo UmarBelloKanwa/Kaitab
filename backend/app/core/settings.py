@@ -8,6 +8,8 @@ class Settings(BaseSettings):
     MAIL_PASSWORD: str
     MAIL_PORT: int
     MAIL_SERVER: str
+    SUPPORT_EMAIL: str
+    COMPANY_GMAIL: str
 
     model_config = {
         "env_file": ".env",
