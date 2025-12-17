@@ -98,9 +98,16 @@ class FeedbackService:
         image_html = f'<img src="{image_url}" alt="Feedback image" />' if image_url else ""
 
         # Send notification email asynchronously
+        title = (
+            "Feature Request"
+            if feedback_type == FeedbackType.FEATURE
+            else "Bug Report"
+        )
+        subject = f"Feedple {title} from {user_id or 'Anonymous'}"
+        
         await MailService.send(
             recipients=[settings.SUPPORT_EMAIL, settings.COMPANY_GMAIL],  # central inbox
-            subject=f"New Feedback from {user_id or 'Anonymous'}",
+            subject=subject,
             message_type=MessageType.html,  # MessageType.html if imported
             body=f"""
                 <p>{feedback.message}</p>
