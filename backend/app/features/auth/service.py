@@ -1,9 +1,8 @@
-from sqlmodel import Session, select
+import uuid
+from sqlmodel import Session, select, update
 from fastapi import HTTPException, status, BackgroundTasks
 from .schemas import (
     UserCreate,
-    UserPassword,
-    UserRequestOtp,
     OneTimePassword,
     AuthCookies,
     AuthFlowPayload,
@@ -16,15 +15,17 @@ from .schemas import (
     CurrentUser,
     UserInCreate
 )
+from .models import RefreshToken
 from ..users.models import User
 from . import utils
 from app.core.exceptions import BaseAppException
 from . import exceptions
 from typing import Optional
-from .utils import decode_auth_flow_jwt
+from .utils import decode_auth_flow_jwt, REFRESH_TOKEN_EXPIRE_MINUTES 
 from .constants import FlowType, SignupStep, LoginStep, ResetPasswordStep
 from ..users.service import UserService
 from ..mail.service import MailService
+from datetime import datetime, timedelta
 
 
 class AuthService:
@@ -58,7 +59,12 @@ class AuthService:
             }
         )
     
-    def verify_login_otp(self, otp: OneTimePassword):
+    def verify_login_otp(
+            self, 
+            otp: OneTimePassword, 
+            user_agent: str | None = None,
+            ip_address: str | None = None,
+    ):
         if not self.cookies or not self.cookies.auth_flow:
             raise exceptions.SESSION_NOT_FOUND_EXCEPTION
 
@@ -92,11 +98,20 @@ class AuthService:
         access_token = utils.create_access_token(
             subject=user.public_id,
         )
-        refresh_token = utils.create_refresh_token(subject=user.public_id)
+        refresh_token = self.create_refresh_token(
+            user_public_id=user.public_id,
+            user_agent=user_agent,
+            ip_address=ip_address
+        ) #utils.create_refresh_token(subject=user.public_id)
 
         return (user, access_token, refresh_token)
         
-    def login(self, credls: LoginUser):
+    def login(
+        self, 
+        credls: LoginUser,
+        user_agent: str | None = None,
+        ip_address: str | None = None,
+    ):
         user_statement = select(User).where(User.contact == credls.email)  # of user
         user = self.session.exec(user_statement).first()
 
@@ -125,7 +140,13 @@ class AuthService:
         access_token = utils.create_access_token(
             subject=user.public_id,
         )
-        refresh_token = utils.create_refresh_token(subject=user.public_id)
+
+        refresh_token = self.create_refresh_token(
+            user_public_id=user.public_id,
+            user_agent=user_agent,
+            ip_address=ip_address
+        ) #utils.create_refresh_token(subject=user.public_id)
+        
         return (user, access_token, refresh_token)
   
 
@@ -144,6 +165,7 @@ class AuthService:
             "Verify Your Feedple Account",
             num_otp
         )
+
         print("Send OTP to:", data.email, num_otp)
 
         return utils.create_auth_flow_token(
@@ -154,7 +176,12 @@ class AuthService:
             }
         )
     
-    async def verify_signup_otp(self, data: UserCreate):
+    async def verify_signup_otp(
+        self, 
+        data: UserCreate,
+        user_agent: str | None = None,
+        ip_address: str | None = None,
+    ):
         if not self.cookies or not self.cookies.auth_flow:
             raise exceptions.SESSION_NOT_FOUND_EXCEPTION
 
@@ -196,339 +223,14 @@ class AuthService:
         access_token = utils.create_access_token(
             subject=user.public_id,
         )
-        refresh_token = utils.create_refresh_token(subject=user.public_id)
+        refresh_token = self.create_refresh_token(
+            user_public_id=user.public_id,
+            user_agent=user_agent,
+            ip_address=ip_address
+        ) #utils.create_refresh_token(subject=user.public_id)
 
         return (user, access_token, refresh_token)
 
-        
-
-        
-
-        
-
-        
-
-        
-
-        
-
-
-
-
-    # def get_signup_contact(self, contact: UserContact):
-    #     return utils.create_auth_flow_token(
-    #         payload={
-    #             "flow_type": FlowType.SIGNUP,
-    #             "contact": contact.contact,
-    #             "step": SignupStep.PASSWORD,
-    #         },
-    #     )
-
-    # def get_login_contact(self, contact: UserContact):
-    #     return utils.create_auth_flow_token(
-    #         payload={
-    #             "flow_type": FlowType.LOGIN,
-    #             "step": LoginStep.PASSWORD,
-    #             "contact": contact.contact,
-    #         },
-    #     )
-
-    # def signup_user(self, data: UserPassword):
-    #     if not self.cookies or not self.cookies.auth_flow:
-    #         raise exceptions.SESSION_NOT_FOUND_EXCEPTION
-
-    #     auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
-
-    #     if auth_flow.flowType is not FlowType.SIGNUP:
-    #         raise exceptions.INVALID_AUTH_STEP_EXCEPTION
-
-    #     if auth_flow.step is SignupStep.OTP:
-    #         raise exceptions.STEP_ALREADY_PASSED_EXCEPTION
-
-    #     contact = auth_flow.contact.contact
-    #     statement = select(User).where(User.contact == contact)
-    #     existing_user = self.session.exec(statement).first()
-
-    #     if existing_user:
-    #         raise BaseAppException(
-    #             message="An error occurred",
-    #             errors=[
-    #                 {
-    #                     "field": "contact",
-    #                     "message": f"User with the {existing_user.contact_type} already exists.",
-    #                 }
-    #             ],
-    #         )
-
-    #     if auth_flow.step is not SignupStep.PASSWORD:
-    #         raise exceptions.INVALID_AUTH_STEP_EXCEPTION
-
-    #     hashed_pswd = utils.hash_password(data.password)
-    #     num_otp, hashed_otp = utils.generate_otp()
-    #     user = User(contact=contact, hashed_password=hashed_pswd)
-
-    #     self.session.add(user)
-    #     self.session.commit()
-    #     self.session.refresh(user)
-
-    #     if user.id is None:
-    #         raise ValueError("An unexpected error, occured, user is not found")
-
-    #     otp = SignupOtp(hashed_otp=hashed_otp, user_uuid=user.public_id)
-    #     otp.triggered_update()
-
-    #     self.session.add(otp)
-    #     self.session.commit()
-    #     self.session.refresh(otp)
-
-    #     # Send OTP to user's email or phone
-    #     print(f"OTP sent to {auth_flow.contact.contact_type} {contact}: {num_otp}")
-
-    #     jwt = utils.create_auth_flow_token(
-    #         payload={
-    #             "flow_type": FlowType.SIGNUP,
-    #             "contact": contact,
-    #             "step": SignupStep.OTP,
-    #         },
-    #     )
-
-    #     return user, jwt
-
-    # def send_signup_otp(self):
-    #     if not self.cookies or not self.cookies.auth_flow:
-    #         raise exceptions.SESSION_NOT_FOUND_EXCEPTION
-
-    #     auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
-
-    #     if (
-    #         auth_flow.flowType is not FlowType.SIGNUP
-    #         or auth_flow.step is not SignupStep.OTP
-    #     ):
-    #         raise exceptions.INVALID_AUTH_STEP_EXCEPTION
-
-    #     contact = auth_flow.contact.contact
-    #     statement = select(User).where(User.contact == contact)
-    #     existing_user = self.session.exec(statement).first()
-    #     if existing_user is None:
-    #         raise ValueError("User not found.")
-
-    #     if existing_user.is_verified:
-    #         raise ValueError("User is already verified.")
-
-    #     # Lock the SignupOtp row for update
-    #     otp_stmt = (
-    #         select(SignupOtp)
-    #         .where(SignupOtp.user_uuid == existing_user.public_id)
-    #         .with_for_update()
-    #     )
-    #     existing_otp = self.session.exec(otp_stmt).first()
-    #     if not existing_otp:
-    #         raise ValueError("OTP not found. Expired session, please login")
-
-    #     if not existing_otp.can_resend:
-    #         raise ValueError(
-    #             "You can only request new otp after 3 minutes, Please check your inbox again"
-    #         )
-
-    #     # I need to reset the resend_count, or just deleted the otp table after some time
-    #     if existing_otp.resend_count >= 11:
-    #         raise ValueError("Too many attempts, please try again letter")
-
-    #     num_otp, hashed_otp = utils.generate_otp()
-
-    #     existing_otp.hashed_otp = hashed_otp
-    #     existing_otp.triggered_update()
-
-    #     self.session.add(existing_otp)
-    #     self.session.commit()
-    #     self.session.refresh(existing_otp)
-
-    #     # Send OTP to user's email or phone
-    #     print(f"OTP sent to {contact}: {num_otp}")
-    #     return existing_user
-
-    # def verify_signup_otp(self, otp: OneTimePassword):
-    #     if not self.cookies or not self.cookies.auth_flow:
-    #         raise exceptions.SESSION_NOT_FOUND_EXCEPTION
-    #     auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
-
-    #     if auth_flow.flowType is not FlowType.SIGNUP:
-    #         raise exceptions.INVALID_AUTH_STEP_EXCEPTION
-
-    #     contact = auth_flow.contact.contact
-
-    #     user_statement = select(User).where(User.contact == contact)  # of user
-    #     user = self.session.exec(user_statement).first()
-
-    #     if user is None:
-    #         raise ValueError("User not found.")
-
-    #     if user.is_verified:
-    #         raise ValueError(f"The {user.contact_type} is already verified.")
-
-    #     if auth_flow.step is not SignupStep.OTP:
-    #         raise exceptions.INVALID_AUTH_STEP_EXCEPTION
-
-    #     statement = select(SignupOtp).where(SignupOtp.user_uuid == user.public_id)
-    #     existing_otp = self.session.exec(statement).first()
-
-    #     if not existing_otp:
-    #         raise ValueError("OTP not found.")
-
-    #     if existing_otp.is_expired:
-    #         raise BaseAppException(
-    #             message="OTP codes expired",
-    #             errors=[
-    #                 {
-    #                     "field": "otp",
-    #                     "message": "Codes has expired, request new otp.",
-    #                 }
-    #             ],
-    #         )
-
-    #     if existing_otp.attempts > 11:
-    #         raise BaseAppException(
-    #             message="Maximum attempts reached. Please request a new OTP",
-    #             errors=[
-    #                 {
-    #                     "field": "otp",
-    #                     "message": "Maximum attempts reached. Please request a new OTP",
-    #                 }
-    #             ],
-    #         )
-
-    #     if not utils.verify_password(otp.otp_code, existing_otp.hashed_otp):
-    #         existing_otp.attempts += 1
-    #         self.session.commit()
-    #         raise BaseAppException(
-    #             message="Invalid OTP, check again",
-    #             errors=[
-    #                 {
-    #                     "field": "otp",
-    #                     "message": "Incorrect OTP codes",
-    #                 }
-    #             ],
-    #         )
-
-    #     # Mark user as verified, and delete his otp table
-    #     user.is_verified = True
-    #     self.session.commit()
-    #     self.session.refresh(user)
-
-    #     # Delete the existing OTP now that it's verified
-    #     self.session.delete(existing_otp)
-    #     self.session.commit()  # commit deletion
-
-    #     access_token = utils.create_access_token(
-    #         subject=user.public_id, is_profile_completed="false"
-    #     )
-    #     refresh_token = utils.create_refresh_token(subject=user.public_id)
-
-    #     return (user, access_token, refresh_token)
-
-    # def get_user_access_token(self, credentials: UserRequestLogin):
-    #     if not self.cookies or not self.cookies.auth_flow:
-    #         raise exceptions.SESSION_NOT_FOUND_EXCEPTION
-    #     auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
-
-    #     if auth_flow.flowType is not FlowType.LOGIN:
-    #         raise exceptions.INVALID_AUTH_STEP_EXCEPTION
-    #     if auth_flow.step is not LoginStep.PASSWORD:
-    #         raise exceptions.INVALID_AUTH_STEP_EXCEPTION
-
-    #     contact = auth_flow.contact.contact
-
-    #     user_statement = select(User).where(User.contact == contact)  # of user
-    #     user = self.session.exec(user_statement).first()
-
-    #     if user is None:  # No user with the contact
-    #         raise BaseAppException(
-    #             message="An error occurred",
-    #             errors=[
-    #                 {
-    #                     "field": "password",
-    #                     "message": f"Incorrect {"email address" if "@" in contact else "phone number"} or password",
-    #                 }
-    #             ],
-    #         )
-
-    #     if not utils.verify_password(credentials.password, user.hashed_password):
-    #         raise BaseAppException(
-    #             message="An error occurred",
-    #             errors=[
-    #                 {
-    #                     "field": "password",
-    #                     "message": "Incorrect password, check and try again",
-    #                 }
-    #             ],
-    #         )
-
-    #     if not user.is_verified:
-    #         user = self.send_signup_otp()
-    #         jwt = utils.create_auth_flow_token(
-    #             payload={
-    #                 "flow_type": FlowType.SIGNUP,
-    #                 "contact": contact,
-    #                 "step": SignupStep.OTP,
-    #             }
-    #         )
-
-    #         return (user, jwt, None)
-
-    #     access_token = utils.create_access_token(
-    #         subject=user.public_id, is_profile_completed=user.is_profile_complete
-    #     )
-    #     refresh_token = utils.create_refresh_token(subject=user.public_id)
-    #     return (user, access_token, refresh_token)
-
-    # def request_reset_password(self):
-    #     if not self.cookies or not self.cookies.auth_flow:
-    #         raise exceptions.SESSION_NOT_FOUND_EXCEPTION
-    #     auth_flow: AuthFlowPayload = decode_auth_flow_jwt(self.cookies.auth_flow)
-
-    #     if auth_flow.step is ResetPasswordStep.OTP:
-    #         raise exceptions.STEP_ALREADY_PASSED_EXCEPTION
-
-    #     contact = auth_flow.contact.contact
-
-    #     statement = select(User).where(User.contact == contact)
-    #     user = self.session.exec(statement).first()
-
-    #     if user is None:
-    #         raise ValueError("User is not found.")
-
-    #     statement = select(ResetPasswordOtp).where(
-    #         ResetPasswordOtp.user_uuid == user.public_id
-    #     )
-    #     existing_otp = self.session.exec(statement).first()
-
-    #     # I need to reset the resend_count, or just deleted the otp table after 24 hours
-    #     if existing_otp and existing_otp.resend_count >= 7:
-    #         raise ValueError(
-    #             "Maximum attempts reached. Please try again after 24 hours"
-    #         )
-
-    #     num_otp, hashed_otp = utils.generate_otp()
-
-    #     otp = ResetPasswordOtp(hashed_otp=hashed_otp, user_uuid=user.public_id)
-    #     otp.triggered_update()
-
-    #     self.session.add(otp)
-    #     self.session.commit()
-    #     self.session.refresh(otp)
-
-    #     # Send OTP to user's email or phone
-    #     print(f"OTP sent to {user.contact}: {num_otp}")
-
-    #     jwt = utils.create_auth_flow_token(
-    #         payload={
-    #             "flow_type": FlowType.RESET_PASSWORD,
-    #             "contact": contact,
-    #             "step": ResetPasswordStep.OTP,
-    #         },
-    #     )
-
-    #     return user, jwt
 
     # def send_reset_password_otp(self):
     #     if not self.cookies or not self.cookies.auth_flow:
@@ -699,20 +401,76 @@ class AuthService:
 
     #     return user
 
-    def refresh_token(self):
+    def create_refresh_token(
+        self,
+        user_public_id: uuid.UUID,
+        user_agent: str | None = None,
+        ip_address: str | None = None,
+    ) -> dict:
+
+        token_dict: dict = utils.generate_refresh_token()
+
+        refresh_token = RefreshToken(
+            token=token_dict.get("value"),
+            user_public_id=user_public_id,  # internal user.id
+            expires_at=datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_MINUTES),
+            user_agent=user_agent,
+            ip_address=ip_address,
+        )
+
+        self.session.add(refresh_token)
+        self.session.commit()
+        self.session.refresh(refresh_token)
+
+        return token_dict
+
+    def refresh_access_token(self):
         if not self.cookies or not self.cookies.refresh_token:
             raise exceptions.SESSION_NOT_FOUND_EXCEPTION
 
-        payload = utils.decode_refresh_token(self.cookies.refresh_token)
-        user_id = payload.get("sub")
+        old_token = self.session.exec(
+            select(RefreshToken)
+            .where(
+                RefreshToken.token == self.cookies.refresh_token,
+                RefreshToken.revoked == False,
+                RefreshToken.expires_at > datetime.utcnow(),
+            )
+        ).first()
 
-        statement = select(User).where(User.public_id == user_id)
-        user = self.session.exec(statement).first()
+        # verify refresh token
+        if not old_token:
+            raise exceptions.SESSION_NOT_FOUND_EXCEPTION
 
-        if user is None:
-            raise ValueError("User is not found.")
 
-        new_access_token = utils.create_access_token(
-            subject=user_id
+        user_id = old_token.user_public_id
+        if not user_id:
+            raise HTTPException(
+                status_code=401,
+                detail="User no longer exists."
+            )
+        
+        # Revoke old refresh token
+        old_token.revoked = True
+
+        # Create new refresh token
+        new_refresh_token = self.create_refresh_token(user_id)
+
+        new_access_token = utils.create_access_token(subject=user_id)
+
+        return new_access_token, new_refresh_token
+    
+    
+    def revoke_refresh_token(self):
+        if not self.cookies or not self.cookies.refresh_token:
+            raise exceptions.SESSION_NOT_FOUND_EXCEPTION
+        
+        token = self.cookies.refresh_token
+
+        # only this session/device is revoked, not others.
+        self.session.exec(
+            update(RefreshToken)
+            .where(RefreshToken.token == token)
+            .values(revoked=True)
         )
-        return new_access_token
+        self.session.commit()
+

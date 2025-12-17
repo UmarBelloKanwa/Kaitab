@@ -7,7 +7,7 @@ from app.core.config import ALGORITHM, JWT_REFRESH_SECRET_KEY, JWT_SECRET_KEY, I
 from fastapi import HTTPException, status
 from .schemas import AuthFlowPayload, CurrentUser
 from app.core.database import redis
-
+import secrets
 
 AUTH_FLOW_EXPIRES_MINUTES = 120  # 2 hours
 ACCESS_TOKEN_EXPIRE_MINUTES = 60  # 60 minutes (1 hour)
@@ -19,9 +19,10 @@ pwd_context = CryptContext(schemes=["bcrypt"])
 def auth_jwt_dict(
     max_age: int,
     jwt: str,
+    expire = None,
     key: str = "auth_flow",
 ):
-    expires_at = datetime.now(timezone.utc) + timedelta(minutes=max_age)
+    expires_at = expire or datetime.now(timezone.utc) + timedelta(minutes=max_age)
 
     return {
         "key": key,
@@ -39,7 +40,6 @@ def auth_jwt_dict(
 def create_auth_flow_token(
     payload: Dict[str, Any],
 ) -> dict:
-    print("Yes")
     expiration = datetime.utcnow() + timedelta(minutes=AUTH_FLOW_EXPIRES_MINUTES)
     payload.update({"exp": expiration})
 
@@ -77,13 +77,14 @@ def create_access_token(subject: Union[str, Any]) -> dict:
 
 
 # Refresh token
-def create_refresh_token(subject: Union[str, Any]) -> dict:
-    expire = datetime.utcnow() + timedelta(minutes=REFRESH_TOKEN_EXPIRE_MINUTES)
+def generate_refresh_token() -> dict:
+    expire = datetime.now(timezone.utc) + timedelta(minutes=REFRESH_TOKEN_EXPIRE_MINUTES)
 
-    to_encode = {"exp": expire, "sub": str(subject)}
-    encoded_jwt = jwt.encode(to_encode, JWT_REFRESH_SECRET_KEY, algorithm=ALGORITHM)
+    # Generate a secure random token
+    token = secrets.token_urlsafe(64)
+
     return auth_jwt_dict(
-        max_age=REFRESH_TOKEN_EXPIRE_MINUTES, jwt=encoded_jwt, key="refresh_token"
+        max_age=REFRESH_TOKEN_EXPIRE_MINUTES, jwt=token, key="refresh_token", expire=expire
     )
 
 
