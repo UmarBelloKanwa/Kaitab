@@ -21,7 +21,7 @@ from . import utils
 from app.core.exceptions import BaseAppException
 from . import exceptions
 from typing import Optional
-from .utils import decode_auth_flow_jwt, REFRESH_TOKEN_EXPIRE_MINUTES 
+from .utils import decode_auth_flow_jwt, REFRESH_TOKEN_EXPIRE_DAYS 
 from .constants import FlowType, SignupStep, LoginStep, ResetPasswordStep
 from ..users.service import UserService
 from ..mail.service import MailService
@@ -409,11 +409,12 @@ class AuthService:
     ) -> dict:
 
         token_dict: dict = utils.generate_refresh_token()
+        expires_at = datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
 
         refresh_token = RefreshToken(
             token=token_dict.get("value"),
             user_public_id=user_public_id,  # internal user.id
-            expires_at=datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_MINUTES),
+            expires_at=expires_at,
             user_agent=user_agent,
             ip_address=ip_address,
         )
@@ -428,36 +429,44 @@ class AuthService:
         if not self.cookies or not self.cookies.refresh_token:
             raise exceptions.SESSION_NOT_FOUND_EXCEPTION
 
+        cookie_token = self.cookies.refresh_token
+
+        # 1. Look for the old token (allow rotated_to link)
         old_token = self.session.exec(
             select(RefreshToken)
             .where(
-                RefreshToken.token == self.cookies.refresh_token,
-                RefreshToken.revoked == False,
-                RefreshToken.expires_at > datetime.utcnow(),
-            )
+                (RefreshToken.token == cookie_token) | 
+                (RefreshToken.rotated_to_token == cookie_token),
+                RefreshToken.expires_at > datetime.utcnow()
+            ).with_for_update()  # prevent race condition
         ).first()
 
-        # verify refresh token
         if not old_token:
             raise exceptions.SESSION_NOT_FOUND_EXCEPTION
 
+        # 2. If already rotated, return the new token (idempotent)
+        if old_token.rotated_to_token:
+            new_token = self.session.exec(
+                select(RefreshToken).where(RefreshToken.token == old_token.rotated_to_token)
+            ).first()
+            new_refresh_token = utils.token_to_cookie(new_token.token)
 
-        user_id = old_token.user_public_id
-        if not user_id:
-            raise HTTPException(
-                status_code=401,
-                detail="User no longer exists."
-            )
-        
-        # Revoke old refresh token
+            new_access_token = utils.create_access_token(subject=old_token.user_public_id)
+            return new_access_token, new_refresh_token
+
+        # 3. Create new refresh token
+        refresh_token_dict = self.create_refresh_token(old_token.user_public_id)
+        new_refresh_token = refresh_token_dict.get("value") 
+
+        new_access_token = utils.create_access_token(subject=old_token.user_public_id)
+
+        # 4. Rotate old token safely
         old_token.revoked = True
+        old_token.rotated_to_token = new_refresh_token
+        self.session.add(old_token)
+        self.session.commit()
 
-        # Create new refresh token
-        new_refresh_token = self.create_refresh_token(user_id)
-
-        new_access_token = utils.create_access_token(subject=user_id)
-
-        return new_access_token, new_refresh_token
+        return new_access_token, refresh_token_dict
     
     
     def revoke_refresh_token(self):

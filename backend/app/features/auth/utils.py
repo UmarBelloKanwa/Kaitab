@@ -11,7 +11,8 @@ import secrets
 
 AUTH_FLOW_EXPIRES_MINUTES = 120  # 2 hours
 ACCESS_TOKEN_EXPIRE_MINUTES = 60  # 60 minutes (1 hour)
-REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * 30  # 30 days
+REFRESH_TOKEN_EXPIRE_DAYS = 30  # 30 days
+REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * REFRESH_TOKEN_EXPIRE_DAYS  # 30 days
 
 pwd_context = CryptContext(schemes=["bcrypt"])
 
@@ -83,6 +84,13 @@ def generate_refresh_token() -> dict:
     # Generate a secure random token
     token = secrets.token_urlsafe(64)
 
+    return auth_jwt_dict(
+        max_age=REFRESH_TOKEN_EXPIRE_MINUTES, jwt=token, key="refresh_token", expire=expire
+    )
+
+def token_to_cookie(token: str) -> dict:
+    expire = datetime.now(timezone.utc) + timedelta(minutes=REFRESH_TOKEN_EXPIRE_MINUTES)
+     
     return auth_jwt_dict(
         max_age=REFRESH_TOKEN_EXPIRE_MINUTES, jwt=token, key="refresh_token", expire=expire
     )

@@ -6,6 +6,8 @@ class RefreshToken(SQLModel, table=True):
     id: int | None = Field(default=None, primary_key=True)
 
     token: str = Field(index=True, unique=True)
+    rotated_to_token: str | None = Field(default=None, index=True)  # Link to new token
+    
     user_public_id: uuid.UUID = Field(foreign_key="user.public_id", index=True)
 
     revoked: bool = Field(default=False)

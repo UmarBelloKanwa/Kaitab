@@ -22,7 +22,7 @@ def generate_social_post(content: dict,  title: str):
         "Write approximately 2–3 sentences that provide real value and understanding. "
         "Make the post attention-grabbing and suitable for platforms like Twitter (as a short thread) or LinkedIn. "
         "Use clear paragraph breaks (empty lines) for readability, "
-        "and return ONLY the post text in natural, plain language."
+        "and return ONLY the post text in natural, plain language. don't use em dash (—)"
     )
 
 
