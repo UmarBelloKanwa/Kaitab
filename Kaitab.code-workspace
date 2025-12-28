@@ -1,10 +1,6 @@
 {
   "folders": [
     {
-      "name": "Old Frontend (Next.js)",
-      "path": "./frontend/"
-    },
-    {
       "name": "Backend (FastAPI)",
       "path": "./backend"
     },
@@ -13,12 +9,16 @@
     // 	"path": "."
     // },
     {
-      "name": "Current Frontend (Next.js)",
+      "name": "Frontend (Next.js)",
       "path": "../KaitabDemo"
     },
+    // {
+    //   "name": "Fast Mail (FastAPI)",
+    //   "path": "../FastMail"
+    // },
     {
-      "name": "Fast Mail (FastAPI)",
-      "path": "../FastMail"
+      "name": "Tutorial (AI)",
+      "path": "../Tutorial"
     }
   ],
   "settings": {

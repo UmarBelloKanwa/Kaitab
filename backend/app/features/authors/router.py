@@ -46,6 +46,10 @@ class AuthorController:
     @author_router.get("/authors/to-follow")
     async def all_authors_to_follow(self, limit: int = 10, offset: int = 0,):
         return await self.service.get_authors_to_follow(limit=limit, offset=offset)
+    
+    @author_router.get("/all")
+    async def all_authors(self, limit: int = 10, offset: int = 0,):
+        return await self.service.get_all_authors(limit=limit, offset=offset)
 
     # Update author profile details
     @author_router.put("/update/profile")

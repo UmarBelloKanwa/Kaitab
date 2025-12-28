@@ -2,7 +2,10 @@ from sqlmodel import SQLModel, Field, Relationship
 from uuid import uuid4, UUID
 from ..authors.models import AuthorProfile
 from datetime import datetime
-from typing import Optional
+from typing import Optional, List, Dict
+from sqlalchemy import Column
+from sqlalchemy.dialects.postgresql import JSONB
+from pgvector.sqlalchemy import Vector
 
 # User → owns the soul (archetype + tags)
 # Cortex → is the living, evolving super-intelligence that inherits and expresses that soul
@@ -29,3 +32,28 @@ class CortexSetting(SQLModel, table=True):
     auto_post_enabled: bool = Field(default=False)
 
     cortex: Cortex = Relationship(back_populates="setting")
+
+class CortexChatLogs(SQLModel, table=True):
+    id: int = Field(default=None, primary_key=True)
+    session_id: UUID 
+    user_query: str
+    ai_response: str
+    model: str
+    created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
+
+class ArticleChunk(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+
+    article_id: int = Field(foreign_key="article.id", index=True)
+    author_public_id: UUID = Field(nullable=False, index=True)
+
+    chunk_index: int
+    text: str
+
+    embedding_model: str = Field(index=True)  # e.g. "text-embedding-004"
+
+    embedding: List[float] = Field(
+        sa_column=Column(Vector(768))  # ✅ FIXED SIZE Google
+    )
+
+    metadata: Dict = Field(default_factory=dict, sa_column=Column(JSONB))

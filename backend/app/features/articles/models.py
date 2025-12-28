@@ -4,6 +4,8 @@ from sqlalchemy.dialects.postgresql import JSONB
 from datetime import datetime
 from typing import Optional, List, Dict, TYPE_CHECKING
 import uuid
+from sqlalchemy import Column
+from pgvector.sqlalchemy import Vector
 
 if TYPE_CHECKING:
     from app.features.authors.models import AuthorProfile
@@ -59,7 +61,12 @@ class Article(SQLModel, table=True):
         default_factory=dict,
         sa_column=Column(JSONB)
     )
+
     preview_text: str 
+
+    model: Optional[str] = Field(default=None)
+    embedding: Optional[List[float]] = Field(sa_column=Column(Vector()), default=None) # It can be google or openai 
+
 
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)

@@ -2,8 +2,9 @@ from fastapi import APIRouter, Depends
 from fastapi_utils.cbv import cbv
 from .service import CortexService
 from .dependencies import get_db_session
-from .schema import CortexSettingsUpdate
+from .schema import CortexSettingsUpdate, QueryInput, QueryResponse
 from app.core.auth import get_user
+from uuid import UUID
 
 cortex_router = APIRouter()
 
@@ -15,3 +16,7 @@ class CortexController:
     @cortex_router.put("/update/settings")
     async def update_cortex_settings(self, settings_data: CortexSettingsUpdate, user= Depends(get_user)):
       return await self.service.update_cortex_settings(settings_data)
+    
+    @cortex_router.post("/chat/{author_public_id}", response_model=QueryResponse)
+    async def chat(self, query_input: QueryInput, author_public_id: UUID,  user= Depends(get_user)):
+        return await self.service.chat(query_input=query_input, author_public_id=author_public_id)

@@ -1,22 +1,18 @@
-from fastapi import BackgroundTasks, UploadFile, HTTPException
-from sqlmodel import Session, select, col, func, literal
-from sqlalchemy.orm import selectinload
+from fastapi import UploadFile, HTTPException
+from sqlmodel import Session, select, func, literal
 from app.features.auth.schemas import CurrentUser, UserCookies
 from .models import Article, ArticleComment, ArticleReaction
 from uuid import uuid4, UUID
-from app.features.topics.models import Topic
 from typing import List
-from app.core.exceptions import BaseAppException
 from pathlib import Path
 from app.features.notifications.service import NotificationService
 from app.core.config import FRONTEND_URL
 from ..authors.service import AuthorService
-import tempfile, os, json, asyncio
 from ..files.constants import Buckets
-import json
 from ..files.service import FileService
 from ..posts.schemas import CommentCreate
 from ..authors.schemas import AuthorProfileResponse
+from ..cortex.service import CortexService
 
 class ArticleService:
     def __init__(
@@ -160,6 +156,17 @@ class ArticleService:
         self.session.add(article)
         self.session.commit()
         self.session.refresh(article)
+
+        cortex_service = CortexService(
+            db_session=self.session,
+            current_user=self.current_user,
+            cookies=self.cookies,
+        )
+        cortex_service.article_json_to_chunks(
+            author_id=author.public_id,
+            article_id=article.id,
+            article_json=updated_content,
+        )
 
         article_dict = article.model_dump(exclude={"author"})
         article_dict["author"] = AuthorProfileResponse.model_validate(author).model_dump()

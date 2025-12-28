@@ -113,6 +113,7 @@ paramiko==4.0.0
 passlib==1.7.4
 pathspec==0.12.1
 pg8000==1.31.5
+pgvector==0.4.2
 phonenumbers==9.0.5
 pillow==11.3.0
 platformdirs==4.3.8

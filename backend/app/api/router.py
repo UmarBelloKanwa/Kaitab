@@ -2,7 +2,7 @@ from fastapi import APIRouter
 
 from app.features.auth.router import auth_router
 from app.features.users.router import user_router
-from app.features.books.router import book_router
+# from app.features.books.router import book_router
 from app.features.notifications.router import notification_router
 from app.features.topics.router import topic_router
 from app.features.feed.router import feed_router
@@ -17,7 +17,7 @@ api_router = APIRouter()
 api_router.include_router(auth_router, prefix="/auth", tags=["auth"])
 api_router.include_router(user_router, prefix="/user", tags=["user", "profiles"])
 api_router.include_router(topic_router, prefix="/topic", tags=["topic", "interest"])
-api_router.include_router(book_router, prefix="/book", tags=["book", "pages"])
+# api_router.include_router(book_router, prefix="/book", tags=["book", "pages"])
 api_router.include_router(article_router, prefix="/article", tags=["article", "collection", "content"])
 api_router.include_router(notification_router, prefix="/notification", tags=["notifications"])
 api_router.include_router(feed_router, prefix="/feed", tags=["feed"])

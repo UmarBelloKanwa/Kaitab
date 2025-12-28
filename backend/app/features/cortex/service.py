@@ -1,15 +1,18 @@
+from fastapi import HTTPException
 from sqlmodel import Session, select
 from sqlalchemy.orm import selectinload
 from app.features.auth.schemas import CurrentUser, UserCookies
-from .models import Cortex, CortexSetting
-from .schema import CortexSettingsUpdate
+from .models import Cortex, CortexSetting, CortexChatLogs, ArticleChunk
+from .schema import CortexSettingsUpdate, QueryInput, QueryResponse
 from .cortex_ai import generate_social_post
-from random import sample, shuffle
 from ..articles.models import Article
 from ..authors.models import AuthorProfile
+from ..authors.service import AuthorService
 from ..posts.models import AuthorPost
 from app.core.database import engine
 from ..authors.service import AuthorService
+from .utils import get_rag_chain, tiptap_to_chunks
+import uuid
 
 
 class CortexService:
@@ -106,6 +109,16 @@ class CortexService:
             session.commit()
             print("Daily Cortex posts generation completed.")
 
+    def get_current_cortex(self) -> Cortex | None:
+        select_cortex = (
+            select(Cortex)
+            .join(Cortex.author)   # explicit join
+            .where(AuthorProfile.user_public_id == self.current_user.sub)
+            .options(selectinload(Cortex.setting))  
+        )
+        cortex = self.session.exec(select_cortex).first()
+        return cortex
+
     async def update_cortex_settings(self, settings_data: CortexSettingsUpdate):
       
       cortex = self.get_current_cortex()
@@ -142,3 +155,85 @@ class CortexService:
         exclude={"id", "setting.cortex_id"},
         by_alias=True,
     )
+
+    def article_json_to_chunks(self, author_id: uuid.UUID, article_id: int, article_json: dict):
+        article_chunks = tiptap_to_chunks(article_json)
+        for chunk in article_chunks:
+            chunk_record = ArticleChunk(
+                article_id=article_id,
+                author_public_id=author_id,
+                chunk_index=chunk["chunk_index"],
+                text=chunk["text"],
+                embedding=chunk["embedding"],
+                embedding_model=chunk["embedding_model"],
+                metadata=chunk["metadata"],
+            )
+            self.session.add(chunk_record)
+        
+        self.session.commit()
+
+    def insert_chat_logs(self, session_id, user_query, ai_response, model):
+        chat_log = CortexChatLogs(
+            session_id=session_id,
+            user_query=user_query,
+            ai_response=ai_response,
+            model=model,
+        )
+        self.session.add(chat_log)
+        self.session.commit()
+        return self.session.refresh(chat_log)
+
+    
+    def get_chat_history(self, session_id):
+        statement = (
+            select(CortexChatLogs)
+            .where(CortexChatLogs.session_id == session_id)
+            .order_by(CortexChatLogs.created_at)
+        )
+        results = self.session.exec(statement).all()
+        messages = []
+        for row in results:
+            messages.extend([
+                {"role": "human", "content": row['user_query']},
+                {"role": "ai", "content": row['gpt_response']}
+            ])
+        return messages
+    
+    def is_author_cortex_awakened(self, author_public_id: uuid.UUID) -> bool:
+        statement = (
+            select(CortexSetting)
+            .join(Cortex, CortexSetting.cortex_id == Cortex.id)
+            .where(Cortex.author_public_id == author_public_id)
+        )
+        cortex_setting = self.session.exec(statement).first()
+        if cortex_setting and cortex_setting.is_awakened:
+            return True
+        return False
+
+    async def chat(self, query_input: QueryInput, author_public_id: uuid.UUID):
+        author_service = AuthorService(
+            db_session=self.session,
+            current_user=self.current_user,
+            cookies=self.cookies,
+        )
+
+        author_profile = await author_service.get_author_by_public_id(author_public_id)
+
+        if not self.is_author_cortex_awakened(author_profile.public_id):
+            raise HTTPException(status_code=400, detail="Author's Cortex is not awakened.")
+
+        session_id = query_input.session_id or str(uuid.uuid4())
+
+
+        chat_history = self.get_chat_history(session_id)
+        rag_chain = get_rag_chain(
+            author_id=author_profile.public_id, 
+            author_name=author_profile.name
+        )
+        answer = rag_chain.invoke({
+            "input": query_input.question,
+            "chat_history": chat_history
+        })['answer']
+
+        self.insert_chat_logs(session_id, query_input.question, answer, query_input.model.value)
+        return QueryResponse(answer=answer, session_id=session_id, model=query_input.model)

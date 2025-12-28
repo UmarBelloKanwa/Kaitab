@@ -15,6 +15,7 @@ import re
 from ..files.service import FileService
 from ..cortex.models import Cortex, CortexSetting
 from ..articles.models import Article, ArticleComment, ArticleReaction, Collection
+from ..cortex.service import CortexService
 from typing import List
 
 
@@ -45,6 +46,16 @@ class AuthorService:
             counter += 1
 
         return candidate
+    
+    def get_author_by_public_id(self, author_public_id: UUID)-> AuthorProfile:
+        author = self.session.exec(
+            select(AuthorProfile).where(AuthorProfile.public_id == author_public_id)
+        ).first()
+
+        if not author:
+            raise HTTPException(status_code=404, detail="Author not found")
+        
+        return author
 
 
     def get_author(self, author_handle: str):
@@ -139,6 +150,14 @@ class AuthorService:
         self.session.add(author_profile)
         # self.session.commit()
         self.session.flush()
+
+        cortex_service = CortexService(
+            db_session=self.session,
+            current_user=self.current_user,
+            cookies=self.cookies,
+        )
+
+        cortex = cortex_service.create_cortex_for_author(author_profile)
 
         return author_profile
 
@@ -313,12 +332,12 @@ class AuthorService:
             .subquery()
         )
 
-        books_count_subq = (
+        articles_count_subq = (
             select(
-                Book.author_public_id,
-                func.count(Book.id).label("books_count")
+                Article.author_public_id,
+                func.count(Article.id).label("articles_count")
             )
-            .group_by(Book.author_public_id)
+            .group_by(Article.author_public_id)
             .subquery()
         )
 
@@ -326,7 +345,7 @@ class AuthorService:
             select(
                 AuthorProfile,
                 followers_count_subq.c.followers_count,
-                books_count_subq.c.books_count,
+                articles_count_subq.c.articles_count,
             )
             .where(
                 AuthorProfile.user_public_id != user_id,
@@ -338,8 +357,8 @@ class AuthorService:
                 isouter=True,
             )
             .join(
-                books_count_subq,
-                books_count_subq.c.author_public_id == AuthorProfile.public_id,
+                articles_count_subq,
+                articles_count_subq.c.author_public_id == AuthorProfile.public_id,
                 isouter=True,
             )
             # Ranking strategy:
@@ -358,15 +377,104 @@ class AuthorService:
             return []  # better UX than 404 for feeds
 
         authors_with_counts = []
-        for author, followers_count, books_count in rows:
+        for author, followers_count, articles_count in rows:
             author_dict = author.model_dump()  # SQLModel + Pydantic v2
 
             author_dict["followers_count"] = int(followers_count or 0)
-            author_dict["books_count"] = int(books_count or 0)
+            author_dict["articles_count"] = int(articles_count or 0)
 
             authors_with_counts.append(author_dict)
 
         return authors_with_counts
+
+    async def get_all_authors(
+        self,
+        limit: int = 10,
+        offset: int = 0,
+    ):
+        user_id = self.current_user.sub if self.current_user else None
+
+        # Subquery: followers count per author
+        followers_count_subq = (
+            select(
+                AuthorFollower.author_public_id,
+                func.count(AuthorFollower.id).label("followers_count"),
+            )
+            .group_by(AuthorFollower.author_public_id)
+            .subquery()
+        )
+
+        # Subquery: books count per author
+        articles_count_subq = (
+            select(
+                Article.author_public_id,
+                func.count(Article.id).label("articles_count")
+            )
+            .group_by(Article.author_public_id)
+            .subquery()
+        )
+
+        # Optional: is_following flag (only if user is authenticated)
+        is_following_subq = None
+        if user_id:
+            is_following_subq = (
+                select(AuthorFollower.id)
+                .where(
+                    AuthorFollower.author_public_id == AuthorProfile.public_id,
+                    AuthorFollower.user_public_id == user_id,
+                )
+                .exists()
+            )
+
+        statement = (
+            select(
+                AuthorProfile,
+                followers_count_subq.c.followers_count,
+                articles_count_subq.c.articles_count,
+                is_following_subq.label("is_following") if is_following_subq else None,
+            )
+            .where(
+                AuthorProfile.user_public_id != user_id
+                if user_id
+                else True
+            )
+            .join(
+                followers_count_subq,
+                followers_count_subq.c.author_public_id == AuthorProfile.public_id,
+                isouter=True,
+            )
+            .join(
+                articles_count_subq,
+                articles_count_subq.c.author_public_id == AuthorProfile.public_id,
+                isouter=True,
+            )
+            .order_by(
+                func.coalesce(followers_count_subq.c.followers_count, 0).desc(),
+            )
+            .limit(limit)
+            .offset(offset)
+        )
+
+        rows = self.session.exec(statement).all()
+        if not rows:
+            return []
+
+        authors = []
+        for row in rows:
+            author = row[0]
+            followers_count = row[1]
+            articles_count = row[2]
+            is_following = row[3] if user_id else False
+
+            author_dict = author.model_dump()
+            author_dict["followers_count"] = int(followers_count or 0)
+            author_dict["articles_count"] = int(articles_count or 0)
+            author_dict["is_following"] = bool(is_following)
+
+            authors.append(author_dict)
+
+        return authors
+
 
     async def get_author_books(self, author_handle: str, limit: int = 10, offset: int = 0):
         # Fetch author by handle
