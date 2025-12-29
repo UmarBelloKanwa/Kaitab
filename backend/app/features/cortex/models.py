@@ -35,11 +35,13 @@ class CortexSetting(SQLModel, table=True):
 
 class CortexChatLogs(SQLModel, table=True):
     id: int = Field(default=None, primary_key=True)
+    user_public_id: UUID = Field(foreign_key="user.public_id", index=True)
     session_id: UUID 
     user_query: str
     ai_response: str
     model: str
     created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
+    
 
 class ArticleChunk(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
@@ -56,4 +58,4 @@ class ArticleChunk(SQLModel, table=True):
         sa_column=Column(Vector(768))  # ✅ FIXED SIZE Google
     )
 
-    metadata: Dict = Field(default_factory=dict, sa_column=Column(JSONB))
+    meta_data: Dict = Field(default_factory=dict, sa_column=Column(JSONB))

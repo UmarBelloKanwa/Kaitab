@@ -166,7 +166,7 @@ class CortexService:
                 text=chunk["text"],
                 embedding=chunk["embedding"],
                 embedding_model=chunk["embedding_model"],
-                metadata=chunk["metadata"],
+                meta_data=chunk["metadata"],
             )
             self.session.add(chunk_record)
         
@@ -182,7 +182,6 @@ class CortexService:
         self.session.add(chat_log)
         self.session.commit()
         return self.session.refresh(chat_log)
-
     
     def get_chat_history(self, session_id):
         statement = (
@@ -237,3 +236,39 @@ class CortexService:
 
         self.insert_chat_logs(session_id, query_input.question, answer, query_input.model.value)
         return QueryResponse(answer=answer, session_id=session_id, model=query_input.model)
+    
+    def get_all_user_sessions_with_summary(self):
+        """
+        Returns all sessions with last message and timestamp.
+        """
+        stmt = (
+            select(
+                CortexChatLogs.session_id,
+                CortexChatLogs.user_query,
+                CortexChatLogs.created_at
+            )
+            .where(CortexChatLogs.user_public_id == self.current_user.sub)
+            .order_by(CortexChatLogs.created_at.desc())
+        )
+        result = self.session.exec(stmt).all()
+
+        sessions = {}
+        for session_id, query, created_at in result:
+            if session_id not in sessions:
+                sessions[session_id] = {
+                    "last_message": query,
+                    "last_updated": created_at
+                }
+        return sessions
+
+    
+    def get_session_history(self, session_id: uuid.UUID):
+        """
+        Returns all messages in a session in order.
+        """
+        stmt = (
+            select(CortexChatLogs)
+            .where(CortexChatLogs.session_id == session_id)
+            .order_by(CortexChatLogs.created_at.asc())
+        )
+        return self.session.exec(stmt).all()

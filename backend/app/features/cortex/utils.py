@@ -1,20 +1,17 @@
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain_google_genai.embeddings import GoogleGenerativeAIEmbeddings
 from langchain_community.vectorstores.supabase import SupabaseVectorStore
 from langchain_classic.chains.history_aware_retriever import create_history_aware_retriever
 from langchain_classic.chains.combine_documents import create_stuff_documents_chain
 from langchain_classic.chains.retrieval import create_retrieval_chain
 from app.core.database import supabase
 from langchain_core.output_parsers import StrOutputParser
-from .llm import llm
+from .llm import llm, embedding_function
 from .constant import ModelName
 import uuid
 
 # Initialize text splitter and embedding function
 text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200, length_function=len)
-
-embedding_function = GoogleGenerativeAIEmbeddings(model=ModelName.EMBEDDING_004.value)
 
 output_parser = StrOutputParser()
 

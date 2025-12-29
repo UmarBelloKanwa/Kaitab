@@ -20,3 +20,11 @@ class CortexController:
     @cortex_router.post("/chat/{author_public_id}", response_model=QueryResponse)
     async def chat(self, query_input: QueryInput, author_public_id: UUID,  user= Depends(get_user)):
         return await self.service.chat(query_input=query_input, author_public_id=author_public_id)
+    
+    @cortex_router.get("/chats/history")
+    async def get_chat_history(self, user= Depends(get_user)):
+        return await self.service.get_all_user_sessions_with_summary()
+    
+    @cortex_router.get("/chats/{session_id}")
+    async def get_a_session(self, session_id: UUID, user= Depends(get_user)):
+        return await self.service.get_session_history(session_id=session_id)

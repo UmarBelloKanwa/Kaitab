@@ -15,7 +15,6 @@ import re
 from ..files.service import FileService
 from ..cortex.models import Cortex, CortexSetting
 from ..articles.models import Article, ArticleComment, ArticleReaction, Collection
-from ..cortex.service import CortexService
 from typing import List
 
 
@@ -150,6 +149,8 @@ class AuthorService:
         self.session.add(author_profile)
         # self.session.commit()
         self.session.flush()
+        
+        from ..cortex.service import CortexService
 
         cortex_service = CortexService(
             db_session=self.session,

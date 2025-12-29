@@ -64,10 +64,6 @@ class Article(SQLModel, table=True):
 
     preview_text: str 
 
-    model: Optional[str] = Field(default=None)
-    embedding: Optional[List[float]] = Field(sa_column=Column(Vector()), default=None) # It can be google or openai 
-
-
     created_at: datetime = Field(default_factory=datetime.utcnow)
     updated_at: datetime = Field(default_factory=datetime.utcnow)
 
@@ -77,8 +73,6 @@ class Article(SQLModel, table=True):
     comments: Mapped[List["ArticleComment"]] = Relationship(back_populates="article")
     reactions: Mapped[List["ArticleReaction"]] = Relationship(back_populates="article")
     
-
-
 # COLLECTION
 class Collection(SQLModel, table=True):
     id: Optional[int] = Field(default=None, primary_key=True)
