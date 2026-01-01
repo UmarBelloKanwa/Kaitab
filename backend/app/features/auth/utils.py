@@ -14,6 +14,12 @@ ACCESS_TOKEN_EXPIRE_MINUTES = 60  # 60 minutes (1 hour)
 REFRESH_TOKEN_EXPIRE_DAYS = 30  # 30 days
 REFRESH_TOKEN_EXPIRE_MINUTES = 60 * 24 * REFRESH_TOKEN_EXPIRE_DAYS  # 30 days
 
+COOKIE_DOMAIN = (
+    ".feedple.com"
+    if IS_PRODUCTION
+    else ".lvh.me"
+)
+
 pwd_context = CryptContext(schemes=["bcrypt"])
 
 
@@ -34,6 +40,7 @@ def auth_jwt_dict(
         "path": "/",
         "max_age": max_age * 60,  # in seconds
         "expires": expires_at,
+        "domain": COOKIE_DOMAIN,
     }
 
 

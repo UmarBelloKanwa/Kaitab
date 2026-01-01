@@ -27,18 +27,19 @@ class Cortex(BaseModel):
 class QueryInput(BaseModel):
     question: str
     session_id: str = Field(default=None)
-    model: ModelName = Field(default=ModelName.GEMINI_FLASH)
+    # model: ModelName = Field(default=ModelName.GEMINI_FLASH)
 
 class QueryResponse(BaseModel):
     answer: str
     session_id: str
-    model: ModelName
+   # model: ModelName
 
-class DocumentInfo(BaseModel):
-    id: int
-    filename: str
-    upload_timestamp: datetime
+class ChatSessionSummary(BaseModel):
+    session_id: UUID
+    last_message: str
+    last_updated: datetime
 
-    file_size: int  # New field
-    content_type: str  # New field
-
+class ChatMessage(BaseModel):
+    role: str  # "user" | "assistant"
+    content: str
+    created_at: datetime

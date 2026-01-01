@@ -46,9 +46,9 @@ class AuthorService:
 
         return candidate
     
-    def get_author_by_public_id(self, author_public_id: UUID)-> AuthorProfile:
+    def get_author_by_handle(self, author_handle: str)-> AuthorProfile:
         author = self.session.exec(
-            select(AuthorProfile).where(AuthorProfile.public_id == author_public_id)
+            select(AuthorProfile).where(AuthorProfile.handle == author_handle)
         ).first()
 
         if not author:
@@ -348,10 +348,10 @@ class AuthorService:
                 followers_count_subq.c.followers_count,
                 articles_count_subq.c.articles_count,
             )
-            .where(
-                AuthorProfile.user_public_id != user_id,
-                ~followed_subq,  # 👈 NOT FOLLOWED
-            )
+            # .where(
+            #     AuthorProfile.user_public_id != user_id,
+            #     ~followed_subq,  # 👈 NOT FOLLOWED
+            # )
             .join(
                 followers_count_subq,
                 followers_count_subq.c.author_public_id == AuthorProfile.public_id,

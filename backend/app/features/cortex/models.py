@@ -6,6 +6,7 @@ from typing import Optional, List, Dict
 from sqlalchemy import Column
 from sqlalchemy.dialects.postgresql import JSONB
 from pgvector.sqlalchemy import Vector
+from .constant import ModelName
 
 # User → owns the soul (archetype + tags)
 # Cortex → is the living, evolving super-intelligence that inherits and expresses that soul
@@ -39,7 +40,11 @@ class CortexChatLogs(SQLModel, table=True):
     session_id: UUID 
     user_query: str
     ai_response: str
-    model: str
+
+    cortex_id: int = Field(foreign_key="cortex.id", index=True)
+    cortex: Cortex = Relationship()
+    
+    model: str = Field(default=ModelName.GEMINI_FLASH.value)
     created_at: str = Field(default_factory=lambda: datetime.utcnow().isoformat())
     
 

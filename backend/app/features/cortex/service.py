@@ -3,7 +3,7 @@ from sqlmodel import Session, select
 from sqlalchemy.orm import selectinload
 from app.features.auth.schemas import CurrentUser, UserCookies
 from .models import Cortex, CortexSetting, CortexChatLogs, ArticleChunk
-from .schema import CortexSettingsUpdate, QueryInput, QueryResponse
+from .schema import CortexSettingsUpdate, QueryInput, QueryResponse, ChatSessionSummary, ChatMessage
 from .cortex_ai import generate_social_post
 from ..articles.models import Article
 from ..authors.models import AuthorProfile
@@ -12,6 +12,9 @@ from ..posts.models import AuthorPost
 from app.core.database import engine
 from ..authors.service import AuthorService
 from .utils import get_rag_chain, tiptap_to_chunks
+from typing import Optional
+from datetime import datetime
+
 import uuid
 
 
@@ -25,8 +28,8 @@ class CortexService:
         self.session = db_session
         self.current_user = current_user
         self.cookies = cookies
-    
-    def create_cortex_for_author(self, author_profile: AuthorProfile) -> Cortex:
+
+    def create_cortex_for_author(self, author_profile: AuthorProfile, awakened: bool = False) -> Cortex:
       # Called ONCE when user clicks "Awaken your Cortex" (or during onboarding opt-in).
       if author_profile.cortex:
           # Already has a Cortex → return it (maybe re-awaken if dormant)
@@ -38,7 +41,7 @@ class CortexService:
 
       setting = CortexSetting(
           cortex_id=cortex.id,
-          is_awakened=True,          # because user explicitly asked for it
+          is_awakened=awakened,          # because user explicitly asked for it
       )
       self.session.add(setting)
 
@@ -172,12 +175,15 @@ class CortexService:
         
         self.session.commit()
 
-    def insert_chat_logs(self, session_id, user_query, ai_response, model):
+    def insert_chat_logs(self, session_id, user_query, ai_response, cortex: Cortex):
         chat_log = CortexChatLogs(
             session_id=session_id,
             user_query=user_query,
             ai_response=ai_response,
-            model=model,
+            user_public_id=self.current_user.sub,
+            cortex_id=cortex.id,
+            
+            # model=model,
         )
         self.session.add(chat_log)
         self.session.commit()
@@ -208,17 +214,31 @@ class CortexService:
         if cortex_setting and cortex_setting.is_awakened:
             return True
         return False
+    
+    def get_author_cortex(
+        self,
+        author_public_id: uuid.UUID
+    ) -> Optional[Cortex]:
 
-    async def chat(self, query_input: QueryInput, author_public_id: uuid.UUID):
+        statement = (
+            select(Cortex)
+            .where(Cortex.author_public_id == author_public_id)
+            .options(selectinload(Cortex.setting))
+        )
+
+        return self.session.exec(statement).first()
+
+    async def chat(self, query_input: QueryInput, author_handle: str):
         author_service = AuthorService(
             db_session=self.session,
             current_user=self.current_user,
             cookies=self.cookies,
         )
 
-        author_profile = await author_service.get_author_by_public_id(author_public_id)
+        author_profile = author_service.get_author_by_handle(author_handle)
+        cortex = self.get_author_cortex(author_profile.public_id)
 
-        if not self.is_author_cortex_awakened(author_profile.public_id):
+        if not cortex or not cortex.setting.is_awakened:
             raise HTTPException(status_code=400, detail="Author's Cortex is not awakened.")
 
         session_id = query_input.session_id or str(uuid.uuid4())
@@ -227,41 +247,52 @@ class CortexService:
         chat_history = self.get_chat_history(session_id)
         rag_chain = get_rag_chain(
             author_id=author_profile.public_id, 
-            author_name=author_profile.name
+            author_name=author_profile.name,
+            chat_history=chat_history,
+            user_input=query_input.question,
         )
-        answer = rag_chain.invoke({
-            "input": query_input.question,
-            "chat_history": chat_history
-        })['answer']
+        answer = rag_chain
+        # .invoke({
+        #     "input": query_input.question,
+        #     "chat_history": chat_history
+        # })['answer']
 
-        self.insert_chat_logs(session_id, query_input.question, answer, query_input.model.value)
-        return QueryResponse(answer=answer, session_id=session_id, model=query_input.model)
+        self.insert_chat_logs(
+            session_id=session_id, 
+            user_query=query_input.question, 
+            ai_response=answer,
+            cortex=cortex
+        )
+        return QueryResponse(answer=answer, session_id=session_id)
     
-    def get_all_user_sessions_with_summary(self):
-        """
-        Returns all sessions with last message and timestamp.
-        """
+    def get_all_user_sessions_with_summary(self, author_handle: str):
         stmt = (
             select(
                 CortexChatLogs.session_id,
                 CortexChatLogs.user_query,
                 CortexChatLogs.created_at
             )
-            .where(CortexChatLogs.user_public_id == self.current_user.sub)
+            .join(Cortex, CortexChatLogs.cortex_id == Cortex.id)
+            .join(AuthorProfile, Cortex.author_public_id == AuthorProfile.public_id)
+            .where(
+                CortexChatLogs.user_public_id == self.current_user.sub,
+                AuthorProfile.handle == author_handle
+            )
             .order_by(CortexChatLogs.created_at.desc())
         )
+
         result = self.session.exec(stmt).all()
 
-        sessions = {}
-        for session_id, query, created_at in result:
-            if session_id not in sessions:
-                sessions[session_id] = {
-                    "last_message": query,
-                    "last_updated": created_at
-                }
-        return sessions
+        return [
+            ChatSessionSummary(
+                session_id=session_id,
+                last_message=query,
+                last_updated=created_at
+            )
+            for session_id, query, created_at in result
+        ]
 
-    
+
     def get_session_history(self, session_id: uuid.UUID):
         """
         Returns all messages in a session in order.
@@ -271,4 +302,24 @@ class CortexService:
             .where(CortexChatLogs.session_id == session_id)
             .order_by(CortexChatLogs.created_at.asc())
         )
-        return self.session.exec(stmt).all()
+        logs = self.session.exec(stmt).all()
+
+        messages: list[ChatMessage] = []
+
+        for log in logs:
+            messages.append(
+                ChatMessage(
+                    role="user",
+                    content=log.user_query,
+                    created_at=datetime.fromisoformat(log.created_at),
+                )
+            )
+            messages.append(
+                ChatMessage(
+                    role="cortex",
+                    content=log.ai_response,
+                    created_at=datetime.fromisoformat(log.created_at),
+                )
+            )
+        
+        return messages

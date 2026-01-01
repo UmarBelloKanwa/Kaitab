@@ -1,14 +1,18 @@
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-from langchain_community.vectorstores.supabase import SupabaseVectorStore
-from langchain_classic.chains.history_aware_retriever import create_history_aware_retriever
-from langchain_classic.chains.combine_documents import create_stuff_documents_chain
-from langchain_classic.chains.retrieval import create_retrieval_chain
-from app.core.database import supabase
+# from langchain_community.vectorstores.supabase import SupabaseVectorStore
+# from langchain_classic.chains.history_aware_retriever import create_history_aware_retriever
+# from langchain_classic.chains.combine_documents import create_stuff_documents_chain
+# from langchain_classic.chains.retrieval import create_retrieval_chain
+from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from .llm import llm, embedding_function
 from .constant import ModelName
+from supabase import create_client
+from app.core.config import SUPABASE_URL, SUPABASE_SERVICE_ROLE
 import uuid
+
+supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE) 
 
 # Initialize text splitter and embedding function
 text_splitter = RecursiveCharacterTextSplitter(chunk_size=1000, chunk_overlap=200, length_function=len)
@@ -36,22 +40,96 @@ qa_prompt = ChatPromptTemplate.from_messages([
     ("human", "{input}")
 ])
 
-def get_rag_chain(author_id: uuid.UUID, author_name: str):
-    
-    # Create retriever filtered by user
-    retriever = SupabaseVectorStore(
-        client=supabase,
-        embedding=embedding_function,
-        table_name="article_chunks",
-        query_name="text",
-        embedding_name="embedding",
-        filter={"author_public_id": author_id}  # key part
-    ).as_retriever(search_kwargs={"k": 2})
+def similarity_search(
+    embedding: list[float],
+    author_id: str,
+    k: int = 2,
+):
+    res = supabase.rpc(
+        "articlechunk",
+        {
+            "query_embedding": embedding,
+            "match_count": k,
+            "author_public_id": author_id,
+        },
+    ).execute()
 
-    history_aware_retriever = create_history_aware_retriever(llm, retriever, contextualize_q_prompt)
-    question_answer_chain = create_stuff_documents_chain(author_name, llm, qa_prompt)
-    rag_chain = create_retrieval_chain(history_aware_retriever, question_answer_chain)    
-    return rag_chain
+    return [
+        Document(
+            page_content=row["text"],
+            metadata={"score": row.get("similarity")}
+        )
+        for row in res.data
+    ]
+
+def contextualize_question(
+    chat_history: list,
+    user_input: str,
+) -> str:
+    chain = contextualize_q_prompt | llm | output_parser
+
+    return chain.invoke({
+        "chat_history": chat_history,
+        "input": user_input,
+    })
+def get_answer_chain():
+    return qa_prompt | llm | output_parser
+
+def get_rag_chain(
+    *,
+    author_id: uuid.UUID,
+    author_name: str,
+    chat_history: list,
+    user_input: str,
+) -> str:
+
+    # 1. Rewrite question using history
+    standalone_question = contextualize_question(
+        chat_history=chat_history,
+        user_input=user_input,
+    )
+
+    # 2. Embed rewritten question
+    embedding = embedding_function.embed_query(standalone_question)
+
+    # 3. Retrieve relevant documents
+    documents = similarity_search(
+        embedding=embedding,
+        author_id=str(author_id),
+        k=2,
+    )
+
+    # 4. Prepare context
+    context = "\n\n".join(doc.page_content for doc in documents)
+
+    # 5. Generate answer
+    answer_chain = get_answer_chain()
+
+    return answer_chain.invoke({
+        "author_name": author_name,
+        "context": context,
+        "chat_history": chat_history,
+        "input": user_input,
+    })
+
+
+# def get_rag_chain(author_id: uuid.UUID, author_name: str):
+    
+#     # Create retriever filtered by user
+#     # retriever = SupabaseVectorStore(
+#     #     client=supabase,
+#     #     embedding=embedding_function,
+#     #     table_name="article_chunks",
+#     #     query_name="text",
+#     #     # filter={"author_public_id": author_id}  # key part
+#     # )
+
+  
+
+#     history_aware_retriever = create_history_aware_retriever(llm, retriever, contextualize_q_prompt)
+#     question_answer_chain = create_stuff_documents_chain(author_name, llm, qa_prompt)
+#     rag_chain = create_retrieval_chain(history_aware_retriever, question_answer_chain)    
+#     return rag_chain
 
 def tiptap_to_chunks(tiptap_json: dict):
 
