@@ -11,6 +11,7 @@ from app.features.authors.router import author_router
 from app.features.cortex.router import cortex_router
 from app.features.articles.router import article_router
 from app.features.feedback.router import feedback_router
+from app.features.subscriptions.router import subscription_router
 
 api_router = APIRouter()
 
@@ -25,3 +26,4 @@ api_router.include_router(post_router, prefix="/post", tags=["posts"])
 api_router.include_router(author_router, prefix="/author", tags=["authors"])
 api_router.include_router(cortex_router, prefix="/cortex", tags=["cortex"])
 api_router.include_router(feedback_router, prefix="/feedback", tags=["feedback"])
+api_router.include_router(subscription_router, prefix="/subs", tags=["subscription", "subs"])

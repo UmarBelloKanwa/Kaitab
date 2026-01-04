@@ -106,6 +106,7 @@ class ArticleService:
 
     async def publish_article(
         self,
+        is_free: bool,
         title: str,
         subtitle: str,
         content: dict,
@@ -150,6 +151,7 @@ class ArticleService:
             content=updated_content,
             preview_text=preview_text,
             author=author,
+            is_free=is_free,
             # cover_photo_url=cover_photo_url
         )
 

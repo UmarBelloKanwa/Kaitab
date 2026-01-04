@@ -30,19 +30,6 @@ class AuthorController:
     async def unfollow_author(self, author_public_id: UUID, user=Depends(get_user)):
         return await self.service.unfollow_author(author_public_id)
 
-    @author_router.get("/followed-by/{user_public_id}")
-    async def authors_followed_by_user(
-        self,
-        user_public_id: UUID,
-        limit: int = 10,
-        offset: int = 0,
-    ):
-        return await self.service.get_authors_followed_by_user(user_public_id, limit=limit, offset=offset)
-
-    @author_router.get("/{author_id}/followers-count")
-    async def author_followers_count(self, author_id: UUID):
-        return await self.service.get_author_followers_count(author_id)
-
     @author_router.get("/authors/to-follow")
     async def all_authors_to_follow(self, limit: int = 10, offset: int = 0,):
         return await self.service.get_authors_to_follow(limit=limit, offset=offset)

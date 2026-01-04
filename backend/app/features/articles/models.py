@@ -52,6 +52,8 @@ class Article(SQLModel, table=True):
         index=True
     )
 
+    is_free: bool = Field(default=True)
+
     cover_photo_url: Optional[str] = Field(default=None)
     title: Optional[str] = Field(default=None)
     subtitle: Optional[str] = Field(default=None)

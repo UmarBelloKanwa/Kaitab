@@ -21,6 +21,7 @@ class ArticleController:
     @article_router.post("/publish")
     async def publish_article(
         self, 
+        is_free: bool = Form(..., alias="isFree"),
         title: str = Form(...),
         subtitle: Optional[str] = Form(None),
         content: str = Form(...), 
@@ -37,6 +38,7 @@ class ArticleController:
             raise ValueError("Number of files does not match number of temp URLs")
 
         article = await self.service.publish_article(
+            is_free=is_free,
             title=title,
             subtitle=subtitle,
             content=content_dict,

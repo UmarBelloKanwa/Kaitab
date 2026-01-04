@@ -15,6 +15,8 @@ import re
 from ..files.service import FileService
 from ..cortex.models import Cortex, CortexSetting
 from ..articles.models import Article, ArticleComment, ArticleReaction, Collection
+from ..subscriptions.models import Subscription
+from ..subscriptions.service import SubscriptionService
 from typing import List
 
 
@@ -25,6 +27,12 @@ class AuthorService:
         self.session = db_session
         self.current_user = current_user
         self.cookies = cookies
+
+        self.subscription_service = SubscriptionService(
+            db_session=self.session,
+            current_user=self.current_user,
+            cookies=self.cookies
+        )
 
     def slugify_name(self, name: str) -> str:
         """Turn any name into a URL-safe base handle."""
@@ -56,7 +64,6 @@ class AuthorService:
         
         return author
 
-
     def get_author(self, author_handle: str):
         # Subquery: count followers for this author
         followers_subq = (
@@ -65,13 +72,21 @@ class AuthorService:
             .scalar_subquery()
         )
 
+        subscribers_subq = (
+            select(func.count())
+            .where(Subscription.creator_id == AuthorProfile.public_id)
+            .scalar_subquery()
+        )
+        
+
         # Main query: author + optional cortex + cortex settings + followers count
         statement = (
             select(
                 AuthorProfile,
                 Cortex,
                 CortexSetting,
-                followers_subq.label("followers_count")
+                followers_subq.label("followers_count"),
+                subscribers_subq.label("subscribers_count")
             )
             .join(Cortex, Cortex.author_public_id == AuthorProfile.public_id, isouter=True)
             .join(CortexSetting, CortexSetting.cortex_id == Cortex.id, isouter=True)
@@ -82,20 +97,27 @@ class AuthorService:
         if not result:
             return None
 
-        author, cortex, cortex_setting, followers_count = result  # unpack results
+        author, cortex, cortex_setting, followers_count, subscribers_count = result  # unpack results
 
         # Build author dict
         author_dict = author.model_dump(exclude=["id", "followers"])
         author_dict["followers_count"] = followers_count or 0
+        author_dict["subscribers_count"] = subscribers_count or 0
         author_dict["is_owner"] = False
         author_dict["can_follow"] = True
         author_dict["is_following"] = False
+
+        author_dict["can_subscribe"] = True
+        author_dict["is_subscribed"] = False
 
         if self.current_user:
             is_owner = author.user_public_id == self.current_user.sub
             author_dict["is_owner"] = is_owner
             author_dict["can_follow"] = not is_owner
             author_dict["is_following"] = self.is_following(author.public_id) if not is_owner else False
+
+            author_dict["can_subscribe"] = not is_owner
+            author_dict["is_subscribed"] = self.subscription_service.is_subscribed(author.public_id) if not is_owner else False
 
             # Include cortex + settings only if owner
             if is_owner and cortex:
@@ -286,30 +308,7 @@ class AuthorService:
         self.session.commit()
         return {"detail": "Successfully unfollowed the author"}
     
-    async def get_authors_followed_by_user(self, user_public_id: UUID, limit: int = 10, offset: int = 0,):
-        statement = select(AuthorFollower).where(
-            AuthorFollower.user_public_id == user_public_id
-        ).limit(limit).offset(offset)
-        follows = self.session.exec(statement).all()
-        author_ids = [follow.author_public_id for follow in follows]
-
-        if not author_ids:
-            return []
-
-        authors_statement = select(AuthorProfile).where(
-            col(AuthorProfile.public_id).in_(author_ids)
-        )
-        authors = self.session.exec(authors_statement).all()
-        return authors
     
-    async def get_author_followers_count(self, author_public_id: UUID):
-        statement = select(AuthorFollower).where(
-            AuthorFollower.author_public_id == author_public_id
-        )
-        followers = self.session.exec(statement).all()
-        count = len(followers)
-        return {"author_public_id": author_public_id, "followers_count": count}
-  
     async def get_authors_to_follow(self, limit: int = 10, offset: int = 0):
         user_id = self.current_user.sub if self.current_user else uuid.uuid4()
 
@@ -323,6 +322,23 @@ class AuthorService:
             .exists()
         )
 
+        subscribed_subq = (
+            select(Subscription.id)
+            .where(
+                Subscription.creator_id == AuthorProfile.public_id,
+                Subscription.user_id == user_id,
+            )
+            .exists()
+        )
+
+        subscribers_count_subq = (
+            select(
+                Subscription.creator_public_id,
+                func.count(Subscription.id).label("subscribers_count"),
+            )
+            .group_by(Subscription.creator_public_id)
+            .subquery()
+        )
 
         followers_count_subq = (
             select(
@@ -346,15 +362,19 @@ class AuthorService:
             select(
                 AuthorProfile,
                 followers_count_subq.c.followers_count,
+                subscribers_count_subq.c.subscribers_count,
                 articles_count_subq.c.articles_count,
             )
             # .where(
             #     AuthorProfile.user_public_id != user_id,
             #     ~followed_subq,  # 👈 NOT FOLLOWED
+            #     ~subscribed_subq  # 👈 NOT SUBSCRIBED
             # )
             .join(
                 followers_count_subq,
                 followers_count_subq.c.author_public_id == AuthorProfile.public_id,
+                subscribers_count_subq,
+                subscribers_count_subq.c.subscribers_count,
                 isouter=True,
             )
             .join(
@@ -366,6 +386,7 @@ class AuthorService:
             # Popular authors first
             # Small randomness to avoid repetition
             .order_by(
+                func.coalesce(subscribers_count_subq.c.subscribers_count, 0),
                 func.coalesce(followers_count_subq.c.followers_count, 0).desc(),
                 func.random(),
             )
@@ -378,9 +399,10 @@ class AuthorService:
             return []  # better UX than 404 for feeds
 
         authors_with_counts = []
-        for author, followers_count, articles_count in rows:
+        for author, subscribers_count, followers_count, articles_count in rows:
             author_dict = author.model_dump()  # SQLModel + Pydantic v2
 
+            author_dict["subscribers_count"] =  int(subscribers_count or 0)
             author_dict["followers_count"] = int(followers_count or 0)
             author_dict["articles_count"] = int(articles_count or 0)
 
@@ -405,6 +427,15 @@ class AuthorService:
             .subquery()
         )
 
+        subscribers_count_subq = (
+            select(
+                Subscription.creator_public_id,
+                func.count(Subscription.id).label("subscribers_count"),
+            )
+            .group_by(Subscription.creator_public_id)
+            .subquery()
+        )
+
         # Subquery: books count per author
         articles_count_subq = (
             select(
@@ -417,6 +448,7 @@ class AuthorService:
 
         # Optional: is_following flag (only if user is authenticated)
         is_following_subq = None
+        is_subscribed_subq = None
         if user_id:
             is_following_subq = (
                 select(AuthorFollower.id)
@@ -427,12 +459,22 @@ class AuthorService:
                 .exists()
             )
 
+            is_subscribed_subq = (
+                select(Subscription.id)
+                .where(
+                    Subscription.creator_public_id == AuthorProfile.public_id,
+                    Subscription.subscriber_public_id == user_id,
+                )
+                .exists()
+            )
+
         statement = (
             select(
                 AuthorProfile,
                 followers_count_subq.c.followers_count,
                 articles_count_subq.c.articles_count,
                 is_following_subq.label("is_following") if is_following_subq else None,
+                is_subscribed_subq.label("is_subscribed") if is_subscribed_subq else None,
             )
             .where(
                 AuthorProfile.user_public_id != user_id
@@ -442,6 +484,7 @@ class AuthorService:
             .join(
                 followers_count_subq,
                 followers_count_subq.c.author_public_id == AuthorProfile.public_id,
+                subscribers_count_subq.c.author_public_id == AuthorProfile.public_id,
                 isouter=True,
             )
             .join(
@@ -464,13 +507,18 @@ class AuthorService:
         for row in rows:
             author = row[0]
             followers_count = row[1]
-            articles_count = row[2]
-            is_following = row[3] if user_id else False
+            subscribers_count = row[2]
+            articles_count = row[3]
+            is_following = row[4] if user_id else False
+            is_subscribed = row[5] if user_id else False
 
             author_dict = author.model_dump()
             author_dict["followers_count"] = int(followers_count or 0)
             author_dict["articles_count"] = int(articles_count or 0)
             author_dict["is_following"] = bool(is_following)
+            author_dict["subscribers_count"] = int(subscribers_count or 0)
+            author_dict["is_subscribed"] = bool(is_subscribed) 
+
 
             authors.append(author_dict)
 
