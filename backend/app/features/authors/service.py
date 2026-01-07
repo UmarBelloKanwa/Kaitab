@@ -333,10 +333,10 @@ class AuthorService:
 
         subscribers_count_subq = (
             select(
-                Subscription.creator_public_id,
+                Subscription.creator_id,
                 func.count(Subscription.id).label("subscribers_count"),
             )
-            .group_by(Subscription.creator_public_id)
+            .group_by(Subscription.creator_id)
             .subquery()
         )
 
@@ -367,14 +367,17 @@ class AuthorService:
             )
             # .where(
             #     AuthorProfile.user_public_id != user_id,
-            #     ~followed_subq,  # 👈 NOT FOLLOWED
-            #     ~subscribed_subq  # 👈 NOT SUBSCRIBED
+            #     ~followed_subq,  # NOT FOLLOWED
+            #     ~subscribed_subq  # NOT SUBSCRIBED
             # )
             .join(
                 followers_count_subq,
                 followers_count_subq.c.author_public_id == AuthorProfile.public_id,
+                isouter=True,
+            )
+            .join(
                 subscribers_count_subq,
-                subscribers_count_subq.c.subscribers_count,
+                subscribers_count_subq.c.creator_id == AuthorProfile.public_id,
                 isouter=True,
             )
             .join(
@@ -429,10 +432,10 @@ class AuthorService:
 
         subscribers_count_subq = (
             select(
-                Subscription.creator_public_id,
+                Subscription.creator_id,
                 func.count(Subscription.id).label("subscribers_count"),
             )
-            .group_by(Subscription.creator_public_id)
+            .group_by(Subscription.creator_id)
             .subquery()
         )
 
@@ -462,8 +465,8 @@ class AuthorService:
             is_subscribed_subq = (
                 select(Subscription.id)
                 .where(
-                    Subscription.creator_public_id == AuthorProfile.public_id,
-                    Subscription.subscriber_public_id == user_id,
+                    Subscription.creator_id == AuthorProfile.public_id,
+                    Subscription.user_id == user_id,
                 )
                 .exists()
             )

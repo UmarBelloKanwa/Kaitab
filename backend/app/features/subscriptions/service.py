@@ -1,13 +1,16 @@
 from fastapi import HTTPException, status
 from fastapi.responses import RedirectResponse
+from sqlalchemy.orm import selectinload
 from sqlmodel import Session, select
 from app.features.auth.schemas import CurrentUser, UserCookies
 from app.core.config import STRIPE_WEBHOOK_SECRET, FRONTEND_URL, IS_PRODUCTION
-from .models import Subscription
+from .models import Subscription, SubscriptionPlan, SubscriptionBenefit
 from .constant import SubscriptionStatus, StripeStatus
 from ..authors.models import AuthorProfile
-from .stripe import stripe
-from typing import Optional
+from .schema import Plans, PlanAmount
+from .stripe import stripe, stripe_client
+from typing import Optional, List
+from datetime import datetime
 import uuid
 
 REFRESH_URL = f"{FRONTEND_URL}/stripe/reauth"
@@ -81,6 +84,10 @@ class SubscriptionService:
         creator = self.session.exec(
             select(AuthorProfile)
             .where(field == creator_id)
+            .options(
+                selectinload(AuthorProfile.plans)
+                .selectinload(SubscriptionPlan.benefits)
+            )
         ).first()
         return creator
     
@@ -160,4 +167,179 @@ class SubscriptionService:
             return_url=f"{RETURN_URL}?creator_id={creator.public_id}"
         )
         return RedirectResponse(link.url)
+
+    def get_account_status(self):
+        try:
+            creator = self.get_creator()
+            if not creator or not creator.stripe_account_id:
+                raise HTTPException(status_code=404, detail="Creator not found")
+            
+            account_id = creator.stripe_account_id
+            account = stripe_client.v1.accounts.retrieve(account_id)
+
+            configuration = (account.get("configuration") or {}).get("recipient") or {}
+            capabilities = configuration.get("capabilities", {}).get("stripe_balance", {})
+
+            payouts_enabled = capabilities.get("payouts", {}).get("status") == "active"
+            charges_enabled = capabilities.get("stripe_transfers", {}).get("status") == "active"
+
+            summary_status = ((account.get("requirements") or {}).get("summary") or {}) \
+                .get("minimum_deadline", {}).get("status")
+
+            details_submitted = (summary_status is None) or (summary_status == "eventually_due")
+
+            account_active = payouts_enabled and charges_enabled and details_submitted
+
+            free_plan_benefits = list({
+                b.description
+                for p in creator.plans
+                for b in (p.benefits or [])
+                if not b.is_paid
+            })
+
+            paid_plans = {
+                "benefits": list({
+                    b.description
+                    for p in creator.plans
+                    for b in (p.benefits or [])
+                    if b.is_paid
+                }),
+                "plans": [
+                    plan.model_dump(exclude=["creator", "benefits"])
+                    for plan in creator.plans
+                ]
+            }
+
+            obj = {
+                # "id": account["id"],
+                # "payoutsEnabled": payouts_enabled,
+                # "chargesEnabled": charges_enabled,
+                # "detailsSubmitted": details_submitted,
+                # "requirements": (account.get("requirements") or {}).get("entries"),
+                # "isActive": account_active,  # connected to stripe
+                # "premium": account_active and bool(creator.plans),
+                "monetization_enabled": creator.monetization_enabled, 
+                # "plans": {
+                #     "free": {
+                #         "benefits": free_plan_benefits,
+                #     },
+                #     "paid": paid_plans
+                # }
+
+                'id': 'acct_test123',
+                'payoutsEnabled': True,
+                'chargesEnabled': True,
+                'detailsSubmitted': True,
+                'requirements': [],
+                'isActive': True, 
+                "premium": True, # He before turn of subscription
+                #"monetization_enabled": True, 
+                "plans": {
+                    "free": {
+                        "benefits": free_plan_benefits,
+                    },
+                    "paid": paid_plans
+                }
+
+            }
+
+            return obj
+
+        except Exception as e:
+            print(str(e))
+            raise HTTPException(status_code=500, detail=str(e))
+
+    def enable_payment(self, plans: Plans):
+        creator = self.get_creator()
+        if not creator or not creator.stripe_account_id:
+            raise HTTPException(status_code=404, detail="Creator not found")
+        
+        if creator.stripe_status != StripeStatus.active:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Your Stripe account is not fully activated. Please reconnect your Stripe account to enable payments."
+            )
+        
+        self.enable_monetization(creator=creator)
+
+        created_plans: List[SubscriptionPlan] = []
+
+        free_plan = plans.free
+
+        for benefit in free_plan.benefits:
+            plan_benefit = SubscriptionBenefit(
+                description=benefit,
+                is_paid=False,
+            )
+            self.session.add(plan_benefit)
+
+        paid_plan = plans.paid
+        creator_id = creator.public_id
+        
+        benefits: List[str] = paid_plan.benefits
+        plans: List[PlanAmount] = paid_plan.plans
+
+        for plan in plans:
+            existing = self.session.exec(
+                select(SubscriptionPlan)
+                .where(
+                    SubscriptionPlan.creator_id == creator_id,
+                    SubscriptionPlan.interval == plan.name,
+                )
+            ).first()
+
+            if existing:
+                continue
+
+            # Create SubscriptionPlan
+            plan = SubscriptionPlan(
+                name=plan.name,     # Monthly / Annual
+                price=float(plan.price),
+                interval=plan.name.lower(),               # monthly / annual
+                creator_id=creator_id,
+                created_at=datetime.utcnow(),
+                updated_at=datetime.utcnow(),
+            )
+
+            self.session.add(plan)
+            self.session.flush()  # ensures plan.id is available
+
+            # Attach benefits
+            for benefit in benefits:
+                plan_benefit = SubscriptionBenefit(
+                    plan_id=plan.id,
+                    description=benefit,
+                    is_paid=True,
+                )
+                self.session.add(plan_benefit)
+
+            created_plans.append(plan)
+
+        self.session.commit()
+
+        return {"message": "You have successfully enabled payments", "status": "success"}
+
+    def enable_monetization(self, creator: Optional[AuthorProfile] = None):
+        if not creator: creator = self.get_creator()
+
+        if creator.stripe_status != StripeStatus.active:
+            raise ValueError("Stripe not connected")
+
+        plans = self.session.exec(
+            select(SubscriptionPlan)
+            .where(SubscriptionPlan.creator_id == creator.public_id)
+        ).all()
+
+        if not plans:
+            raise ValueError("At least one paid plan required")
+
+        creator.monetization_enabled = True
+        self.session.add(creator)
+        self.session.commit()
+    
+    def disable_monetization(self):
+        creator = self.get_creator()
+        creator.monetization_enabled = False
+        self.session.add(creator)
+        self.session.commit()
 

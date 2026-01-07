@@ -438,7 +438,7 @@ class AuthService:
                 (RefreshToken.token == cookie_token) | 
                 (RefreshToken.rotated_to_token == cookie_token),
                 RefreshToken.expires_at > datetime.utcnow()
-            ).with_for_update()  # prevent race condition
+            )#.with_for_update()  # prevent race condition
         ).first()
 
         if not old_token:

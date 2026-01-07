@@ -1,4 +1,5 @@
 from enum import Enum
+from typing import Literal, Union
 
 class SubscriptionStatus(str, Enum):
     incomplete = "incomplete"
@@ -12,7 +13,7 @@ class SubscriptionTier(str, Enum):
     premium = "premium"
 
 
-class SubscriptionPlan(str, Enum):
+class SubscriptionPlanType(str, Enum):
     free = "free"
     paid = "paid"
 
@@ -22,3 +23,16 @@ class StripeStatus(str, Enum):
     restricted = "restricted"
     active = "active"
 
+
+Currency = Union[Literal[
+  "USD", 
+  "EUR", 
+  "GBP",  
+  "CAD",
+  "AUD",
+  "NZD",
+  "BRL",
+  "MXN",
+  "INR",
+  "PLN",
+]]

@@ -15,7 +15,7 @@ if TYPE_CHECKING:
     from ..posts.models import AuthorPost
     from ..cortex.models import Cortex
     from ..articles.models import Collection, Article
-    from ..subscriptions.models import Subscription
+    from ..subscriptions.models import Subscription, SubscriptionPlan
 
 
 class AuthorProfile(SQLModel, table=True):
@@ -44,6 +44,7 @@ class AuthorProfile(SQLModel, table=True):
         default=None, sa_column=Column(JSONB) # SocialLink
     )
 
+    monetization_enabled: bool = Field(default=False, index=True)
     # === SOUL OF THE HUMAN ===
     role: Optional[AuthorRole] = Field(default=None, index=True)
     tags: Optional[List[str]] = Field(default=None, sa_column=Column("tags", JSONB))
@@ -52,9 +53,11 @@ class AuthorProfile(SQLModel, table=True):
     stripe_account_id: Optional[str] = Field(index=True)
     stripe_status: StripeStatus = Field(default=StripeStatus.not_connected)
 
+    plans: List["SubscriptionPlan"] = Relationship(back_populates="creator") # Created by author
+
     subscriptions: List["Subscription"] = Relationship(
        back_populates="author"
-    )
+    ) # subscribing of user
 
     followers: List["AuthorFollower"] = Relationship(back_populates="author")
     collections: Optional[List["Collection"]] = Relationship(back_populates="author")

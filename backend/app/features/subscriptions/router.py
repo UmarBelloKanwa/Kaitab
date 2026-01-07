@@ -4,6 +4,7 @@ from .service import SubscriptionService
 from .dependencies import get_db_session
 from app.core.auth import get_user
 from uuid import UUID
+from .schema import Plans
 
 subscription_router = APIRouter()
 
@@ -29,6 +30,24 @@ class SubscriptionController:
     @subscription_router.get("/reauth")
     def reauth(self, creator_id: UUID):
        return self.service.reauth(creator_id=creator_id)
+    
+    @subscription_router.get("/stripe/status")
+    def get_stripe_account_status(self, user=Depends(get_user)):
+       return self.service.get_account_status()
+    
+    @subscription_router.post("/enable-payment")
+    def enable_payment(self, data: Plans, user=Depends(get_user)):
+       return self.service.enable_payment(data)
+    
+    @subscription_router.post("/monetization/enable")
+    def enable_monetization(self, user=Depends(get_user)):
+      self.service.enable_monetization()
+      return {"message": "You have successfully enabled monetization", "status": "success"}
+    
+    @subscription_router.post("/monetization/disable")
+    def disable_monetization(self, user=Depends(get_user)):
+      self.service.disable_monetization()
+      return {"message": "You have successfully disabled monetization", "status": "success"}
 
        
 
