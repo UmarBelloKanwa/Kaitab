@@ -48,6 +48,14 @@ class SubscriptionController:
     def disable_monetization(self, user=Depends(get_user)):
       self.service.disable_monetization()
       return {"message": "You have successfully disabled monetization", "status": "success"}
+    
+    @subscription_router.get("/{author_handle}/data") # author handle
+    def get_subscription_data(self, author_handle: str, user=Depends(get_user)):
+       return self.service.get_subscription_data(author_handle)
+    
+    @subscription_router.get("{author_handle}/subscribe") # author handle
+    def subscribe_to_author(self, author_handle: str, user=Depends(get_user)):
+       return self.service.subscribe_author(author_handle)
 
        
 

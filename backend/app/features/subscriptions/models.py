@@ -65,6 +65,12 @@ class SubscriptionBenefit(SQLModel, table=True): # of subscription plan
 
     plan_id: Optional[int] = Field(
         foreign_key="subscriptionplan.id",
+        nullable=True,
+        index=True,
+    )
+
+    creator_id: UUID = Field(
+        foreign_key="authorprofile.public_id",
         nullable=False,
         index=True,
     )
@@ -77,6 +83,7 @@ class SubscriptionBenefit(SQLModel, table=True): # of subscription plan
     plan: Optional["SubscriptionPlan"] = Relationship(
         back_populates="benefits"
     )
+    creator: "AuthorProfile" = Relationship(back_populates="benefits")
 
 
 class Subscription(SQLModel, table=True): # where users subscribe to creators

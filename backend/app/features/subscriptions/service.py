@@ -78,21 +78,32 @@ class SubscriptionService:
             print("Stripe error:", str(e))
             raise HTTPException(status_code=500, detail=str(e))
     
-    def get_creator(self, creator_id: Optional[uuid.UUID] = None):
-        field = getattr(AuthorProfile, f"{'user_' if not creator_id else ''}public_id")
-        creator_id = creator_id or self.current_user.sub
+    def get_creator(self, creator_id: Optional[uuid.UUID] = None, handle: Optional[str] = None,):
+        if not creator_id and not handle:
+            # Default: current user
+            creator_id = self.current_user.sub
+        if creator_id and handle:
+            raise ValueError("Provide either creator_id or handle, not both")
+        if creator_id:
+            field = getattr(
+                AuthorProfile,
+                f"{'user_' if creator_id == self.current_user.sub else ''}public_id"
+            )
+            condition = field == creator_id
+        else:
+            condition = AuthorProfile.handle == handle
         creator = self.session.exec(
             select(AuthorProfile)
-            .where(field == creator_id)
+            .where(condition)
             .options(
-                selectinload(AuthorProfile.plans)
-                .selectinload(SubscriptionPlan.benefits)
+                selectinload(AuthorProfile.plans),
+                selectinload(AuthorProfile.benefits)
             )
         ).first()
         return creator
     
     def stripe_return(self, creator_id: uuid.UUID):
-        creator = self.get_creator(creator_id)
+        creator = self.get_creator(creator_id=creator_id)
 
         if not creator or not creator.stripe_account_id:
             raise HTTPException(status_code=404, detail="Creator not found")
@@ -159,7 +170,7 @@ class SubscriptionService:
         self.session.commit()
 
     def reauth(self, creator_id: uuid.UUID):
-        creator = self.get_creator(creator_id)
+        creator = self.get_creator(creator_id=creator_id)
         link = stripe.AccountLink.create(
             account=creator.stripe_account_id,
             type="account_onboarding",
@@ -167,10 +178,12 @@ class SubscriptionService:
             return_url=f"{RETURN_URL}?creator_id={creator.public_id}"
         )
         return RedirectResponse(link.url)
+    
 
-    def get_account_status(self):
+    def get_account_status(self, author_handle: Optional[str] = None):
         try:
-            creator = self.get_creator()
+            creator = self.get_creator(handle=author_handle) if author_handle else self.get_creator()
+
             if not creator or not creator.stripe_account_id:
                 raise HTTPException(status_code=404, detail="Creator not found")
             
@@ -190,20 +203,18 @@ class SubscriptionService:
 
             account_active = payouts_enabled and charges_enabled and details_submitted
 
-            free_plan_benefits = list({
+            free_plan_benefits: list[str] = [
                 b.description
-                for p in creator.plans
-                for b in (p.benefits or [])
+                for b in creator.benefits
                 if not b.is_paid
-            })
+            ]
 
             paid_plans = {
-                "benefits": list({
+                "benefits": [
                     b.description
-                    for p in creator.plans
-                    for b in (p.benefits or [])
+                    for b in creator.benefits
                     if b.is_paid
-                }),
+                ],
                 "plans": [
                     plan.model_dump(exclude=["creator", "benefits"])
                     for plan in creator.plans
@@ -272,6 +283,8 @@ class SubscriptionService:
                 is_paid=False,
             )
             self.session.add(plan_benefit)
+        
+        self.session.commit()
 
         paid_plan = plans.paid
         creator_id = creator.public_id
@@ -343,3 +356,41 @@ class SubscriptionService:
         self.session.add(creator)
         self.session.commit()
 
+    def _validate_creator_account(self, account_status: Optional[dict] = None):
+        if not account_status:
+            account_status: dict = self.get_account_status()
+
+        required_fields = ["isActive", "premium", "monetization_enabled"]
+
+        if not all(account_status.get(field) for field in required_fields):
+            raise HTTPException(
+                status_code=403,
+                detail="Creator is not accepting subscriptions at this time"
+            )
+        
+        return account_status
+
+
+    def get_subscription_data(self, author_handle: str):
+        creator = self.get_creator(handle=author_handle)
+        if not creator:
+            raise HTTPException(status_code=404, detail="Creator not found")
+        
+        if creator.stripe_status != StripeStatus.active.value:
+            raise HTTPException(
+                status_code=400,
+                detail="Creator is not available for subscriptions"
+            )
+        
+        if self.is_subscribed(creator.public_id):
+            raise HTTPException(
+                status_code=403,
+                detail="You are already subscribed to this creator"
+            )
+        account_status: dict = self.get_account_status(author_handle=author_handle)
+        self._validate_creator_account()
+        return account_status
+        
+            
+    def subscribe_author(self, author_handle: uuid.UUID):
+        pass
