@@ -57,15 +57,6 @@ class AuthorProfile(SQLModel, table=True):
     benefits: list["SubscriptionBenefit"] = Relationship(
         back_populates="creator"
     )
-
-    # New relationship for free benefits
-    free_benefits: list["SubscriptionBenefit"] = Relationship(
-        sa_relationship_kwargs={
-            "primaryjoin": "and_(SubscriptionBenefit.creator_id==AuthorProfile.public_id, "
-                           "SubscriptionBenefit.plan_id==None)"
-        },
-        back_populates="creator"
-    )
     
     subscriptions: List["Subscription"] = Relationship(
        back_populates="author"

@@ -140,3 +140,22 @@ class Subscription(SQLModel, table=True): # where users subscribe to creators
         sa_column_kwargs={"onupdate": datetime.utcnow},
     )
 
+class CreatorProduct(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    creator_id: UUID = Field(foreign_key="authorprofile.public_id", index=True)
+    stripe_product_id: str = Field(..., unique=True)
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    updated_at: datetime = Field(default_factory=datetime.utcnow)
+
+    prices: List["CreatorPrice"] = Relationship(back_populates="product")
+
+class CreatorPrice(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+    product_id: int = Field(foreign_key="creatorproduct.id", index=True)
+    subscription_plan_id: int = Field(foreign_key="subscriptionplan.id", index=True)  # <-- new
+    stripe_price_id: str = Field(..., unique=True)
+    interval: str = Field(..., index=True)  # "month" or "year"
+    amount: int = Field(...)
+    
+    created_at: datetime = Field(default_factory=datetime.utcnow)
+    product: "CreatorProduct" = Relationship(back_populates="prices")

@@ -4,7 +4,7 @@ from .service import SubscriptionService
 from .dependencies import get_db_session
 from app.core.auth import get_user
 from uuid import UUID
-from .schema import Plans
+from .schema import Plans, CheckoutSessionRequest
 
 subscription_router = APIRouter()
 
@@ -53,10 +53,13 @@ class SubscriptionController:
     def get_subscription_data(self, author_handle: str, user=Depends(get_user)):
        return self.service.get_subscription_data(author_handle)
     
-    @subscription_router.get("{author_handle}/subscribe") # author handle
-    def subscribe_to_author(self, author_handle: str, user=Depends(get_user)):
-       return self.service.subscribe_author(author_handle)
-
+    @subscription_router.post("/create-checkout-session")
+    def create_checkout_session(self, data: CheckoutSessionRequest, user=Depends(get_user)):
+       return self.service.create_checkout_session(data=data)
+    
+    @subscription_router.post("/{author_handle}/free")
+    def subscribe_author(self, author_handle: str, user=Depends(get_user)):
+       return self.service.subscribe_free_plan(author_handle)
        
 
     

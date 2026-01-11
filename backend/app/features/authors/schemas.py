@@ -90,6 +90,8 @@ class AuthorProfileResponse(BaseModel):
     about_self: Optional[str]
     social_links: Optional[List[dict]]
 
+    monetization_enabled: bool
+
     cortex: Optional[Cortex] = None
 
 

@@ -32,3 +32,7 @@ class Plan(BaseModel):
 class Plans(BaseModel):
     free: Plan
     paid: Plan
+
+class CheckoutSessionRequest(BaseModel):
+    author_handle: str
+    interval: str
