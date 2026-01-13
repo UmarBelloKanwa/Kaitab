@@ -4,6 +4,7 @@ from app.features.auth.schemas import CurrentUser, UserCookies
 from ..posts.models import AuthorPost, AuthorPostLike, AuthorPostComment
 from ..books.models import Book, BookChapter
 from ..articles.models import Article
+from ..subscriptions.service import SubscriptionService
 from typing import List
 
 
@@ -158,19 +159,36 @@ class FeedService:
         # Execute query
         result = self.session.exec(statement).all()
 
-        # Convert to dict (include only needed fields)
-        articles = [
-            {
-                "author": row.author.model_dump(exclude=["id"]) if row.author else None,
-                "public_id": row.public_id,
-                "title": row.title,
-                "subtitle": row.subtitle,
-                "preview_text": row.preview_text,
-                "cover_photo_url": row.cover_photo_url,
-                "created_at": row.created_at,
-                "author_public_id": row.author_public_id,
-            }
-            for row in result
-        ]
+        subscription_service = SubscriptionService(
+            cookies=self.cookies,
+            current_user=self.current_user,
+            db_session=self.session,
+        )
+
+        articles = []
+        for row in result:
+            is_free = row.is_free
+            has_access = is_free
+
+            if not is_free and self.current_user:
+                has_access = subscription_service.is_subscribed(
+                    author_public_id=row.author_public_id
+                )
+
+            articles.append(
+                {
+                        "author": row.author.model_dump(exclude=["id"]) if row.author else None,
+                        "public_id": row.public_id,
+                        "title": row.title,
+                        "subtitle": row.subtitle,
+                        "preview_text": row.preview_text,
+                        "cover_photo_url": row.cover_photo_url,
+                        "created_at": row.created_at,
+                        "author_public_id": row.author_public_id,
+                        "is_free": is_free,
+                        "is_locked": not has_access,
+                }
+            )
+
 
         return articles

@@ -300,7 +300,6 @@ class SubscriptionService:
                 'requirements': [],
                 'isActive': True, 
                 "premium": True, # He before turn of subscription
-                "monetization_enabled": True, 
                 "plans": {
                     "free": {
                         "benefits": free_plan_benefits,

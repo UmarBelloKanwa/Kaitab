@@ -132,7 +132,6 @@ def get_rag_chain(
 #     return rag_chain
 
 def tiptap_to_chunks(tiptap_json: dict):
-
     # Step 1: Extract plain text from Tiptap JSON
     def extract_text(node):
         text_fragments = []
@@ -151,12 +150,19 @@ def tiptap_to_chunks(tiptap_json: dict):
     # Step 2: Split text into chunks
     chunks = text_splitter.split_text(full_text)
 
-    # Step 3: Prepare chunk dictionaries
+    # Step 3: Filter out empty chunks
+    valid_chunks = [chunk for chunk in chunks if chunk.strip()]
+    
+    # Step 4: Generate embeddings in batch
+    embeddings = embedding_function.embed_documents(valid_chunks)
+
+    # Step 5: Prepare chunk dictionaries with embeddings
     article_chunks = []
-    for i, chunk_text in enumerate(chunks):
+    for i, (chunk_text, embedding) in enumerate(zip(valid_chunks, embeddings)):
         article_chunks.append({
             "chunk_index": i,
             "text": chunk_text,
+            "embedding": embedding,  # <- embedding included here
             "embedding_model": ModelName.EMBEDDING_004.value,
             "metadata": {
                 "source": "tiptap",
