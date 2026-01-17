@@ -396,7 +396,7 @@ class AuthorService:
             # Small randomness to avoid repetition
             .order_by(
                 func.coalesce(subscribers_count_subq.c.subscribers_count, 0),
-                func.coalesce(followers_count_subq.c.followers_count, 0).desc(),
+                func.coalesce(followers_count_subq.c.followers_count, 0).asc(),
                 func.random(),
             )
             .limit(limit)
