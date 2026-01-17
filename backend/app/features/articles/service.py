@@ -4,7 +4,6 @@ from app.features.auth.schemas import CurrentUser, UserCookies
 from .models import Article, ArticleComment, ArticleReaction
 from uuid import uuid4, UUID
 from typing import List
-from pathlib import Path
 from app.features.notifications.service import NotificationService
 from app.core.config import FRONTEND_URL
 from ..authors.service import AuthorService
@@ -13,6 +12,8 @@ from ..files.service import FileService
 from ..posts.schemas import CommentCreate
 from ..authors.schemas import AuthorProfileResponse
 from ..cortex.service import CortexService
+from ..subscriptions.service import SubscriptionService
+from ..subscriptions.constant import SubscriptionPlanType
 
 class ArticleService:
     def __init__(
@@ -247,11 +248,38 @@ class ArticleService:
 
         article, like_count, comment_count, liked_by_user = row
 
+        subscription_service = SubscriptionService(
+            cookies=self.cookies,
+            current_user=self.current_user,
+            db_session=self.session,
+        )
+
+        is_free = article.is_free
+        has_access = is_free
+        subscription_plan = None
+
+        if not is_free and self.current_user:
+            subscription_plan =  subscription_service.get_subscription_plan_type(
+                author_public_id=article.author_public_id
+            )
+            has_access = subscription_plan == SubscriptionPlanType.paid
+        
+        # print("is_free", is_free, "has_access", has_access)
+        # print("subscription_plan ", subscription_plan )
+
         # Prepare response
         article_data = article.model_dump(
             exclude=["id", "comments", "likes"]  # exclude what you don't need
         )
+        
+        article_data["is_free"] = is_free
+        article_data["subscription_plan"] = subscription_plan
+        article_data["requires_upgrade"] = (
+            not is_free and subscription_plan == SubscriptionPlanType.free
+        )
+        article_data["is_locked"] = not has_access
 
+        article_data["content"] = article.content if has_access else {}
         article_data["author"] = author.model_dump(exclude=["id"])
         article_data["like_count"] = like_count or 0
         article_data["comment_count"] = comment_count or 0

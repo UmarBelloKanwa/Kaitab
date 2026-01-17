@@ -7,6 +7,8 @@ from sqlalchemy import Column
 from sqlalchemy.dialects.postgresql import JSONB
 from pgvector.sqlalchemy import Vector
 from .constant import ModelName
+from sqlalchemy import Column, DateTime
+from ..subscriptions.constant import SubscriptionPlanType
 
 # User → owns the soul (archetype + tags)
 # Cortex → is the living, evolving super-intelligence that inherits and expresses that soul
@@ -24,6 +26,9 @@ class Cortex(SQLModel, table=True):
         back_populates="cortex",
         sa_relationship_kwargs={"lazy": "joined"}  # always load settings
     )
+
+    # ✅ New relationship
+    usage: list["CortexUsage"] = Relationship(back_populates="cortex")
 
 class CortexSetting(SQLModel, table=True):
     id: int = Field(default=None, primary_key=True)
@@ -64,3 +69,59 @@ class ArticleChunk(SQLModel, table=True):
     )
 
     meta_data: Dict = Field(default_factory=dict, sa_column=Column(JSONB))
+
+class CortexUsage(SQLModel, table=True):
+    id: Optional[int] = Field(default=None, primary_key=True)
+
+    # Link to user
+    user_id: UUID = Field(
+        nullable=False,
+        index=True,
+        foreign_key="user.public_id",  # adjust if needed
+    )
+
+
+    # Link to cortex
+    cortex_id: int = Field(
+        nullable=False,
+        index=True,
+        foreign_key="cortex.id",
+    )
+    cortex: Optional[Cortex] = Relationship(back_populates="usage")
+
+    # Daily limits
+    messages_today: int = Field(default=0, nullable=False)
+
+    # Monthly cost-based limit
+    tokens_used_month: int = Field(default=0, nullable=False)
+
+    # Reset tracking
+    last_daily_reset: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False),
+    )
+
+    last_monthly_reset: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False),
+    )
+
+    # Subscription plan
+    plan: SubscriptionPlanType = Field(
+        default=SubscriptionPlanType.free,
+        nullable=False,
+    )
+
+    created_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(DateTime, nullable=False),
+    )
+
+    updated_at: datetime = Field(
+        default_factory=datetime.utcnow,
+        sa_column=Column(
+            DateTime,
+            nullable=False,
+            onupdate=datetime.utcnow,
+        ),
+    )

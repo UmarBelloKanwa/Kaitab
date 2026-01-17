@@ -1,3 +1,4 @@
+from unittest import result
 from click import UUID
 from fastapi import HTTPException, status
 from fastapi.responses import RedirectResponse
@@ -36,7 +37,7 @@ class SubscriptionService:
         self.current_user = current_user
         self.cookies = cookies
     
-    def is_subscribed(self, author_public_id: uuid.UUID) -> bool:
+    def get_subscription_plan(self, author_public_id: uuid.UUID) -> Subscription:
         statement = (
             select(Subscription)
             .where(
@@ -46,7 +47,15 @@ class SubscriptionService:
             )
         )
         result = self.session.exec(statement).first()
+        return result
+    
+    def is_subscribed(self, author_public_id: uuid.UUID) -> bool:
+        result = self.get_subscription_plan(author_public_id=author_public_id)
         return result is not None
+    
+    def get_subscription_plan_type(self, author_public_id: uuid.UUID) -> SubscriptionPlanType | None:
+        sub: Subscription = self.get_subscription_plan(author_public_id=author_public_id)
+        return sub.plan_type if sub else None
     
     def stripe_connect_account(self) -> dict:
         try:
@@ -138,74 +147,118 @@ class SubscriptionService:
                 payload, sig_header, STRIPE_WEBHOOK_SECRET
             )
         except ValueError:
-            # Invalid payload
             raise HTTPException(status_code=400, detail="Invalid payload")
         except stripe.error.SignatureVerificationError:
             raise HTTPException(status_code=400, detail="Invalid signature")
 
-        # Handle creator account updates
-        if event.type in ["account.updated", "capability.updated"]:
-            account = event.data.object
-            self.update_creator_stripe_status(account)
+        event_type = event["type"]
+        data = event["data"]["object"]
+
+        # -------------------------------------------------
+        # Creator account updates (Stripe Connect)
+        # -------------------------------------------------
+        if event_type in ("account.updated", "capability.updated"):
+            self.update_creator_stripe_status(data)
             return {"status": "success"}
 
-        event_type = event["type"]
-        data_object = event["data"]["object"]
+        # -------------------------------------------------
+        # Checkout completed → attach subscription ID
+        # -------------------------------------------------
+        if event_type == "checkout.session.completed":
+            stripe_sub_id = data.get("subscription")
+            stripe_customer_id = data.get("customer")
 
-        # Determine subscription or customer identifier
-        stripe_subscription_id = data_object.get("subscription") or data_object.get("id")
-        stripe_customer_id = data_object.get("customer")
-
-        subscription = None
-        if stripe_subscription_id or stripe_customer_id:
-            identifier_value = stripe_subscription_id or stripe_customer_id
-            identifier_field = (
-                Subscription.stripe_subscription_id
-                if stripe_subscription_id
-                else Subscription.stripe_customer_id
-            )
+            if not stripe_sub_id:
+                return {"status": "ignored"}
 
             subscription = self.session.exec(
-                select(Subscription).where(identifier_field == identifier_value)
+                select(Subscription)
+                .where(Subscription.stripe_customer_id == stripe_customer_id)
+                .where(Subscription.status == SubscriptionStatus.incomplete)
             ).first()
 
-        # Handle different Stripe events
-        if event_type == "checkout.session.completed":
-            if subscription:
-                subscription.status = SubscriptionStatus.active
-                subscription.stripe_subscription_id = stripe_subscription_id
-                subscription.started_at = datetime.utcnow()
-                # Optionally set ends_at based on subscription plan interval
-                
-                # Automatically set ends_at based on plan interval
-                plan = subscription.plan  # SQLModel relationship
-                if plan and plan.interval:
-                    if plan.interval in ["monthly", "month"]:
-                        subscription.ends_at = datetime.utcnow() + relativedelta(months=1)
-                    elif plan.interval in ["annual", "year"]:
-                        subscription.ends_at = datetime.utcnow() + relativedelta(years=1)
+            if not subscription:
+                return {"status": "ignored"}
 
+            subscription.stripe_subscription_id = stripe_sub_id
+            subscription.status = SubscriptionStatus.active
+            subscription.updated_at = datetime.utcnow()
 
-                self.session.add(subscription)
-                self.session.commit()
-            else:
-                print(f"No subscription found for customer {stripe_customer_id}")
+            self.session.add(subscription)
+            self.session.commit()
+            return {"status": "success"}
 
-        elif event_type == "invoice.payment_failed":
+        # -------------------------------------------------
+        # Subscription lifecycle (created / updated / deleted)
+        # -------------------------------------------------
+        if event_type.startswith("customer.subscription"):
+            stripe_sub_id = data["id"]
+
+            subscription = self.session.exec(
+                select(Subscription)
+                .where(Subscription.stripe_subscription_id == stripe_sub_id)
+            ).first()
+
+            if not subscription:
+                return {"status": "ignored"}
+
+            subscription.status = SubscriptionStatus(data["status"])
+            subscription.started_at = datetime.fromtimestamp(
+                data["current_period_start"]
+            )
+            subscription.ends_at = datetime.fromtimestamp(
+                data["current_period_end"]
+            )
+            subscription.updated_at = datetime.utcnow()
+
+            self.session.add(subscription)
+            self.session.commit()
+            return {"status": "success"}
+
+        # -------------------------------------------------
+        # Payment failed
+        # -------------------------------------------------
+        if event_type == "invoice.payment_failed":
+            stripe_sub_id = data.get("subscription")
+            if not stripe_sub_id:
+                return {"status": "ignored"}
+
+            subscription = self.session.exec(
+                select(Subscription)
+                .where(Subscription.stripe_subscription_id == stripe_sub_id)
+            ).first()
+
             if subscription:
                 subscription.status = SubscriptionStatus.past_due
+                subscription.updated_at = datetime.utcnow()
                 self.session.add(subscription)
                 self.session.commit()
 
-        elif event_type == "customer.subscription.deleted":
+            return {"status": "success"}
+
+        # -------------------------------------------------
+        # Invoice paid (renewal success)
+        # -------------------------------------------------
+        if event_type == "invoice.paid":
+            stripe_sub_id = data.get("subscription")
+            if not stripe_sub_id:
+                return {"status": "ignored"}
+
+            subscription = self.session.exec(
+                select(Subscription)
+                .where(Subscription.stripe_subscription_id == stripe_sub_id)
+            ).first()
+
             if subscription:
-                subscription.status = SubscriptionStatus.canceled
+                subscription.status = SubscriptionStatus.active
+                subscription.updated_at = datetime.utcnow()
                 self.session.add(subscription)
                 self.session.commit()
 
-        return {"status": "success"}
+            return {"status": "success"}
 
-    
+        return {"status": "ignored"}
+
     def update_creator_stripe_status(self, account):
         creator = self.session.exec(
             select(AuthorProfile)
@@ -501,7 +554,6 @@ class SubscriptionService:
         
         return account_status
 
-
     def get_subscription_data(self, author_handle: str):
         creator = self.get_creator(handle=author_handle)
         if not creator:
@@ -513,13 +565,26 @@ class SubscriptionService:
                 detail="Creator is not available for subscriptions"
             )
         
-        if self.is_subscribed(creator.public_id):
+        conditions = [
+            Subscription.creator_id == creator.public_id,
+            Subscription.status == SubscriptionStatus.active,
+            Subscription.plan_type != SubscriptionPlanType.free,
+        ]
+
+        # Only add this condition if the user is logged in
+        if self.current_user:
+            conditions.append(Subscription.user_id == self.current_user.sub)
+
+        statement = select(Subscription).where(*conditions)
+        result = self.session.exec(statement).first()
+        
+        if result:
             raise HTTPException(
                 status_code=403,
                 detail="You are already subscribed to this creator"
             )
         account_status: dict = self.get_account_status(author_handle=author_handle)
-        self._validate_creator_account()
+        self._validate_creator_account(account_status=account_status)
         return account_status
     
     def get_creator_price(
@@ -556,7 +621,7 @@ class SubscriptionService:
             .where(
                 Subscription.user_id == user.public_id,
                 Subscription.creator_id == creator_id,
-                Subscription.plan_id == plan_id,
+                # Subscription.plan_id == plan_id,
             )
         ).first()
 

@@ -185,6 +185,7 @@ class FeedService:
                         "cover_photo_url": row.cover_photo_url,
                         "created_at": row.created_at,
                         "author_public_id": row.author_public_id,
+                        
                         "is_free": is_free,
                         "is_locked": not has_access,
                 }

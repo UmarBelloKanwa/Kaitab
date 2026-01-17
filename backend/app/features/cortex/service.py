@@ -2,7 +2,7 @@ from fastapi import HTTPException
 from sqlmodel import Session, select
 from sqlalchemy.orm import selectinload
 from app.features.auth.schemas import CurrentUser, UserCookies
-from .models import Cortex, CortexSetting, CortexChatLogs, ArticleChunk
+from .models import Cortex, CortexSetting, CortexChatLogs, ArticleChunk, CortexUsage
 from .schema import CortexSettingsUpdate, QueryInput, QueryResponse, ChatSessionSummary, ChatMessage
 from .cortex_ai import generate_social_post
 from ..articles.models import Article
@@ -12,9 +12,10 @@ from ..posts.models import AuthorPost
 from app.core.database import engine
 from ..authors.service import AuthorService
 from .utils import get_rag_chain, tiptap_to_chunks
+from .constant import DAILY_LIMIT_FREE
 from typing import Optional
 from datetime import datetime
-
+from ..subscriptions.constant import SubscriptionPlanType
 import uuid
 
 
@@ -243,6 +244,21 @@ class CortexService:
 
         session_id = query_input.session_id or str(uuid.uuid4())
 
+        usage = self.fetch_usage_record(cortex=cortex)
+        usage = self.reset_if_needed(usage=usage)
+
+        if usage.plan == SubscriptionPlanType.free:
+            daily_limit = DAILY_LIMIT_FREE
+            #monthly_tokens_limit = MONTHLY_TOKENS_FREE
+        # else:
+        #     daily_limit = DAILY_LIMIT_PRO
+        #     monthly_tokens_limit = MONTHLY_TOKENS_PRO
+
+        if usage.messages_today >= daily_limit:
+            raise HTTPException(
+                status_code=429,
+                detail=f"You have reached your daily chat limit of {daily_limit} messages."
+            )
 
         chat_history = self.get_chat_history(session_id)
         rag_chain = get_rag_chain(
@@ -252,11 +268,6 @@ class CortexService:
             user_input=query_input.question,
         )
         answer = rag_chain
-        # .invoke({
-        #     "input": query_input.question,
-        #     "chat_history": chat_history
-        # })['answer']
-
         self.insert_chat_logs(
             session_id=session_id, 
             user_query=query_input.question, 
@@ -323,3 +334,42 @@ class CortexService:
             )
         
         return messages
+    
+
+    def reset_if_needed(self, usage: CortexUsage):
+        now = datetime.utcnow()
+
+        # Daily reset
+        if usage.last_daily_reset.date() != now.date():
+            usage.messages_today = 0
+            usage.last_daily_reset = now
+
+        # Monthly reset
+        # if usage.last_monthly_reset.month != now.month:
+        #     usage.tokens_used_month = 0
+        #     usage.last_monthly_reset = now
+        
+        self.session.add(usage)
+        self.session.commit()
+        self.session.refresh(usage)
+        return usage
+    
+    def fetch_usage_record(self, cortex: Cortex):
+        usage = self.session.exec(
+            select(CortexUsage)
+            .where(
+                CortexUsage.cortex_id == cortex.id,
+                CortexUsage.user_id == self.current_user.sub
+            )
+        ).first()
+
+        if not usage:
+            usage = CortexUsage(
+                user_id=self.current_user.sub,
+                cortex_id=cortex.id
+            )
+            self.session.add(usage)
+            self.session.commit()
+            self.session.refresh(usage)
+        
+        return usage

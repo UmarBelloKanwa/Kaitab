@@ -50,7 +50,7 @@ class SubscriptionController:
       return {"message": "You have successfully disabled monetization", "status": "success"}
     
     @subscription_router.get("/{author_handle}/data") # author handle
-    def get_subscription_data(self, author_handle: str, user=Depends(get_user)):
+    def get_subscription_data(self, author_handle: str, ):
        return self.service.get_subscription_data(author_handle)
     
     @subscription_router.post("/create-checkout-session")

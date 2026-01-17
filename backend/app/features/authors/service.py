@@ -16,6 +16,7 @@ from ..files.service import FileService
 from ..cortex.models import Cortex, CortexSetting
 from ..articles.models import Article, ArticleComment, ArticleReaction, Collection
 from ..subscriptions.models import Subscription
+from ..subscriptions.constant import SubscriptionPlanType
 from ..subscriptions.service import SubscriptionService
 from typing import List
 
@@ -66,11 +67,11 @@ class AuthorService:
 
     def get_author(self, author_handle: str):
         # Subquery: count followers for this author
-        followers_subq = (
-            select(func.count())
-            .where(AuthorFollower.author_public_id == AuthorProfile.public_id)
-            .scalar_subquery()
-        )
+        # followers_subq = (
+        #     select(func.count())
+        #     .where(AuthorFollower.author_public_id == AuthorProfile.public_id)
+        #     .scalar_subquery()
+        # )
 
         subscribers_subq = (
             select(func.count())
@@ -85,7 +86,7 @@ class AuthorService:
                 AuthorProfile,
                 Cortex,
                 CortexSetting,
-                followers_subq.label("followers_count"),
+                # followers_subq.label("followers_count"),
                 subscribers_subq.label("subscribers_count")
             )
             .join(Cortex, Cortex.author_public_id == AuthorProfile.public_id, isouter=True)
@@ -97,15 +98,15 @@ class AuthorService:
         if not result:
             return None
 
-        author, cortex, cortex_setting, followers_count, subscribers_count = result  # unpack results
+        author, cortex, cortex_setting, subscribers_count = result  # unpack results
 
         # Build author dict
         author_dict = author.model_dump(exclude=["id", "followers"])
-        author_dict["followers_count"] = followers_count or 0
+        # author_dict["followers_count"] = followers_count or 0
         author_dict["subscribers_count"] = subscribers_count or 0
         author_dict["is_owner"] = False
-        author_dict["can_follow"] = True
-        author_dict["is_following"] = False
+        # author_dict["can_follow"] = True
+        # author_dict["is_following"] = False
 
         author_dict["can_subscribe"] = True
         author_dict["is_subscribed"] = False
@@ -113,11 +114,16 @@ class AuthorService:
         if self.current_user:
             is_owner = author.user_public_id == self.current_user.sub
             author_dict["is_owner"] = is_owner
-            author_dict["can_follow"] = not is_owner
-            author_dict["is_following"] = self.is_following(author.public_id) if not is_owner else False
+
+            subscription_plan =  self.subscription_service.get_subscription_plan_type(
+                author_public_id=author.public_id
+            )
+            # author_dict["can_follow"] = not is_owner
+            # author_dict["is_following"] = self.is_following(author.public_id) if not is_owner else False
 
             author_dict["can_subscribe"] = not is_owner
             author_dict["is_subscribed"] = self.subscription_service.is_subscribed(author.public_id) if not is_owner else False
+            author_dict["requires_upgrade"] = subscription_plan == SubscriptionPlanType.free
 
             # Include cortex + settings only if owner
             if is_owner and cortex:
@@ -695,12 +701,13 @@ class AuthorService:
         # Build the query
         statement = (
             select(
-                Article.public_id,
-                Article.title,
-                Article.subtitle,
-                Article.preview_text,
-                Article.cover_photo_url,
-                Article.created_at,
+                Article
+                # .public_id,
+                # Article.title,
+                # Article.subtitle,
+                # Article.preview_text,
+                # Article.cover_photo_url,
+                # Article.created_at,
             )
             .where(Article.author_public_id == author.public_id)
             .order_by(Article.created_at.desc())  # newest first
@@ -718,6 +725,7 @@ class AuthorService:
                 "title": row.title,
                 "subtitle": row.subtitle,
                 "preview_text": row.preview_text,
+                "is_free": row.is_free,
                 "cover_photo_url": row.cover_photo_url,
                 "created_at": row.created_at,
             }
