@@ -1,5 +1,5 @@
 from fastapi import HTTPException
-from sqlmodel import Session, select
+from sqlmodel import Session, select, func
 from sqlalchemy.orm import selectinload
 from app.features.auth.schemas import CurrentUser, UserCookies
 from .models import Cortex, CortexSetting, CortexChatLogs, ArticleChunk, CortexUsage
@@ -285,7 +285,13 @@ class CortexService:
             select(
                 CortexChatLogs.session_id,
                 CortexChatLogs.user_query,
-                CortexChatLogs.created_at
+                CortexChatLogs.created_at,
+                func.row_number()
+                .over(
+                    partition_by=CortexChatLogs.session_id,
+                    order_by=CortexChatLogs.created_at.desc()
+                )
+                .label("row_num")
             )
             .join(Cortex, CortexChatLogs.cortex_id == Cortex.id)
             .join(AuthorProfile, Cortex.author_public_id == AuthorProfile.public_id)
@@ -293,20 +299,26 @@ class CortexService:
                 CortexChatLogs.user_public_id == self.current_user.sub,
                 AuthorProfile.handle == author_handle
             )
-            .order_by(CortexChatLogs.created_at.desc())
+            .subquery()
         )
 
-        result = self.session.exec(stmt).all()
+        # select only row_num == 1
+        final_stmt = select(
+            stmt.c.session_id,
+            stmt.c.user_query,
+            stmt.c.created_at
+        ).where(stmt.c.row_num == 1)
+
+        result = self.session.exec(final_stmt).all()
 
         return [
             ChatSessionSummary(
                 session_id=session_id,
-                last_message=query,
+                last_message=user_query,
                 last_updated=created_at
             )
-            for session_id, query, created_at in result
+            for session_id, user_query, created_at in result
         ]
-
 
     def get_session_history(self, session_id: uuid.UUID):
         """
