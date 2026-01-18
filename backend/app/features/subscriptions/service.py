@@ -14,7 +14,6 @@ from .stripe import stripe, stripe_client
 from ..users.models import User
 from typing import Optional, List
 from datetime import datetime
-from dateutil.relativedelta import relativedelta  # better for months/years
 import uuid
 
 REFRESH_URL = f"{FRONTEND_URL}/stripe/reauth"
@@ -330,22 +329,24 @@ class SubscriptionService:
                 ]
             }
 
-            obj = {
-                # "id": account["id"],
-                # "payoutsEnabled": payouts_enabled,
-                # "chargesEnabled": charges_enabled,
-                # "detailsSubmitted": details_submitted,
-                # "requirements": (account.get("requirements") or {}).get("entries"),
-                # "isActive": account_active,  # connected to stripe
-                # "premium": account_active and bool(creator.plans),
+            real_obj = {
+                "id": account["id"],
+                "payoutsEnabled": payouts_enabled,
+                "chargesEnabled": charges_enabled,
+                "detailsSubmitted": details_submitted,
+                "requirements": (account.get("requirements") or {}).get("entries"),
+                "isActive": account_active,  # connected to stripe
+                "premium": account_active and bool(creator.plans),
                 "monetization_enabled": creator.monetization_enabled, 
-                # "plans": {
-                #     "free": {
-                #         "benefits": free_plan_benefits,
-                #     },
-                #     "paid": paid_plans
-                # }
+                "plans": {
+                    "free": {
+                        "benefits": free_plan_benefits,
+                    },
+                    "paid": paid_plans
+                }
+            }
 
+            dev_obj = {
                 'id': 'acct_test123',
                 'payoutsEnabled': True,
                 'chargesEnabled': True,
@@ -353,16 +354,11 @@ class SubscriptionService:
                 'requirements': [],
                 'isActive': True, 
                 "premium": True, # He before turn of subscription
-                "plans": {
-                    "free": {
-                        "benefits": free_plan_benefits,
-                    },
-                    "paid": paid_plans
-                }
-
+                "monetization_enabled": real_obj.get("monetization_enabled"), 
+                "plans": real_obj.get("plans")
             }
 
-            return obj
+            return real_obj if IS_PRODUCTION else dev_obj
 
         except Exception as e:
             print(str(e))
