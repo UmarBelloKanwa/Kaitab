@@ -16,6 +16,7 @@ from .constant import DAILY_LIMIT_FREE
 from typing import Optional
 from datetime import datetime
 from ..subscriptions.constant import SubscriptionPlanType
+from ..users.models import User
 import uuid
 
 
@@ -30,7 +31,7 @@ class CortexService:
         self.current_user = current_user
         self.cookies = cookies
 
-    def create_cortex_for_author(self, author_profile: AuthorProfile, awakened: bool = False) -> Cortex:
+    def create_cortex_for_author(self, author_profile: AuthorProfile, awakened: bool = True) -> Cortex:
       # Called ONCE when user clicks "Awaken your Cortex" (or during onboarding opt-in).
       if author_profile.cortex:
           # Already has a Cortex → return it (maybe re-awaken if dormant)
@@ -200,8 +201,8 @@ class CortexService:
         messages = []
         for row in results:
             messages.extend([
-                {"role": "human", "content": row['user_query']},
-                {"role": "ai", "content": row['gpt_response']}
+                {"role": "human", "content": row.user_query},
+                {"role": "ai", "content": row.ai_response}
             ])
         return messages
     
@@ -259,11 +260,14 @@ class CortexService:
                 status_code=429,
                 detail=f"You have reached your daily chat limit of {daily_limit} messages."
             )
-
         chat_history = self.get_chat_history(session_id)
+
+        user = self.session.exec(select(User).where(User.public_id == self.current_user.sub)).first()
+        
         rag_chain = get_rag_chain(
             author_id=author_profile.public_id, 
-            author_name=author_profile.name,
+            author=author_profile,
+            user_name=user.full_name,
             chat_history=chat_history,
             user_input=query_input.question,
         )

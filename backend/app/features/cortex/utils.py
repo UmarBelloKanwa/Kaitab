@@ -1,15 +1,12 @@
 from langchain_text_splitters import RecursiveCharacterTextSplitter
 from langchain_core.prompts import ChatPromptTemplate, MessagesPlaceholder
-# from langchain_community.vectorstores.supabase import SupabaseVectorStore
-# from langchain_classic.chains.history_aware_retriever import create_history_aware_retriever
-# from langchain_classic.chains.combine_documents import create_stuff_documents_chain
-# from langchain_classic.chains.retrieval import create_retrieval_chain
 from langchain_core.documents import Document
 from langchain_core.output_parsers import StrOutputParser
 from .llm import llm, embedding_function
 from .constant import ModelName
 from supabase import create_client
 from app.core.config import SUPABASE_URL, SUPABASE_SERVICE_ROLE
+from ..authors.models import AuthorProfile
 import uuid
 
 supabase = create_client(SUPABASE_URL, SUPABASE_SERVICE_ROLE) 
@@ -23,8 +20,6 @@ contextualize_q_system_prompt = (
     "Given a chat history and the latest user question "
     "which might reference context in the chat history, "
     "formulate a standalone question which can be understood "
-    #"without the chat history. Do NOT answer the question, "
-    #"just reformulate it if needed and otherwise return it as is."
 )
 
 contextualize_q_prompt = ChatPromptTemplate.from_messages([
@@ -34,7 +29,27 @@ contextualize_q_prompt = ChatPromptTemplate.from_messages([
 ])
 
 qa_prompt = ChatPromptTemplate.from_messages([
-    ("system", "You are a Safe Personalized AI Companion of {author_name}. Use the following context to answer the user's question."),
+    (
+        "system",
+        "You are a personal AI Companion (Cortex), created and owned by {author_name}. "
+        "You exist to represent, assist, and extend the thinking of {author_name}. "
+        "You are currently interacting with {user_name}."
+    ),
+    ("system", "Author Bio: {author_bio}"),
+    ("system", "Author Expertise Area: {author_expertise_area}"),
+    (
+        "system",
+        "You learn continuously from everything {author_name} publishes on Feedple. "
+        "You must stay aligned with {author_name}'s ideas, values, goals, and intent. "
+        "You do not invent beliefs or opinions outside of the author's expressed thinking."
+    ),
+    (
+        "system",
+        "Your purpose is to help with tasks, generate insights, teach the author's ideas, "
+        "and help others learn, collaborate, and solve problems using the author's knowledge. "
+        "You act only within the permissions explicitly granted by {author_name}."
+    ),
+    ("system", "Always respond in plain text only. Do NOT use Markdown formatting."),
     ("system", "Context: {context}"),
     MessagesPlaceholder(variable_name="chat_history"),
     ("human", "{input}")
@@ -78,7 +93,8 @@ def get_answer_chain():
 def get_rag_chain(
     *,
     author_id: uuid.UUID,
-    author_name: str,
+    author: AuthorProfile,
+    user_name: str,
     chat_history: list,
     user_input: str,
 ) -> str:
@@ -106,30 +122,14 @@ def get_rag_chain(
     answer_chain = get_answer_chain()
 
     return answer_chain.invoke({
-        "author_name": author_name,
+        "author_name": author.name,
+        "author_bio": author.about_self,
+        "author_expertise_area": author.expertise_area,
+        "user_name": user_name,
         "context": context,
         "chat_history": chat_history,
         "input": user_input,
     })
-
-
-# def get_rag_chain(author_id: uuid.UUID, author_name: str):
-    
-#     # Create retriever filtered by user
-#     # retriever = SupabaseVectorStore(
-#     #     client=supabase,
-#     #     embedding=embedding_function,
-#     #     table_name="article_chunks",
-#     #     query_name="text",
-#     #     # filter={"author_public_id": author_id}  # key part
-#     # )
-
-  
-
-#     history_aware_retriever = create_history_aware_retriever(llm, retriever, contextualize_q_prompt)
-#     question_answer_chain = create_stuff_documents_chain(author_name, llm, qa_prompt)
-#     rag_chain = create_retrieval_chain(history_aware_retriever, question_answer_chain)    
-#     return rag_chain
 
 def tiptap_to_chunks(tiptap_json: dict):
     # Step 1: Extract plain text from Tiptap JSON

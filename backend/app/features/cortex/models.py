@@ -34,7 +34,7 @@ class CortexSetting(SQLModel, table=True):
     id: int = Field(default=None, primary_key=True)
     cortex_id: int = Field(foreign_key="cortex.id")
 
-    is_awakened: bool = Field(default=False)
+    is_awakened: bool = Field(default=True)
     auto_post_enabled: bool = Field(default=False)
 
     cortex: Cortex = Relationship(back_populates="setting")
