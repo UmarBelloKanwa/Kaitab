@@ -316,26 +316,26 @@ class AuthorService:
     
     
     async def get_authors_to_follow(self, limit: int = 10, offset: int = 0):
-        user_id = self.current_user.sub if self.current_user else uuid.uuid4()
+        # user_id = self.current_user.sub if self.current_user else uuid.uuid4()
 
         # Subquery: authors already followed by this user
-        followed_subq = (
-            select(AuthorFollower.id)
-            .where(
-                AuthorFollower.author_public_id == AuthorProfile.public_id,
-                AuthorFollower.user_public_id == user_id,
-            )
-            .exists()
-        )
+        # followed_subq = (
+        #     select(AuthorFollower.id)
+        #     .where(
+        #         AuthorFollower.author_public_id == AuthorProfile.public_id,
+        #         AuthorFollower.user_public_id == user_id,
+        #     )
+        #     .exists()
+        # )
 
-        subscribed_subq = (
-            select(Subscription.id)
-            .where(
-                Subscription.creator_id == AuthorProfile.public_id,
-                Subscription.user_id == user_id,
-            )
-            .exists()
-        )
+        # subscribed_subq = (
+        #     select(Subscription.id)
+        #     .where(
+        #         Subscription.creator_id == AuthorProfile.public_id,
+        #         Subscription.user_id == user_id,
+        #     )
+        #     .exists()
+        # )
 
         subscribers_count_subq = (
             select(
@@ -346,14 +346,14 @@ class AuthorService:
             .subquery()
         )
 
-        followers_count_subq = (
-            select(
-                AuthorFollower.author_public_id,
-                func.count(AuthorFollower.id).label("followers_count")
-            )
-            .group_by(AuthorFollower.author_public_id)
-            .subquery()
-        )
+        # followers_count_subq = (
+        #     select(
+        #         AuthorFollower.author_public_id,
+        #         func.count(AuthorFollower.id).label("followers_count")
+        #     )
+        #     .group_by(AuthorFollower.author_public_id)
+        #     .subquery()
+        # )
 
         articles_count_subq = (
             select(
@@ -367,7 +367,7 @@ class AuthorService:
         statement = (
             select(
                 AuthorProfile,
-                followers_count_subq.c.followers_count,
+                #followers_count_subq.c.followers_count,
                 subscribers_count_subq.c.subscribers_count,
                 articles_count_subq.c.articles_count,
             )
@@ -376,11 +376,11 @@ class AuthorService:
             #     ~followed_subq,  # NOT FOLLOWED
             #     ~subscribed_subq  # NOT SUBSCRIBED
             # )
-            .join(
-                followers_count_subq,
-                followers_count_subq.c.author_public_id == AuthorProfile.public_id,
-                isouter=True,
-            )
+            # .join(
+            #     followers_count_subq,
+            #     followers_count_subq.c.author_public_id == AuthorProfile.public_id,
+            #     isouter=True,
+            # )
             .join(
                 subscribers_count_subq,
                 subscribers_count_subq.c.creator_id == AuthorProfile.public_id,
@@ -395,8 +395,8 @@ class AuthorService:
             # Popular authors first
             # Small randomness to avoid repetition
             .order_by(
-                func.coalesce(subscribers_count_subq.c.subscribers_count, 0),
-                func.coalesce(followers_count_subq.c.followers_count, 0).asc(),
+                func.coalesce(subscribers_count_subq.c.subscribers_count, 0).desc(),
+                #func.coalesce(followers_count_subq.c.followers_count, 0).desc(),
                 func.random(),
             )
             .limit(limit)
@@ -408,11 +408,11 @@ class AuthorService:
             return []  # better UX than 404 for feeds
 
         authors_with_counts = []
-        for author, subscribers_count, followers_count, articles_count in rows:
+        for author, subscribers_count, articles_count in rows:
             author_dict = author.model_dump()  # SQLModel + Pydantic v2
 
             author_dict["subscribers_count"] =  int(subscribers_count or 0)
-            author_dict["followers_count"] = int(followers_count or 0)
+            #author_dict["followers_count"] = int(followers_count or 0)
             author_dict["articles_count"] = int(articles_count or 0)
 
             authors_with_counts.append(author_dict)
