@@ -292,8 +292,11 @@ class SubscriptionService:
         try:
             creator = self.get_creator(handle=author_handle) if author_handle else self.get_creator()
 
-            if not creator or not creator.stripe_account_id:
+            if not creator:
                 raise HTTPException(status_code=404, detail="Creator not found")
+            
+            if not creator.stripe_account_id:
+                return {}
             
             account_id = creator.stripe_account_id
             account = stripe_client.v1.accounts.retrieve(account_id)
