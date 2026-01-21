@@ -15,6 +15,7 @@ from .schemas import (
 from .dependencies import get_db_session
 from .service import AuthService
 from app.core.auth import get_user
+from .utils import COOKIE_DOMAIN
 
 auth_router = APIRouter()
 
@@ -216,7 +217,7 @@ class AuthController:
         return response
     
     @auth_router.post("/logout")
-    def logout(self, user= Depends(get_user)):
+    def logout(self, response: Response, user= Depends(get_user)):
         self.service.revoke_refresh_token()
 
         response = JSONResponse(
@@ -224,8 +225,16 @@ class AuthController:
             content={"detail": "Logged out successfully"}
         )
 
-        response.delete_cookie("access_token")
-        response.delete_cookie("refresh_token")
+        response.delete_cookie(
+            key="access_token", 
+            domain=COOKIE_DOMAIN,
+            path="/"
+        )
+        response.delete_cookie(
+            key="refresh_token",
+            domain=COOKIE_DOMAIN,
+            path="/"
+        )
 
         return response
 
