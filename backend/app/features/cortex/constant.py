@@ -9,4 +9,4 @@ MONTHLY_TOKENS_PRO = 200000
 
 class ModelName(str, Enum):
     GEMINI_FLASH = "gemini-2.5-flash"
-    EMBEDDING_004 = "models/text-embedding-004"
+    EMBEDDING_004 = "gemini-embedding-001"

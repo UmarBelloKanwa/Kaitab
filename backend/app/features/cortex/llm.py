@@ -16,4 +16,5 @@ llm = ChatGoogleGenerativeAI(
 embedding_function = GoogleGenerativeAIEmbeddings(
     model=ModelName.EMBEDDING_004.value,
     api_key=GOOGLE_AI_API_KEY,
+    output_dimensionality=768,
 )
