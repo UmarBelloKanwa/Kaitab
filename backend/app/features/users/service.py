@@ -23,22 +23,22 @@ class UserService:
         
         user = User(
             full_name=data.full_name,
-            birth_date=data.birth_date,
+            birth_date=data.birth_date if data.birth_date else None,
             contact=data.email,
             hashed_password=data.hashed_password
         )
 
-        topic_service = TopicService(
-            db_session=self.session, 
-            current_user=self.current_user, 
-            cookies=self.cookies,
-        )
+        # topic_service = TopicService(
+        #     db_session=self.session, 
+        #     current_user=self.current_user, 
+        #     cookies=self.cookies,
+        # )
 
         self.session.add(user)
         self.session.commit()
         self.session.refresh(user)
 
-        topic_service.add_user_topics(topics=data.topics, user_public_id=user.public_id)
+        # topic_service.add_user_topics(topics=data.topics, user_public_id=user.public_id)
 
         notification = NotificationService(
             db_session=self.session,

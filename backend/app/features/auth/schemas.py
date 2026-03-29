@@ -132,11 +132,19 @@ class LoginUser(UserPassword, UserEmail) :
     pass
 
 
-class PreUserCreate(AddTopic, UserInfo, LoginUser):
+class PreUserCreate(
+    # AddTopic, 
+    UserInfo, 
+    LoginUser
+):
     pass
 
 
-class UserInCreate(AddTopic, UserInfo, UserEmail):
+class UserInCreate(
+    # AddTopic, 
+    UserInfo, 
+    UserEmail
+):
     hashed_password: str
 
 class OneTimePassword(BaseModel):
