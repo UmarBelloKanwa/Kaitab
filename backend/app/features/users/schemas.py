@@ -9,7 +9,7 @@ class UserInfo(BaseModel):
         min_length=2,
         max_length=50,
     )
-    birth_date: date = Field(default=None)
+    birth_date: Optional[date] = Field(default=None)
     # profession_ids: list[int]
 
 class UserProfileResponse(BaseModel):
