@@ -160,7 +160,7 @@ class AuthorService:
         if existing_profile:
             return existing_profile
 
-        if not user.full_name or not user.contact or not user.birth_date:
+        if not user.full_name or not user.contact: # or not user.birth_date:
             raise HTTPException(
                 status_code=400,
                 detail="Incomplete user details to create author profile",
