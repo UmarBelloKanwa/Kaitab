@@ -32,7 +32,7 @@ class AuthorProfile(SQLModel, table=True):
 
     name: str = Field(..., max_length=100)
     contact: str = Field(..., max_length=100)
-    birth_date: date = Field(...)
+    birth_date: Optional[date] = Field(default=None)
 
     profile_picture: Optional[str] = Field(default=None)
     cover_photo: Optional[str] = Field(default=None)

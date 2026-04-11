@@ -170,7 +170,7 @@ class AuthorService:
             user_public_id=self.current_user.sub,
             name=user.full_name,
             contact=user.contact,
-            birth_date=user.birth_date,
+            # birth_date=user.birth_date,
             handle=handle
         )
 
