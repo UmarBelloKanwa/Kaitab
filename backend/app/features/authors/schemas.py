@@ -81,7 +81,7 @@ class AuthorProfileResponse(BaseModel):
     handle: str
     name: str
     contact: str
-    birth_date: date
+    birth_date: Optional[date]
     profile_picture: Optional[str]
     cover_photo: Optional[str]
     short_bio: Optional[str]
