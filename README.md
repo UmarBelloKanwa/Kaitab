@@ -1,12 +1,12 @@
-# Kaitab Backend Service
+# Feedple Backend Service
 
-Welcome to **Kaitab** — an AI-native digital publishing, social content discovery, and creator monetization platform. Built with **FastAPI**, **SQLModel / SQLAlchemy**, and **PostgreSQL**, Kaitab enables authors to publish long-form literature, engage followers, monetize subscriptions via Stripe, and deploy interactive AI personas ("Cortex") powered by Google Gemini.
+Welcome to **Feedple** (formerly Kaitab) — an AI-native digital publishing, social content discovery, and creator monetization platform. Built with **FastAPI**, **SQLModel / SQLAlchemy**, and **PostgreSQL**, Feedple enables authors to publish long-form literature, engage followers, monetize subscriptions via Stripe, and deploy interactive AI personas ("Cortex") powered by Google Gemini.
 
 ---
 
 ## 📌 Project Overview & What It Does
 
-Kaitab provides a modular REST API powering a full-stack creator ecosystem. Below is an overview of what the platform does, mapped directly to its underlying backend codebase modules:
+Feedple provides a modular REST API powering a full-stack creator ecosystem. Below is an overview of what the platform does, mapped directly to its underlying backend codebase modules:
 
 ### 🤖 1. AI "Cortex" Persona Engine (`app/features/cortex`)
 - **Author AI Awakening**: Authors can activate a digital AI persona ("Cortex") tied to their published literature.
@@ -190,10 +190,10 @@ To build and run the Docker container locally:
 
 ```bash
 # Build image
-docker build -t kaitab-backend .
+docker build -t feedple-backend .
 
 # Run container with environment file
-docker run -p 8000:8000 --env-file .env kaitab-backend
+docker run -p 8000:8000 --env-file .env feedple-backend
 ```
 
 ---
