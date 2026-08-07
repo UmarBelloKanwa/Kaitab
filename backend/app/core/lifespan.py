@@ -1,3 +1,4 @@
+#lifespan.py
 from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from app.core.database import create_db_and_tables, delete_db_tables
@@ -8,6 +9,9 @@ from app.features.cortex.scheduler import cortex_posts_scheduler
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     try:
+        
+        import app.core.feedple_ai_sdk # initialize feedple SDK
+
         # Set up DB
         # delete_db_tables()
         

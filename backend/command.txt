@@ -1,4 +1,0 @@
-alembic revision --autogenerate -m "Add new strucure"
-alembic upgrade head
-
-cloud-sql-proxy INSTANCE_CONNECTION_NAME # To run DB

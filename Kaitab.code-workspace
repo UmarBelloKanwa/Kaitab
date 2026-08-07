@@ -2,30 +2,34 @@
   "folders": [
     {
       "name": "Backend (FastAPI)",
-      "path": "./backend"
+      "path": "./backend",
+    },
+    {
+      "name": "Feedple AI",
+      "path": "../feedple-ai",
     },
     // {
     // 	"name": "KAITAB",
     // 	"path": "."
     // },
-    {
-      "name": "Frontend (Next.js)",
-      "path": "../KaitabDemo"
-    },
+    // {
+    //   "name": "Frontend (Next.js)",
+    //   "path": "../KaitabDemo"
+    // },
     // {
     //   "name": "Fast Mail (FastAPI)",
     //   "path": "../FastMail"
     // },
-    {
-      "name": "Tutorial (AI)",
-      "path": "../Tutorial"
-    }
+    // {
+    //   "name": "Tutorial (AI)",
+    //   "path": "../Tutorial"
+    // }
   ],
   "settings": {
     "typescript.preferences.includePackageJsonAutoImports": "on",
     "typescript.suggest.autoImports": true,
     "typescript.suggest.paths": true,
     "typescript.preferences.importModuleSpecifier": "non-relative",
-    "postman.settings.dotenv-detection-notification-visibility": false
-  }
+    "postman.settings.dotenv-detection-notification-visibility": false,
+  },
 }

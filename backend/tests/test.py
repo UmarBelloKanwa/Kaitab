@@ -160,13 +160,13 @@ book_response_schema = {
     "type": "OBJECT",
 }
 
-GOOGLE_AI_API_KEY = "REVOKED_GOOGLE_API_KEY"
+GOOGLE_AI_API_KEY = os.getenv("GOOGLE_AI_API_KEY", "")
 
 # from .schemas import book_response_schema
 # from .config import GOOGLE_AI_API_KEY
 from google import genai
 from google.genai import types
-import pymupdf4llm, uuid, concurrent.futures, json
+import os, pymupdf4llm, uuid, concurrent.futures, json
 
 # Initialize the Google GenAI client
 client = genai.Client(api_key=GOOGLE_AI_API_KEY)
