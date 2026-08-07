@@ -1,6 +1,47 @@
 # Kaitab Backend Service
 
-Welcome to the **Kaitab** backend codebase — a high-performance REST API built with **FastAPI**, **SQLModel / SQLAlchemy**, and **PostgreSQL**. The platform incorporates AI-powered book processing and content generation via Google GenAI (Gemini), payment processing with Stripe, background task scheduling, realtime feeds, notifications, and file management.
+Welcome to **Kaitab** — an AI-native digital publishing, social content discovery, and creator monetization platform. Built with **FastAPI**, **SQLModel / SQLAlchemy**, and **PostgreSQL**, Kaitab enables authors to publish long-form literature, engage followers, monetize subscriptions via Stripe, and deploy interactive AI personas ("Cortex") powered by Google Gemini.
+
+---
+
+## 📌 Project Overview & What It Does
+
+Kaitab provides a modular REST API powering a full-stack creator ecosystem. Below is an overview of what the platform does, mapped directly to its underlying backend codebase modules:
+
+### 🤖 1. AI "Cortex" Persona Engine (`app/features/cortex`)
+- **Author AI Awakening**: Authors can activate a digital AI persona ("Cortex") tied to their published literature.
+- **RAG-Powered Interactive Reader Chat**: Parses TipTap rich-text article documents into structured chunks (`ArticleChunk`) using RAG (Retrieval-Augmented Generation), allowing readers to have interactive Q&A sessions with an author's AI agent.
+- **Automated Social Content Generation**: Includes a background scheduler (`scheduler.py`) that periodically invokes Google Gemini LLM (`generate_social_post`) to summarize published articles into engaging social posts.
+- **Tiered Usage Tracking**: Enforces daily AI query quotas (`CortexUsage`) based on free vs. paid reader subscription tiers.
+
+### ✍️ 2. Author Promotion & Creator Ecosystem (`app/features/authors`)
+- **User-to-Author Onboarding**: Promotes standard users to `AuthorProfile` upon publishing their first work.
+- **Author Profiles & Handles**: Custom author branding (handle, bio, contact details, social links).
+- **Follower Network**: Direct author following (`AuthorFollower`) enabling content distribution to dedicated reader feeds.
+
+### 📄 3. Long-Form Literature & Article Publishing (`app/features/articles` & `books`)
+- **Rich-Text Content Management**: Supports structured TipTap JSON articles, media attachments, titles, and subtitles.
+- **Monetization Gate**: Flexible content access controls (`is_free` flag) to mark articles as public or subscriber-only.
+- **Engagement Mechanics**: Article-level comment trees (`ArticleComment`) and reaction management (`ArticleLike`).
+
+### 📰 4. Social Posts & Unified Feed Aggregator (`app/features/posts` & `feed`)
+- **Author Posts**: Short-form status updates and announcements from authors.
+- **Aggregated Discovery Feed**: Delivers personalized feeds combining articles, short posts, and book chapters based on followed authors and topics.
+- **Unified Global Search**: Multi-resource search capabilities across books, chapters, and author posts.
+
+### 💳 5. Creator Monetization & Subscriptions (`app/features/subscriptions`)
+- **Stripe Express Connect**: Streamlined onboarding for author payouts and revenue split processing (including platform tax allocation).
+- **Custom Tier Pricing**: Creator products and flexible subscription plans (`CreatorProduct`, `CreatorPrice`, `SubscriptionPlan`).
+- **Subscription Management**: Webhook-driven lifecycle management (`active`, `canceled`, `past_due`) granting access to premium articles and expanded Cortex AI limits.
+
+### 🏷️ 6. Topic Taxonomy & Personalization (`app/features/topics`)
+- Topic discovery and topic-following system to curate interest-driven user content feeds.
+
+### 🔐 7. Authentication & Profile Management (`app/features/auth` & `users`)
+- Secure JWT authentication with access/refresh token rotation, passwordless OTP verification, and user profile management.
+
+### 🔔 8. Notifications & User Feedback (`app/features/notifications` & `feedback`)
+- Realtime notification triggers for likes, comments, and follower updates, alongside user bug/feedback reporting tools.
 
 ---
 
