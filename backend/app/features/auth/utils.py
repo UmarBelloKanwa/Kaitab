@@ -20,6 +20,22 @@ COOKIE_DOMAIN = (
     else ".lvh.me"
 )
 
+
+def get_cookie_domain(request=None) -> str | None:
+    """Return the cookie domain appropriate for the requesting origin.
+
+    On feedple.com (and its subdomains) we set domain=.feedple.com so the
+    cookie is shared across subdomains.  For any other origin (e.g.
+    feedple.vercel.app) we return None so the browser defaults the cookie
+    to the exact request host.
+    """
+    if request is not None:
+        origin = request.headers.get("origin") or ""
+        if origin and not origin.endswith(".feedple.com") and not origin.endswith("feedple.com"):
+            return None
+    return COOKIE_DOMAIN
+
+
 pwd_context = CryptContext(schemes=["bcrypt"])
 
 
@@ -28,10 +44,11 @@ def auth_jwt_dict(
     jwt: str,
     expire = None,
     key: str = "auth_flow",
+    domain: str | None = COOKIE_DOMAIN,
 ):
     expires_at = expire or datetime.now(timezone.utc) + timedelta(minutes=max_age)
 
-    return {
+    cookie = {
         "key": key,
         "value": jwt,
         "httponly": True,
@@ -40,13 +57,16 @@ def auth_jwt_dict(
         "path": "/",
         "max_age": max_age * 60,  # in seconds
         "expires": expires_at,
-        "domain": COOKIE_DOMAIN,
     }
+    if domain is not None:
+        cookie["domain"] = domain
+    return cookie
 
 
 # Auth flow token
 def create_auth_flow_token(
     payload: Dict[str, Any],
+    domain: str | None = COOKIE_DOMAIN,
 ) -> dict:
     expiration = datetime.utcnow() + timedelta(minutes=AUTH_FLOW_EXPIRES_MINUTES)
     payload.update({"exp": expiration})
@@ -59,8 +79,9 @@ def create_auth_flow_token(
             max_age=AUTH_FLOW_EXPIRES_MINUTES,
             jwt=token.decode("utf-8"),
             key="auth_flow",
+            domain=domain,
         )
-    return auth_jwt_dict(max_age=AUTH_FLOW_EXPIRES_MINUTES, jwt=token, key="auth_flow")
+    return auth_jwt_dict(max_age=AUTH_FLOW_EXPIRES_MINUTES, jwt=token, key="auth_flow", domain=domain)
 
 
 def verify_password(plain_password: str, hashed_password: str) -> bool:
@@ -72,7 +93,7 @@ def hash_password(password: str) -> str:
 
 
 # Access Token
-def create_access_token(subject: Union[str, Any]) -> dict:
+def create_access_token(subject: Union[str, Any], domain: str | None = COOKIE_DOMAIN) -> dict:
     expire = datetime.utcnow() + timedelta(minutes=ACCESS_TOKEN_EXPIRE_MINUTES)
     to_encode = {
         "exp": expire,
@@ -80,26 +101,26 @@ def create_access_token(subject: Union[str, Any]) -> dict:
     }
     encoded_jwt = jwt.encode(to_encode, JWT_SECRET_KEY, algorithm=ALGORITHM)
     return auth_jwt_dict(
-        max_age=ACCESS_TOKEN_EXPIRE_MINUTES, jwt=encoded_jwt, key="access_token"
+        max_age=ACCESS_TOKEN_EXPIRE_MINUTES, jwt=encoded_jwt, key="access_token", domain=domain
     )
 
 
 # Refresh token
-def generate_refresh_token() -> dict:
+def generate_refresh_token(domain: str | None = COOKIE_DOMAIN) -> dict:
     expire = datetime.now(timezone.utc) + timedelta(minutes=REFRESH_TOKEN_EXPIRE_MINUTES)
 
     # Generate a secure random token
     token = secrets.token_urlsafe(64)
 
     return auth_jwt_dict(
-        max_age=REFRESH_TOKEN_EXPIRE_MINUTES, jwt=token, key="refresh_token", expire=expire
+        max_age=REFRESH_TOKEN_EXPIRE_MINUTES, jwt=token, key="refresh_token", expire=expire, domain=domain
     )
 
-def token_to_cookie(token: str) -> dict:
+def token_to_cookie(token: str, domain: str | None = COOKIE_DOMAIN) -> dict:
     expire = datetime.now(timezone.utc) + timedelta(minutes=REFRESH_TOKEN_EXPIRE_MINUTES)
      
     return auth_jwt_dict(
-        max_age=REFRESH_TOKEN_EXPIRE_MINUTES, jwt=token, key="refresh_token", expire=expire
+        max_age=REFRESH_TOKEN_EXPIRE_MINUTES, jwt=token, key="refresh_token", expire=expire, domain=domain
     )
 
 

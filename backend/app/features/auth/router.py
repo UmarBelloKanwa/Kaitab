@@ -15,7 +15,7 @@ from .schemas import (
 from .dependencies import get_db_session
 from .service import AuthService
 from app.core.auth import get_user
-from .utils import COOKIE_DOMAIN
+from .utils import COOKIE_DOMAIN, get_cookie_domain
 
 auth_router = APIRouter()
 
@@ -24,8 +24,9 @@ class AuthController:
     service: AuthService = Depends(get_db_session)
 
     @auth_router.post("/login/email")
-    async def login_by_email(self, email: UserEmail, background_tasks: BackgroundTasks):
-        auth_flow = await self.service.login_by_email(email=email.email, background_tasks=background_tasks)
+    async def login_by_email(self, email: UserEmail, background_tasks: BackgroundTasks, request: Request):
+        cookie_domain = get_cookie_domain(request)
+        auth_flow = await self.service.login_by_email(email=email.email, background_tasks=background_tasks, cookie_domain=cookie_domain)
         response = JSONResponse(
             status_code=200, content={"message": "Contact received successfully."}
         )
@@ -36,11 +37,13 @@ class AuthController:
     def verify_login_otp(self, data: OneTimePassword, request: Request):
         user_agent = request.headers.get("User-Agent")
         ip_address = request.client.host  # IP address
+        cookie_domain = get_cookie_domain(request)
         
         user, access_token, refresh_token = self.service.verify_login_otp(
             otp=data,
             user_agent=user_agent,
-            ip_address=ip_address
+            ip_address=ip_address,
+            cookie_domain=cookie_domain,
         )
         response = JSONResponse(
             status_code=status.HTTP_200_OK,
@@ -55,7 +58,7 @@ class AuthController:
             },
         )
 
-        response.delete_cookie(key="auth_flow")
+        response.delete_cookie(key="auth_flow", domain=cookie_domain, path="/")
         response.set_cookie(
             **access_token
         )  # Acces Token this should be your HttpOnly JWT cookie
@@ -67,11 +70,13 @@ class AuthController:
     def login(self, data: LoginUser, request: Request):
         user_agent = request.headers.get("User-Agent")
         ip_address = request.client.host  # IP address
+        cookie_domain = get_cookie_domain(request)
         
         user, access_token, refresh_token = self.service.login(
             credls=data,
             user_agent=user_agent,
-            ip_address=ip_address
+            ip_address=ip_address,
+            cookie_domain=cookie_domain,
         )
         response = JSONResponse(
             status_code=status.HTTP_200_OK,
@@ -86,7 +91,7 @@ class AuthController:
             },
         )
 
-        response.delete_cookie(key="auth_flow")
+        response.delete_cookie(key="auth_flow", domain=cookie_domain, path="/")
         response.set_cookie(
             **access_token
         )  # Acces Token this should be your HttpOnly JWT cookie
@@ -95,8 +100,9 @@ class AuthController:
         return response
 
     @auth_router.post("/signup")
-    async def signup(self, data: PreUserCreate, background_tasks: BackgroundTasks):
-        auth_flow = await self.service.signup(data=data, background_tasks=background_tasks)
+    async def signup(self, data: PreUserCreate, background_tasks: BackgroundTasks, request: Request):
+        cookie_domain = get_cookie_domain(request)
+        auth_flow = await self.service.signup(data=data, background_tasks=background_tasks, cookie_domain=cookie_domain)
         response = JSONResponse(
             status_code=200, content={"message": "Data received successfully."}
         )
@@ -107,11 +113,13 @@ class AuthController:
     async def verify_signup_otp(self, data: UserCreate, request: Request):
         user_agent = request.headers.get("User-Agent")
         ip_address = request.client.host  # IP address
+        cookie_domain = get_cookie_domain(request)
         
         user, access_token, refresh_token = await self.service.verify_signup_otp(
             data=data,
             user_agent=user_agent,
-            ip_address=ip_address
+            ip_address=ip_address,
+            cookie_domain=cookie_domain,
         )
         response = JSONResponse(
             status_code=status.HTTP_200_OK,
@@ -126,7 +134,7 @@ class AuthController:
             },
         )
 
-        response.delete_cookie(key="auth_flow")
+        response.delete_cookie(key="auth_flow", domain=cookie_domain, path="/")
         response.set_cookie(
             **access_token
         )  # Acces Token this should be your HttpOnly JWT cookie
@@ -204,8 +212,9 @@ class AuthController:
     #     return response
 
     @auth_router.post("/refresh")
-    def refresh_token(self):
-        new_access_token, new_refresh_token = self.service.refresh_access_token()
+    def refresh_token(self, request: Request):
+        cookie_domain = get_cookie_domain(request)
+        new_access_token, new_refresh_token = self.service.refresh_access_token(cookie_domain=cookie_domain)
 
         response = JSONResponse(
             status_code=status.HTTP_200_OK,
@@ -217,8 +226,9 @@ class AuthController:
         return response
     
     @auth_router.post("/logout")
-    def logout(self, response: Response, user= Depends(get_user)):
+    def logout(self, response: Response, request: Request, user= Depends(get_user)):
         self.service.revoke_refresh_token()
+        cookie_domain = get_cookie_domain(request)
 
         response = JSONResponse(
             status_code=status.HTTP_200_OK,
@@ -227,12 +237,12 @@ class AuthController:
 
         response.delete_cookie(
             key="access_token", 
-            domain=COOKIE_DOMAIN,
+            domain=cookie_domain,
             path="/"
         )
         response.delete_cookie(
             key="refresh_token",
-            domain=COOKIE_DOMAIN,
+            domain=cookie_domain,
             path="/"
         )
 

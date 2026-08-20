@@ -33,7 +33,7 @@ class AuthService:
         self.session = session
         self.cookies = auth_cookies
         
-    async def login_by_email(self, email: str, background_tasks: BackgroundTasks):
+    async def login_by_email(self, email: str, background_tasks: BackgroundTasks, cookie_domain=None):
         statement = select(User).where(User.contact == email)
         user = self.session.exec(statement)
         user = user.first()
@@ -56,7 +56,8 @@ class AuthService:
                 "flow_type": FlowType.LOGIN,
                 "sub": str(user.public_id),
                 "next_step": LoginStep.VERIFY_OTP,
-            }
+            },
+            domain=cookie_domain,
         )
     
     def verify_login_otp(
@@ -64,6 +65,7 @@ class AuthService:
             otp: OneTimePassword, 
             user_agent: str | None = None,
             ip_address: str | None = None,
+            cookie_domain=None,
     ):
         if not self.cookies or not self.cookies.auth_flow:
             raise exceptions.SESSION_NOT_FOUND_EXCEPTION
@@ -97,11 +99,13 @@ class AuthService:
                 
         access_token = utils.create_access_token(
             subject=user.public_id,
+            domain=cookie_domain,
         )
         refresh_token = self.create_refresh_token(
             user_public_id=user.public_id,
             user_agent=user_agent,
-            ip_address=ip_address
+            ip_address=ip_address,
+            cookie_domain=cookie_domain,
         ) #utils.create_refresh_token(subject=user.public_id)
 
         return (user, access_token, refresh_token)
@@ -111,6 +115,7 @@ class AuthService:
         credls: LoginUser,
         user_agent: str | None = None,
         ip_address: str | None = None,
+        cookie_domain=None,
     ):
         user_statement = select(User).where(User.contact == credls.email)  # of user
         user = self.session.exec(user_statement).first()
@@ -139,18 +144,20 @@ class AuthService:
 
         access_token = utils.create_access_token(
             subject=user.public_id,
+            domain=cookie_domain,
         )
 
         refresh_token = self.create_refresh_token(
             user_public_id=user.public_id,
             user_agent=user_agent,
-            ip_address=ip_address
+            ip_address=ip_address,
+            cookie_domain=cookie_domain,
         ) #utils.create_refresh_token(subject=user.public_id)
         
         return (user, access_token, refresh_token)
   
 
-    async def signup(self, data: PreUserCreate, background_tasks: BackgroundTasks):
+    async def signup(self, data: PreUserCreate, background_tasks: BackgroundTasks, cookie_domain=None):
         statement = select(User).where(User.contact == data.email)
         existing_user = self.session.exec(statement).first()
 
@@ -173,7 +180,8 @@ class AuthService:
                 "flow_type": FlowType.SIGNUP,
                 "sub": data.email,
                 "next_step": SignupStep.VERIFY_OTP,
-            }
+            },
+            domain=cookie_domain,
         )
     
     async def verify_signup_otp(
@@ -181,6 +189,7 @@ class AuthService:
         data: UserCreate,
         user_agent: str | None = None,
         ip_address: str | None = None,
+        cookie_domain=None,
     ):
         if not self.cookies or not self.cookies.auth_flow:
             raise exceptions.SESSION_NOT_FOUND_EXCEPTION
@@ -222,11 +231,13 @@ class AuthService:
                 
         access_token = utils.create_access_token(
             subject=user.public_id,
+            domain=cookie_domain,
         )
         refresh_token = self.create_refresh_token(
             user_public_id=user.public_id,
             user_agent=user_agent,
-            ip_address=ip_address
+            ip_address=ip_address,
+            cookie_domain=cookie_domain,
         ) #utils.create_refresh_token(subject=user.public_id)
 
         return (user, access_token, refresh_token)
@@ -406,9 +417,10 @@ class AuthService:
         user_public_id: uuid.UUID,
         user_agent: str | None = None,
         ip_address: str | None = None,
+        cookie_domain=None,
     ) -> dict:
 
-        token_dict: dict = utils.generate_refresh_token()
+        token_dict: dict = utils.generate_refresh_token(domain=cookie_domain)
         expires_at = datetime.utcnow() + timedelta(days=REFRESH_TOKEN_EXPIRE_DAYS)
 
         refresh_token = RefreshToken(
@@ -425,7 +437,7 @@ class AuthService:
 
         return token_dict
 
-    def refresh_access_token(self):
+    def refresh_access_token(self, cookie_domain=None):
         if not self.cookies or not self.cookies.refresh_token:
             raise exceptions.SESSION_NOT_FOUND_EXCEPTION
 
@@ -449,16 +461,16 @@ class AuthService:
             new_token = self.session.exec(
                 select(RefreshToken).where(RefreshToken.token == old_token.rotated_to_token)
             ).first()
-            new_refresh_token = utils.token_to_cookie(new_token.token)
+            new_refresh_token = utils.token_to_cookie(new_token.token, domain=cookie_domain)
 
-            new_access_token = utils.create_access_token(subject=old_token.user_public_id)
+            new_access_token = utils.create_access_token(subject=old_token.user_public_id, domain=cookie_domain)
             return new_access_token, new_refresh_token
 
         # 3. Create new refresh token
-        refresh_token_dict = self.create_refresh_token(old_token.user_public_id)
+        refresh_token_dict = self.create_refresh_token(old_token.user_public_id, cookie_domain=cookie_domain)
         new_refresh_token = refresh_token_dict.get("value") 
 
-        new_access_token = utils.create_access_token(subject=old_token.user_public_id)
+        new_access_token = utils.create_access_token(subject=old_token.user_public_id, domain=cookie_domain)
 
         # 4. Rotate old token safely
         old_token.revoked = True
