@@ -10,7 +10,7 @@ from app.features.cortex.scheduler import cortex_posts_scheduler
 async def lifespan(app: FastAPI):
     try:
         
-        import app.core.feedple_ai_sdk # initialize feedple SDK
+        #import app.core.feedple_ai_sdk # initialize feedple SDK
 
         # Set up DB
         # delete_db_tables()
